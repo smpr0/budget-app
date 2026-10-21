@@ -14,6 +14,13 @@ export function formatCents(
   );
 }
 
+/** Plain "1234.50" text for an input field (no currency symbol, no grouping, keeps the sign). */
+export function formatCentsForInput(cents: Cents): string {
+  const abs = Math.abs(cents);
+  const text = `${Math.trunc(abs / 100)}.${String(abs % 100).padStart(2, "0")}`;
+  return cents < 0 ? `-${text}` : text;
+}
+
 /**
  * Parses user or CSV input like "1,234.56", "$-12.5" or "(12.50)" into cents
  * without going through floating point. Returns null for invalid input.

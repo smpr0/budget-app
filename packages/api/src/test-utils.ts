@@ -1,0 +1,47 @@
+import { randomUUID } from "node:crypto";
+import { fileURLToPath } from "node:url";
+
+import { PGlite } from "@electric-sql/pglite";
+import { type Database, schema } from "@budget/db";
+import { drizzle } from "drizzle-orm/pglite";
+import { migrate } from "drizzle-orm/pglite/migrator";
+
+import { createCaller } from "./root";
+
+/** A fresh in-memory Postgres with every real migration applied. */
+export async function createTestDb() {
+  const client = new PGlite();
+  const db = drizzle(client, { schema });
+  await migrate(db, {
+    migrationsFolder: fileURLToPath(new URL("../../db/drizzle", import.meta.url)),
+  });
+  // The routers only use query-builder methods shared by both Drizzle drivers.
+  return db as unknown as Database;
+}
+
+export async function createUser(db: Database, name = "Test User") {
+  const id = randomUUID();
+  await db.insert(schema.user).values({ id, name, email: `${id}@example.test` });
+  return { id, name, email: `${id}@example.test` };
+}
+
+/** A tRPC caller acting as the given user (or signed out when `user` is null). */
+export function callerFor(db: Database, user: { id: string; name: string; email: string } | null) {
+  const now = new Date();
+  const session = user
+    ? {
+        user: { ...user, emailVerified: true, image: null, createdAt: now, updatedAt: now },
+        session: {
+          id: randomUUID(),
+          userId: user.id,
+          token: randomUUID(),
+          expiresAt: new Date(now.getTime() + 3_600_000),
+          createdAt: now,
+          updatedAt: now,
+          ipAddress: null,
+          userAgent: null,
+        },
+      }
+    : null;
+  return createCaller({ db, session });
+}

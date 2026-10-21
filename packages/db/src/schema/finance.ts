@@ -1,0 +1,106 @@
+import { randomUUID } from "node:crypto";
+
+import { ACCOUNT_TYPES, CATEGORY_KINDS } from "@budget/core";
+import {
+  bigint,
+  date,
+  index,
+  integer,
+  pgEnum,
+  pgTable,
+  text,
+  timestamp,
+  unique,
+} from "drizzle-orm/pg-core";
+
+import { user } from "./auth";
+
+// Money columns are integer cents (bigint, mode "number": safe up to ~90 trillion cents).
+// Every table is scoped by user_id; queries must always filter on it.
+
+const id = () =>
+  text("id")
+    .primaryKey()
+    .$defaultFn(() => randomUUID());
+
+const userId = () =>
+  text("user_id")
+    .notNull()
+    .references(() => user.id, { onDelete: "cascade" });
+
+export const accountTypeEnum = pgEnum("account_type", ACCOUNT_TYPES);
+export const categoryKindEnum = pgEnum("category_kind", CATEGORY_KINDS);
+
+export const categoryGroups = pgTable(
+  "category_groups",
+  {
+    id: id(),
+    userId: userId(),
+    name: text("name").notNull(),
+    kind: categoryKindEnum("kind").notNull(),
+    sortOrder: integer("sort_order").notNull().default(0),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [unique("category_groups_user_name_unique").on(table.userId, table.name)],
+);
+
+export const categories = pgTable(
+  "categories",
+  {
+    id: id(),
+    userId: userId(),
+    groupId: text("group_id")
+      .notNull()
+      .references(() => categoryGroups.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    unique("categories_user_name_unique").on(table.userId, table.name),
+    index("categories_group_idx").on(table.groupId),
+  ],
+);
+
+export const accounts = pgTable(
+  "accounts",
+  {
+    id: id(),
+    userId: userId(),
+    name: text("name").notNull(),
+    type: accountTypeEnum("type").notNull(),
+    institution: text("institution"),
+    currency: text("currency").notNull().default("USD"),
+    /** Balance before the first transaction. Liabilities are negative. */
+    openingBalanceCents: bigint("opening_balance_cents", { mode: "number" }).notNull().default(0),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [index("accounts_user_idx").on(table.userId)],
+);
+
+export const transactions = pgTable(
+  "transactions",
+  {
+    id: id(),
+    userId: userId(),
+    accountId: text("account_id")
+      .notNull()
+      .references(() => accounts.id, { onDelete: "cascade" }),
+    categoryId: text("category_id").references(() => categories.id, { onDelete: "set null" }),
+    /** Calendar date, "YYYY-MM-DD". */
+    date: date("date", { mode: "string" }).notNull(),
+    /** Negative is money out, positive is money in. */
+    amountCents: bigint("amount_cents", { mode: "number" }).notNull(),
+    merchant: text("merchant").notNull(),
+    notes: text("notes"),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .defaultNow()
+      .$onUpdate(() => new Date())
+      .notNull(),
+  },
+  (table) => [
+    index("transactions_user_date_idx").on(table.userId, table.date),
+    index("transactions_account_idx").on(table.accountId),
+    index("transactions_category_idx").on(table.categoryId),
+  ],
+);

@@ -4,11 +4,12 @@ A personal finance and budgeting app for web and (soon) mobile, built as a Turbo
 
 | Workspace | What it is |
 | --- | --- |
-| `apps/web` | Next.js 16 web app: responsive app shell, auth pages, dashboard |
+| `apps/web` | Next.js 16 web app: dashboard, accounts, transactions, categories, auth |
 | `packages/api` | tRPC API: the one place app data is read and written (shared with the future mobile app) |
 | `packages/auth` | Better Auth (email + password) |
 | `packages/db` | Drizzle ORM schema, migrations and Postgres client |
-| `packages/core` | Shared business logic (money math, budgets) |
+| `packages/core` | Shared business logic (money math, accounts, dates, default categories) |
+| `packages/validators` | Zod schemas shared by forms and the API |
 | `tooling/typescript` | Shared TypeScript config |
 
 **Stack:** Next.js, React, TypeScript, Tailwind CSS, shadcn/ui, tRPC, TanStack Query, Drizzle, PostgreSQL, Better Auth, Zod, Vitest, Turborepo, pnpm.
@@ -26,7 +27,7 @@ pnpm db:migrate                 # in a second terminal, first run only (and afte
 
 Open http://localhost:3000 and create an account.
 
-To use a regular Postgres instead (Docker, Neon, Supabase), set `DATABASE_URL` in `.env.local` and run `pnpm db:migrate`.
+To use a regular Postgres instead (Docker, Neon, Supabase), set `DATABASE_URL` in `.env.local`, raise `DATABASE_POOL_MAX` (1 is only for local PGlite) and run `pnpm db:migrate`.
 
 ## Scripts
 

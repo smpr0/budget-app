@@ -16,6 +16,7 @@
     "@budget/auth": "workspace:*",
     "@budget/core": "workspace:*",
     "@budget/db": "workspace:*",
+    "@budget/validators": "workspace:*",
     "@tanstack/react-query": "^5.104.5",
     "@trpc/client": "^11.19.0",
     "@trpc/tanstack-react-query": "^11.19.0",

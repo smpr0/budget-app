@@ -1,4 +1,4 @@
-import { db } from "@budget/db";
+import { db, seedDefaultCategories } from "@budget/db";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 
@@ -15,6 +15,16 @@ export const auth = betterAuth({
   session: {
     expiresIn: 60 * 60 * 24 * 30, // 30 days
     updateAge: 60 * 60 * 24, // refresh daily
+  },
+  databaseHooks: {
+    user: {
+      create: {
+        // Every new user starts with the default categories.
+        after: async (newUser) => {
+          await seedDefaultCategories(db, newUser.id);
+        },
+      },
+    },
   },
 });
 
