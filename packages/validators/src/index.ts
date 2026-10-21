@@ -44,10 +44,48 @@ export type TransactionInput = z.infer<typeof transactionInput>;
 
 export const transactionUpdateInput = transactionInput.extend({ id });
 
-export const transactionListInput = z.object({
-  accountId: id.optional(),
-  limit: z.number().int().min(1).max(100).default(30),
-  cursor: z.number().int().min(0).default(0),
+/** Pass `UNCATEGORIZED` as `categoryId` to match transactions without a category. */
+export const UNCATEGORIZED = "none";
+
+export const transactionListInput = z
+  .object({
+    accountId: id.optional(),
+    categoryId: id.optional(),
+    search: z.string().trim().max(120).optional(),
+    dateFrom: dateString.optional(),
+    dateTo: dateString.optional(),
+    direction: z.enum(["expense", "income"]).optional(),
+    /** Compared against the absolute amount, so the same range works for money in and out. */
+    minAmountCents: cents.min(0).optional(),
+    maxAmountCents: cents.min(0).optional(),
+    limit: z.number().int().min(1).max(100).default(30),
+    cursor: z.number().int().min(0).default(0),
+  })
+  .refine((v) => !v.dateFrom || !v.dateTo || v.dateFrom <= v.dateTo, {
+    message: "Start date must be on or before the end date",
+    path: ["dateTo"],
+  })
+  .refine(
+    (v) => v.minAmountCents === undefined || v.maxAmountCents === undefined || v.minAmountCents <= v.maxAmountCents,
+    { message: "Minimum can't be above the maximum", path: ["maxAmountCents"] },
+  );
+export type TransactionListInput = z.infer<typeof transactionListInput>;
+
+export const transactionBulkIdsInput = z.object({ ids: z.array(id).min(1).max(200) });
+
+export const transactionBulkCategoryInput = transactionBulkIdsInput.extend({ categoryId: id.nullable() });
+
+export const MAX_IMPORT_ROWS = 1000;
+
+export const importRowInput = transactionInput.pick({ date: true, amountCents: true, merchant: true, notes: true });
+
+export const transactionPreviewImportInput = z.object({
+  accountId: id,
+  rows: z.array(importRowInput).min(1).max(MAX_IMPORT_ROWS),
+});
+
+export const transactionImportInput = transactionPreviewImportInput.extend({
+  skipDuplicates: z.boolean().default(true),
 });
 
 export const categoryInput = z.object({

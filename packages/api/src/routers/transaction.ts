@@ -1,6 +1,10 @@
-import { accounts, and, categories, eq, transactions, type Database } from "@budget/db";
+import { accounts, and, categories, eq, inArray, transactions, type Database } from "@budget/db";
 import {
   idInput,
+  transactionBulkCategoryInput,
+  transactionBulkIdsInput,
+  transactionImportInput,
+  transactionPreviewImportInput,
   transactionInput,
   type TransactionInput,
   transactionListInput,
@@ -8,7 +12,7 @@ import {
 } from "@budget/validators";
 import { TRPCError } from "@trpc/server";
 
-import { listTransactions } from "../queries";
+import { flagExistingDuplicates, listTransactions } from "../queries";
 import { createTRPCRouter, protectedProcedure } from "../trpc";
 
 /** The account and category must both belong to the signed-in user. */
@@ -33,7 +37,6 @@ async function assertOwnership(
 }
 
 export const transactionRouter = createTRPCRouter({
-  /** Filters beyond the account arrive in Phase 3. */
   list: protectedProcedure
     .input(transactionListInput)
     .query(({ ctx, input }) => listTransactions(ctx.db, ctx.session.user.id, input)),
@@ -68,5 +71,51 @@ export const transactionRouter = createTRPCRouter({
       .returning({ id: transactions.id });
     if (deleted.length === 0) throw new TRPCError({ code: "NOT_FOUND" });
     return { id: input.id };
+  }),
+
+  /** Sets (or clears) the category on many transactions at once. */
+  bulkSetCategory: protectedProcedure.input(transactionBulkCategoryInput).mutation(async ({ ctx, input }) => {
+    const userId = ctx.session.user.id;
+    if (input.categoryId) {
+      const [category] = await ctx.db
+        .select({ id: categories.id })
+        .from(categories)
+        .where(and(eq(categories.id, input.categoryId), eq(categories.userId, userId)));
+      if (!category) throw new TRPCError({ code: "NOT_FOUND", message: "Category not found" });
+    }
+    const updated = await ctx.db
+      .update(transactions)
+      .set({ categoryId: input.categoryId })
+      .where(and(inArray(transactions.id, input.ids), eq(transactions.userId, userId)))
+      .returning({ id: transactions.id });
+    return { count: updated.length };
+  }),
+
+  bulkDelete: protectedProcedure.input(transactionBulkIdsInput).mutation(async ({ ctx, input }) => {
+    const deleted = await ctx.db
+      .delete(transactions)
+      .where(and(inArray(transactions.id, input.ids), eq(transactions.userId, ctx.session.user.id)))
+      .returning({ id: transactions.id });
+    return { count: deleted.length };
+  }),
+
+  /** Which of the rows about to be imported already exist in the account. */
+  previewImport: protectedProcedure.input(transactionPreviewImportInput).query(async ({ ctx, input }) => {
+    const userId = ctx.session.user.id;
+    await assertOwnership(ctx.db, userId, { accountId: input.accountId, categoryId: null });
+    return { duplicates: await flagExistingDuplicates(ctx.db, userId, input.accountId, input.rows) };
+  }),
+
+  import: protectedProcedure.input(transactionImportInput).mutation(async ({ ctx, input }) => {
+    const userId = ctx.session.user.id;
+    await assertOwnership(ctx.db, userId, { accountId: input.accountId, categoryId: null });
+    const duplicates = input.skipDuplicates
+      ? await flagExistingDuplicates(ctx.db, userId, input.accountId, input.rows)
+      : input.rows.map(() => false);
+    const toInsert = input.rows
+      .filter((_, i) => !duplicates[i])
+      .map((row) => ({ ...row, userId, accountId: input.accountId, categoryId: null }));
+    if (toInsert.length > 0) await ctx.db.insert(transactions).values(toInsert);
+    return { imported: toInsert.length, skipped: input.rows.length - toInsert.length };
   }),
 });

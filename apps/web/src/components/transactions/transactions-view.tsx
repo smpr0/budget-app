@@ -2,7 +2,7 @@
 
 import { formatDateString } from "@budget/core";
 import { useInfiniteQuery, useMutation, useQuery } from "@tanstack/react-query";
-import { ArrowLeftRightIcon, MoreHorizontalIcon, PencilIcon, PlusIcon, Trash2Icon } from "lucide-react";
+import { ArrowLeftRightIcon, MoreHorizontalIcon, PencilIcon, PlusIcon, Trash2Icon, UploadIcon } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -25,20 +25,33 @@ import { useRefreshData } from "@/lib/use-refresh-data";
 import { useTRPC } from "@/trpc/react";
 
 import { TransactionDialog, type TransactionRow } from "./transaction-dialog";
+import {
+  EMPTY_FILTERS,
+  hasActiveFilters,
+  toListInput,
+  TransactionFiltersBar,
+  useDebounced,
+  type TransactionFilters,
+} from "./transaction-filters";
 
-const ALL_ACCOUNTS = "all";
+const NO_CATEGORY = "none";
 
 export function TransactionsView() {
   const trpc = useTRPC();
   const refresh = useRefreshData();
-  const [accountFilter, setAccountFilter] = useState(ALL_ACCOUNTS);
+  const [filters, setFilters] = useState<TransactionFilters>(EMPTY_FILTERS);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [bulkDeleting, setBulkDeleting] = useState(false);
+  const debouncedFilters = useDebounced(filters);
+  const listInput = toListInput(debouncedFilters);
   const [dialog, setDialog] = useState<{ open: boolean; transaction?: TransactionRow }>({ open: false });
   const [deleting, setDeleting] = useState<TransactionRow | null>(null);
 
   const accounts = useQuery(trpc.account.list.queryOptions());
+  const categories = useQuery(trpc.category.list.queryOptions());
   const list = useInfiniteQuery(
     trpc.transaction.list.infiniteQueryOptions(
-      { accountId: accountFilter === ALL_ACCOUNTS ? undefined : accountFilter },
+      listInput,
       { getNextPageParam: (lastPage) => lastPage.nextCursor },
     ),
   );
@@ -54,16 +67,53 @@ export function TransactionsView() {
     }),
   );
 
-  const accountItems = [
-    { value: ALL_ACCOUNTS, label: "All accounts" },
-    ...(accounts.data?.items ?? []).map((account) => ({ value: account.id, label: account.name })),
+  const bulkCategory = useMutation(
+    trpc.transaction.bulkSetCategory.mutationOptions({
+      onSuccess: ({ count }) => {
+        refresh();
+        toast.success(`Updated ${count} transaction${count === 1 ? "" : "s"}`);
+        setSelected(new Set());
+      },
+      onError: (error) => toast.error(error.message),
+    }),
+  );
+  const bulkRemove = useMutation(
+    trpc.transaction.bulkDelete.mutationOptions({
+      onSuccess: ({ count }) => {
+        refresh();
+        toast.success(`Deleted ${count} transaction${count === 1 ? "" : "s"}`);
+        setSelected(new Set());
+        setBulkDeleting(false);
+      },
+      onError: (error) => toast.error(error.message),
+    }),
+  );
+
+  const categoryItems = [
+    { value: NO_CATEGORY, label: "Uncategorized" },
+    ...(categories.data ?? []).flatMap((group) => group.categories.map((c) => ({ value: c.id, label: c.name }))),
   ];
   const rows = list.data?.pages.flatMap((page) => page.items) ?? [];
   const noAccounts = accounts.data?.items.length === 0;
+  const allSelected = rows.length > 0 && rows.every((row) => selected.has(row.id));
+  const toggle = (id: string) =>
+    setSelected((current) => {
+      const next = new Set(current);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
+  const changeFilters = (next: TransactionFilters) => {
+    setFilters(next);
+    setSelected(new Set());
+  };
 
   return (
     <>
       <PageHeader title="Transactions" description="Every dollar in and out.">
+        <Link href="/transactions/import" className={buttonVariants({ variant: "outline" })}>
+          <UploadIcon data-icon="inline-start" />
+          Import CSV
+        </Link>
         <Button onClick={() => setDialog({ open: true })} disabled={noAccounts}>
           <PlusIcon data-icon="inline-start" />
           Add transaction
@@ -78,24 +128,7 @@ export function TransactionsView() {
         </EmptyState>
       ) : (
         <>
-          {accountItems.length > 2 && (
-            <Select
-              items={accountItems}
-              value={accountFilter}
-              onValueChange={(value) => value && setAccountFilter(value)}
-            >
-              <SelectTrigger className="w-full sm:w-56" aria-label="Filter by account">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {accountItems.map((item) => (
-                  <SelectItem key={item.value} value={item.value}>
-                    {item.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          )}
+          <TransactionFiltersBar filters={filters} onChange={changeFilters} />
 
           {list.isPending ? (
             <div className="flex flex-col gap-2">
@@ -106,14 +139,70 @@ export function TransactionsView() {
           ) : list.isError ? (
             <p className="text-sm text-destructive">Couldn&apos;t load transactions. Try refreshing the page.</p>
           ) : rows.length === 0 ? (
-            <EmptyState text="No transactions yet. Add your first one to see it here.">
-              <Button onClick={() => setDialog({ open: true })}>Add transaction</Button>
-            </EmptyState>
+            hasActiveFilters(filters) ? (
+              <EmptyState text="No transactions match these filters.">
+                <Button variant="outline" onClick={() => changeFilters(EMPTY_FILTERS)}>
+                  Clear filters
+                </Button>
+              </EmptyState>
+            ) : (
+              <EmptyState text="No transactions yet. Add your first one to see it here.">
+                <Button onClick={() => setDialog({ open: true })}>Add transaction</Button>
+              </EmptyState>
+            )
           ) : (
             <Card>
               <CardContent className="flex flex-col divide-y">
+                <div className="flex min-h-9 flex-wrap items-center gap-2 pb-3">
+                  <label className="flex items-center gap-2 text-sm">
+                    <input
+                      type="checkbox"
+                      className="size-4"
+                      checked={allSelected}
+                      onChange={() => setSelected(allSelected ? new Set() : new Set(rows.map((r) => r.id)))}
+                    />
+                    {selected.size > 0 ? `${selected.size} selected` : "Select all"}
+                  </label>
+                  {selected.size > 0 && (
+                    <div className="ml-auto flex items-center gap-2">
+                      <Select
+                        items={categoryItems}
+                        value={null}
+                        onValueChange={(value) =>
+                          value &&
+                          bulkCategory.mutate({
+                            ids: [...selected],
+                            categoryId: value === NO_CATEGORY ? null : value,
+                          })
+                        }
+                      >
+                        <SelectTrigger className="w-44" aria-label="Set category for selected" disabled={bulkCategory.isPending}>
+                          <SelectValue placeholder="Set category…" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {categoryItems.map((item) => (
+                            <SelectItem key={item.value} value={item.value}>
+                              {item.label}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <Button variant="destructive" size="sm" onClick={() => setBulkDeleting(true)}>
+                        <Trash2Icon data-icon="inline-start" />
+                        Delete
+                      </Button>
+                    </div>
+                  )}
+                </div>
                 {rows.map((transaction) => (
-                  <div key={transaction.id} className="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
+                  <div key={transaction.id} className="flex items-center gap-3 py-3 last:pb-0">
+                    <input
+                      type="checkbox"
+                      className="size-4 shrink-0"
+                      aria-label={`Select ${transaction.merchant}`}
+                      checked={selected.has(transaction.id)}
+                      onChange={() => toggle(transaction.id)}
+                    />
                     <div className="flex min-w-0 flex-1 flex-col gap-1">
                       <span className="truncate font-medium">{transaction.merchant}</span>
                       <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
@@ -165,7 +254,15 @@ export function TransactionsView() {
         open={dialog.open}
         onOpenChange={(open) => setDialog((current) => ({ ...current, open }))}
         transaction={dialog.transaction}
-        defaultAccountId={accountFilter === ALL_ACCOUNTS ? undefined : accountFilter}
+        defaultAccountId={listInput.accountId}
+      />
+      <ConfirmDialog
+        open={bulkDeleting}
+        onOpenChange={setBulkDeleting}
+        title={`Delete ${selected.size} transaction${selected.size === 1 ? "" : "s"}?`}
+        description="This can't be undone."
+        pending={bulkRemove.isPending}
+        onConfirm={() => bulkRemove.mutate({ ids: [...selected] })}
       />
       <ConfirmDialog
         open={deleting !== null}

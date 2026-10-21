@@ -1,4 +1,4 @@
-import { summarizeNetWorth } from "@budget/core";
+import { duplicateKey, flagDuplicates, summarizeNetWorth } from "@budget/core";
 import {
   accounts,
   and,
@@ -7,10 +7,16 @@ import {
   desc,
   eq,
   getTableColumns,
+  gte,
+  ilike,
+  isNull,
+  lte,
+  or,
   sql,
   transactions,
   type Database,
 } from "@budget/db";
+import { UNCATEGORIZED, type TransactionListInput } from "@budget/validators";
 
 /** Accounts with current balances (opening balance + sum of transactions). */
 export async function listAccountsWithBalances(db: Database, userId: string) {
@@ -35,12 +41,29 @@ export async function listAccountsWithBalances(db: Database, userId: string) {
   return { items, summary: summarizeNetWorth(items) };
 }
 
+function filterConditions(userId: string, opts: TransactionListInput) {
+  const amount = sql`abs(${transactions.amountCents})`;
+  const pattern = opts.search ? `%${opts.search.replace(/[\\%_]/g, "\\$&")}%` : null;
+  return [
+    eq(transactions.userId, userId),
+    opts.accountId ? eq(transactions.accountId, opts.accountId) : undefined,
+    opts.categoryId === UNCATEGORIZED
+      ? isNull(transactions.categoryId)
+      : opts.categoryId
+        ? eq(transactions.categoryId, opts.categoryId)
+        : undefined,
+    pattern ? or(ilike(transactions.merchant, pattern), ilike(transactions.notes, pattern)) : undefined,
+    opts.dateFrom ? gte(transactions.date, opts.dateFrom) : undefined,
+    opts.dateTo ? lte(transactions.date, opts.dateTo) : undefined,
+    opts.direction === "expense" ? sql`${transactions.amountCents} < 0` : undefined,
+    opts.direction === "income" ? sql`${transactions.amountCents} > 0` : undefined,
+    opts.minAmountCents !== undefined ? sql`${amount} >= ${opts.minAmountCents}` : undefined,
+    opts.maxAmountCents !== undefined ? sql`${amount} <= ${opts.maxAmountCents}` : undefined,
+  ];
+}
+
 /** Newest first, paged by offset. */
-export async function listTransactions(
-  db: Database,
-  userId: string,
-  opts: { accountId?: string; limit: number; cursor: number },
-) {
+export async function listTransactions(db: Database, userId: string, opts: TransactionListInput) {
   const rows = await db
     .select({
       id: transactions.id,
@@ -58,12 +81,7 @@ export async function listTransactions(
     .innerJoin(accounts, eq(accounts.id, transactions.accountId))
     .leftJoin(categories, eq(categories.id, transactions.categoryId))
     .leftJoin(categoryGroups, eq(categoryGroups.id, categories.groupId))
-    .where(
-      and(
-        eq(transactions.userId, userId),
-        opts.accountId ? eq(transactions.accountId, opts.accountId) : undefined,
-      ),
-    )
+    .where(and(...filterConditions(userId, opts)))
     .orderBy(desc(transactions.date), desc(transactions.createdAt), desc(transactions.id))
     .limit(opts.limit + 1)
     .offset(opts.cursor);
@@ -73,4 +91,29 @@ export async function listTransactions(
     items: hasMore ? rows.slice(0, opts.limit) : rows,
     nextCursor: hasMore ? opts.cursor + opts.limit : null,
   };
+}
+
+/**
+ * For each incoming row, whether the account already has a matching transaction
+ * (same date, amount and merchant). Matching is one-to-one.
+ */
+export async function flagExistingDuplicates(
+  db: Database,
+  userId: string,
+  accountId: string,
+  rows: readonly { date: string; amountCents: number; merchant: string }[],
+): Promise<boolean[]> {
+  const dates = rows.map((row) => row.date).sort();
+  const existing = await db
+    .select({ date: transactions.date, amountCents: transactions.amountCents, merchant: transactions.merchant })
+    .from(transactions)
+    .where(
+      and(
+        eq(transactions.userId, userId),
+        eq(transactions.accountId, accountId),
+        gte(transactions.date, dates[0]!),
+        lte(transactions.date, dates[dates.length - 1]!),
+      ),
+    );
+  return flagDuplicates(rows.map(duplicateKey), existing.map(duplicateKey));
 }

@@ -223,6 +223,129 @@ describe("categories", () => {
   });
 });
 
+describe("transaction filters and bulk edits", () => {
+  async function seed() {
+    const ctx = await setup();
+    const { a, aliceAccount, findCategory } = ctx;
+    const groceries = await findCategory(a, "Groceries");
+    const paycheck = await findCategory(a, "Paycheck");
+    const add = (date: string, amountCents: number, merchant: string, categoryId: string | null, notes: string | null = null) =>
+      a.transaction.create({ accountId: aliceAccount.id, categoryId, date, amountCents, merchant, notes });
+    const market = await add("2026-03-01", -5_000, "Corner Market", groceries.id);
+    const payroll = await add("2026-03-15", 200_000, "Payroll", paycheck.id);
+    const discount = await add("2026-04-02", -1_000, "100% Discount_Store", null, "Bought a gift");
+    return { ...ctx, groceries, paycheck, market, payroll, discount };
+  }
+  const merchants = (result: { items: { merchant: string }[] }) => result.items.map((item) => item.merchant).sort();
+  const base = { limit: 50, cursor: 0 };
+
+  it("filters by search text, treating % and _ literally", async () => {
+    const { a } = await seed();
+    expect(merchants(await a.transaction.list({ ...base, search: "market" }))).toEqual(["Corner Market"]);
+    expect(merchants(await a.transaction.list({ ...base, search: "gift" }))).toEqual(["100% Discount_Store"]);
+    expect(merchants(await a.transaction.list({ ...base, search: "%" }))).toEqual(["100% Discount_Store"]);
+    expect(merchants(await a.transaction.list({ ...base, search: "_" }))).toEqual(["100% Discount_Store"]);
+  });
+
+  it("filters by date range, direction, amount range and category", async () => {
+    const { a, groceries } = await seed();
+    expect(merchants(await a.transaction.list({ ...base, dateFrom: "2026-03-10", dateTo: "2026-03-31" }))).toEqual(["Payroll"]);
+    expect(merchants(await a.transaction.list({ ...base, direction: "income" }))).toEqual(["Payroll"]);
+    expect(merchants(await a.transaction.list({ ...base, direction: "expense" }))).toEqual(["100% Discount_Store", "Corner Market"]);
+    expect(merchants(await a.transaction.list({ ...base, minAmountCents: 2_000, maxAmountCents: 10_000 }))).toEqual(["Corner Market"]);
+    expect(merchants(await a.transaction.list({ ...base, categoryId: groceries.id }))).toEqual(["Corner Market"]);
+    expect(merchants(await a.transaction.list({ ...base, categoryId: "none" }))).toEqual(["100% Discount_Store"]);
+  });
+
+  it("rejects inverted ranges", async () => {
+    const { a } = await seed();
+    await expect(a.transaction.list({ ...base, dateFrom: "2026-05-01", dateTo: "2026-04-01" })).rejects.toThrow();
+    await expect(a.transaction.list({ ...base, minAmountCents: 500, maxAmountCents: 100 })).rejects.toThrow();
+  });
+
+  it("never returns another user's rows, even when filtering", async () => {
+    const { b, bobAccount } = await seed();
+    await b.transaction.create({ ...baseTransaction, accountId: bobAccount.id, amountCents: -100, merchant: "Bob Market" });
+    expect(merchants(await b.transaction.list({ ...base, search: "market" }))).toEqual(["Bob Market"]);
+  });
+
+  it("bulk-sets and clears categories", async () => {
+    const { a, groceries, market, discount } = await seed();
+    expect(await a.transaction.bulkSetCategory({ ids: [market.id, discount.id], categoryId: groceries.id })).toEqual({ count: 2 });
+    expect(merchants(await a.transaction.list({ ...base, categoryId: groceries.id }))).toEqual(["100% Discount_Store", "Corner Market"]);
+    await a.transaction.bulkSetCategory({ ids: [market.id], categoryId: null });
+    expect(merchants(await a.transaction.list({ ...base, categoryId: "none" }))).toEqual(["Corner Market"]);
+  });
+
+  it("bulk-deletes", async () => {
+    const { a, market, payroll } = await seed();
+    expect(await a.transaction.bulkDelete({ ids: [market.id, payroll.id] })).toEqual({ count: 2 });
+    expect(merchants(await a.transaction.list(base))).toEqual(["100% Discount_Store"]);
+  });
+
+  it("won't let a second user bulk-edit or bulk-delete the first user's rows", async () => {
+    const { a, b, groceries, market } = await seed();
+    const bobCategory = (await b.category.list()).flatMap((group) => group.categories)[0]!;
+    expect(await b.transaction.bulkSetCategory({ ids: [market.id], categoryId: bobCategory.id })).toEqual({ count: 0 });
+    expect(await b.transaction.bulkDelete({ ids: [market.id] })).toEqual({ count: 0 });
+    await expect(b.transaction.bulkSetCategory({ ids: [market.id], categoryId: groceries.id })).rejects.toMatchObject({
+      code: "NOT_FOUND",
+    });
+    const kept = (await a.transaction.list({ ...base, search: "Corner" })).items[0]!;
+    expect(kept.categoryId).toBe(groceries.id);
+  });
+});
+
+describe("CSV import", () => {
+  const row = (merchant: string, amountCents = -450, date = "2026-03-09") => ({ date, amountCents, merchant, notes: null });
+
+  it("imports rows, then skips them as duplicates on a second import", async () => {
+    const { a, aliceAccount } = await setup();
+    const rows = [row("Coffee"), row("Rent", -100_000, "2026-03-01")];
+    expect(await a.transaction.previewImport({ accountId: aliceAccount.id, rows })).toEqual({ duplicates: [false, false] });
+    expect(await a.transaction.import({ accountId: aliceAccount.id, rows })).toEqual({ imported: 2, skipped: 0 });
+
+    expect(await a.transaction.previewImport({ accountId: aliceAccount.id, rows: [row("COFFEE "), row("Tea")] })).toEqual({
+      duplicates: [true, false],
+    });
+    expect(await a.transaction.import({ accountId: aliceAccount.id, rows })).toEqual({ imported: 0, skipped: 2 });
+    expect((await a.transaction.list({ limit: 50, cursor: 0 })).items).toHaveLength(2);
+  });
+
+  it("keeps genuine repeats within one file but dedupes against existing rows one-to-one", async () => {
+    const { a, aliceAccount } = await setup();
+    await a.transaction.create({ ...baseTransaction, accountId: aliceAccount.id, date: "2026-03-09", amountCents: -450, merchant: "Coffee" });
+    const result = await a.transaction.import({ accountId: aliceAccount.id, rows: [row("Coffee"), row("Coffee")] });
+    expect(result).toEqual({ imported: 1, skipped: 1 });
+  });
+
+  it("can import duplicates when asked", async () => {
+    const { a, aliceAccount } = await setup();
+    await a.transaction.import({ accountId: aliceAccount.id, rows: [row("Coffee")] });
+    const again = await a.transaction.import({ accountId: aliceAccount.id, rows: [row("Coffee")], skipDuplicates: false });
+    expect(again).toEqual({ imported: 1, skipped: 0 });
+  });
+
+  it("validates rows", async () => {
+    const { a, aliceAccount } = await setup();
+    await expect(a.transaction.import({ accountId: aliceAccount.id, rows: [] })).rejects.toThrow();
+    await expect(a.transaction.import({ accountId: aliceAccount.id, rows: [row("Zero", 0)] })).rejects.toThrow();
+    await expect(a.transaction.import({ accountId: aliceAccount.id, rows: [row("Bad date", -1, "2026-13-01")] })).rejects.toThrow();
+  });
+
+  it("won't import into, or reveal duplicates from, another user's account", async () => {
+    const { a, b, aliceAccount, bobAccount } = await setup();
+    await a.transaction.import({ accountId: aliceAccount.id, rows: [row("Coffee")] });
+    await expect(b.transaction.import({ accountId: aliceAccount.id, rows: [row("Sneaky")] })).rejects.toMatchObject({ code: "NOT_FOUND" });
+    await expect(b.transaction.previewImport({ accountId: aliceAccount.id, rows: [row("Coffee")] })).rejects.toMatchObject({
+      code: "NOT_FOUND",
+    });
+    // Bob importing the same row into his own account is not a duplicate of Alice's.
+    expect(await b.transaction.import({ accountId: bobAccount.id, rows: [row("Coffee")] })).toEqual({ imported: 1, skipped: 0 });
+    expect((await a.transaction.list({ limit: 50, cursor: 0 })).items).toHaveLength(1);
+  });
+});
+
 describe("dashboard", () => {
   it("totals this month's income and spending, excluding transfers and other months", async () => {
     const { a, aliceAccount, findCategory } = await setup();
