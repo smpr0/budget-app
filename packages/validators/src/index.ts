@@ -114,3 +114,26 @@ export const ruleUpdateInput = z.object({ id }).and(ruleInput);
 
 /** Rule ids in the new priority order. Must contain every rule the user has. */
 export const ruleReorderInput = z.object({ ids: z.array(id).max(500) });
+
+export const transferInput = z
+  .object({
+    fromAccountId: id,
+    toAccountId: id,
+    date: dateString,
+    /** Always positive: the amount that moves from one account to the other. */
+    amountCents: cents.min(1, "Enter an amount greater than zero"),
+    notes: optionalText(500),
+  })
+  .refine((v) => v.fromAccountId !== v.toAccountId, {
+    message: "Choose two different accounts",
+    path: ["toAccountId"],
+  });
+export type TransferInput = z.infer<typeof transferInput>;
+
+/** Accounts can't change after creation; delete the transfer and make a new one. */
+export const transferUpdateInput = z.object({
+  transferId: id,
+  date: dateString,
+  amountCents: cents.min(1, "Enter an amount greater than zero"),
+  notes: optionalText(500),
+});

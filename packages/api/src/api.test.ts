@@ -465,6 +465,109 @@ describe("rules", () => {
   });
 });
 
+describe("transfers", () => {
+  async function seed() {
+    const ctx = await setup();
+    const savings = await ctx.a.account.create({ name: "Savings", type: "savings", institution: null, openingBalanceCents: 0 });
+    const card = await ctx.a.account.create({ name: "Card", type: "credit_card", institution: null, openingBalanceCents: -50_000 });
+    return { ...ctx, savings, card };
+  }
+  const balances = async (a: Awaited<ReturnType<typeof setup>>["a"]) =>
+    Object.fromEntries((await a.account.list()).items.map((account) => [account.name, account.balanceCents]));
+
+  it("moves money between two accounts as a pair of linked transactions", async () => {
+    const { a, aliceAccount, savings } = await seed();
+    await a.transfer.create({ fromAccountId: aliceAccount.id, toAccountId: savings.id, date: "2026-03-10", amountCents: 25_000, notes: "Rainy day" });
+
+    expect(await balances(a)).toMatchObject({ "Alice checking": 75_000, Savings: 25_000 });
+    const { items } = await a.transaction.list({ limit: 10, cursor: 0 });
+    expect(items).toHaveLength(2);
+    expect(new Set(items.map((item) => item.transferId)).size).toBe(1);
+    expect(items.map((item) => [item.accountName, item.amountCents, item.merchant, item.categoryName]).sort()).toEqual([
+      ["Alice checking", -25_000, "Transfer to Savings", "Transfer"],
+      ["Savings", 25_000, "Transfer from Alice checking", "Transfer"],
+    ]);
+  });
+
+  it("paying a credit card reduces what is owed", async () => {
+    const { a, aliceAccount, card } = await seed();
+    await a.transfer.create({ fromAccountId: aliceAccount.id, toAccountId: card.id, date: "2026-03-10", amountCents: 20_000, notes: null });
+    expect(await balances(a)).toMatchObject({ "Alice checking": 80_000, Card: -30_000 });
+  });
+
+  it("is excluded from the dashboard's income and spending", async () => {
+    const { a, aliceAccount, savings } = await seed();
+    const today = toUtcDateString(new Date());
+    await a.transfer.create({ fromAccountId: aliceAccount.id, toAccountId: savings.id, date: today, amountCents: 25_000, notes: null });
+    const summary = await a.dashboard.summary();
+    expect(summary).toMatchObject({ incomeCents: 0, spentCents: 0, netWorthCents: 100_000 - 50_000 });
+  });
+
+  it("is excluded from totals even if its category was deleted", async () => {
+    const { a, aliceAccount, savings, findCategory } = await seed();
+    const today = toUtcDateString(new Date());
+    await a.transfer.create({ fromAccountId: aliceAccount.id, toAccountId: savings.id, date: today, amountCents: 25_000, notes: null });
+    await a.category.delete({ id: (await findCategory(a, "Transfer")).id });
+    expect(await a.dashboard.summary()).toMatchObject({ incomeCents: 0, spentCents: 0 });
+  });
+
+  it("updates both legs together, keeping each leg's sign", async () => {
+    const { a, aliceAccount, savings } = await seed();
+    const { transferId } = await a.transfer.create({ fromAccountId: aliceAccount.id, toAccountId: savings.id, date: "2026-03-10", amountCents: 25_000, notes: null });
+    await a.transfer.update({ transferId, date: "2026-03-12", amountCents: 10_000, notes: "Smaller" });
+    expect(await balances(a)).toMatchObject({ "Alice checking": 90_000, Savings: 10_000 });
+    const { items } = await a.transaction.list({ limit: 10, cursor: 0 });
+    expect(items.every((item) => item.date === "2026-03-12" && item.notes === "Smaller")).toBe(true);
+  });
+
+  it("deletes both legs together", async () => {
+    const { a, aliceAccount, savings } = await seed();
+    const { transferId } = await a.transfer.create({ fromAccountId: aliceAccount.id, toAccountId: savings.id, date: "2026-03-10", amountCents: 25_000, notes: null });
+    await a.transfer.delete({ transferId });
+    expect((await a.transaction.list({ limit: 10, cursor: 0 })).items).toHaveLength(0);
+    expect(await balances(a)).toMatchObject({ "Alice checking": 100_000, Savings: 0 });
+    await expect(a.transfer.delete({ transferId })).rejects.toMatchObject({ code: "NOT_FOUND" });
+  });
+
+  it("can't be edited, deleted or recategorized as ordinary transactions", async () => {
+    const { a, aliceAccount, savings } = await seed();
+    await a.transfer.create({ fromAccountId: aliceAccount.id, toAccountId: savings.id, date: "2026-03-10", amountCents: 25_000, notes: null });
+    const [leg] = (await a.transaction.list({ limit: 10, cursor: 0 })).items;
+    await expect(
+      a.transaction.update({ ...baseTransaction, id: leg!.id, accountId: aliceAccount.id, amountCents: -1, merchant: "Hacked" }),
+    ).rejects.toMatchObject({ code: "NOT_FOUND" });
+    await expect(a.transaction.delete({ id: leg!.id })).rejects.toMatchObject({ code: "NOT_FOUND" });
+    expect(await a.transaction.bulkDelete({ ids: [leg!.id] })).toEqual({ count: 0 });
+    expect(await a.transaction.bulkSetCategory({ ids: [leg!.id], categoryId: null })).toEqual({ count: 0 });
+    expect((await a.transaction.list({ limit: 10, cursor: 0 })).items).toHaveLength(2);
+  });
+
+  it("validates input", async () => {
+    const { a, aliceAccount, savings } = await seed();
+    const ok = { fromAccountId: aliceAccount.id, toAccountId: savings.id, date: "2026-03-10", amountCents: 100, notes: null };
+    await expect(a.transfer.create({ ...ok, toAccountId: aliceAccount.id })).rejects.toThrow();
+    await expect(a.transfer.create({ ...ok, amountCents: 0 })).rejects.toThrow();
+    await expect(a.transfer.create({ ...ok, amountCents: -100 })).rejects.toThrow();
+    await expect(a.transfer.create({ ...ok, date: "2026-02-31" })).rejects.toThrow();
+  });
+
+  it("keeps transfers private between users", async () => {
+    const { a, b, aliceAccount, savings, bobAccount } = await seed();
+    const { transferId } = await a.transfer.create({ fromAccountId: aliceAccount.id, toAccountId: savings.id, date: "2026-03-10", amountCents: 25_000, notes: null });
+
+    await expect(b.transfer.create({ fromAccountId: bobAccount.id, toAccountId: savings.id, date: "2026-03-10", amountCents: 1, notes: null })).rejects.toMatchObject({
+      code: "NOT_FOUND",
+    });
+    await expect(b.transfer.create({ fromAccountId: aliceAccount.id, toAccountId: bobAccount.id, date: "2026-03-10", amountCents: 1, notes: null })).rejects.toMatchObject({
+      code: "NOT_FOUND",
+    });
+    await expect(b.transfer.update({ transferId, date: "2026-03-11", amountCents: 1, notes: null })).rejects.toMatchObject({ code: "NOT_FOUND" });
+    await expect(b.transfer.delete({ transferId })).rejects.toMatchObject({ code: "NOT_FOUND" });
+    expect((await a.transaction.list({ limit: 10, cursor: 0 })).items).toHaveLength(2);
+    expect((await b.transaction.list({ limit: 10, cursor: 0 })).items).toHaveLength(0);
+  });
+});
+
 describe("dashboard", () => {
   it("totals this month's income and spending, excluding transfers and other months", async () => {
     const { a, aliceAccount, findCategory } = await setup();

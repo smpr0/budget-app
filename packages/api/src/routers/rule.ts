@@ -105,7 +105,7 @@ export const ruleRouter = createTRPCRouter({
     const uncategorized = await ctx.db
       .select({ id: transactions.id, merchant: transactions.merchant, amountCents: transactions.amountCents })
       .from(transactions)
-      .where(and(eq(transactions.userId, userId), isNull(transactions.categoryId)));
+      .where(and(eq(transactions.userId, userId), isNull(transactions.categoryId), isNull(transactions.transferId)));
 
     const byCategory = new Map<string, string[]>();
     for (const tx of uncategorized) {

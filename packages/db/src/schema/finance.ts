@@ -94,6 +94,8 @@ export const transactions = pgTable(
     amountCents: bigint("amount_cents", { mode: "number" }).notNull(),
     merchant: text("merchant").notNull(),
     notes: text("notes"),
+    /** Both legs of a transfer between accounts share this id; null for ordinary transactions. */
+    transferId: text("transfer_id"),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp("updated_at", { withTimezone: true })
       .defaultNow()
@@ -104,6 +106,7 @@ export const transactions = pgTable(
     index("transactions_user_date_idx").on(table.userId, table.date),
     index("transactions_account_idx").on(table.accountId),
     index("transactions_category_idx").on(table.categoryId),
+    index("transactions_transfer_idx").on(table.transferId),
   ],
 );
 

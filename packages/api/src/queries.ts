@@ -78,6 +78,7 @@ export async function listTransactions(db: Database, userId: string, opts: Trans
       amountCents: transactions.amountCents,
       merchant: transactions.merchant,
       notes: transactions.notes,
+      transferId: transactions.transferId,
     })
     .from(transactions)
     .innerJoin(accounts, eq(accounts.id, transactions.accountId))

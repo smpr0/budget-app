@@ -1,4 +1,4 @@
-import { accounts, and, categories, eq, inArray, transactions, type Database } from "@budget/db";
+import { accounts, and, categories, eq, inArray, isNull, transactions, type Database } from "@budget/db";
 import {
   idInput,
   transactionBulkCategoryInput,
@@ -60,18 +60,20 @@ export const transactionRouter = createTRPCRouter({
     const [transaction] = await ctx.db
       .update(transactions)
       .set(values)
-      .where(and(eq(transactions.id, id), eq(transactions.userId, userId)))
+      .where(and(eq(transactions.id, id), eq(transactions.userId, userId), isNull(transactions.transferId)))
       .returning();
-    if (!transaction) throw new TRPCError({ code: "NOT_FOUND" });
+    if (!transaction) throw new TRPCError({ code: "NOT_FOUND", message: "Transaction not found (transfers are edited as transfers)" });
     return transaction;
   }),
 
   delete: protectedProcedure.input(idInput).mutation(async ({ ctx, input }) => {
     const deleted = await ctx.db
       .delete(transactions)
-      .where(and(eq(transactions.id, input.id), eq(transactions.userId, ctx.session.user.id)))
+      .where(
+        and(eq(transactions.id, input.id), eq(transactions.userId, ctx.session.user.id), isNull(transactions.transferId)),
+      )
       .returning({ id: transactions.id });
-    if (deleted.length === 0) throw new TRPCError({ code: "NOT_FOUND" });
+    if (deleted.length === 0) throw new TRPCError({ code: "NOT_FOUND", message: "Transaction not found (transfers are deleted as transfers)" });
     return { id: input.id };
   }),
 
@@ -88,7 +90,7 @@ export const transactionRouter = createTRPCRouter({
     const updated = await ctx.db
       .update(transactions)
       .set({ categoryId: input.categoryId })
-      .where(and(inArray(transactions.id, input.ids), eq(transactions.userId, userId)))
+      .where(and(inArray(transactions.id, input.ids), eq(transactions.userId, userId), isNull(transactions.transferId)))
       .returning({ id: transactions.id });
     return { count: updated.length };
   }),
@@ -96,7 +98,9 @@ export const transactionRouter = createTRPCRouter({
   bulkDelete: protectedProcedure.input(transactionBulkIdsInput).mutation(async ({ ctx, input }) => {
     const deleted = await ctx.db
       .delete(transactions)
-      .where(and(inArray(transactions.id, input.ids), eq(transactions.userId, ctx.session.user.id)))
+      .where(
+        and(inArray(transactions.id, input.ids), eq(transactions.userId, ctx.session.user.id), isNull(transactions.transferId)),
+      )
       .returning({ id: transactions.id });
     return { count: deleted.length };
   }),
