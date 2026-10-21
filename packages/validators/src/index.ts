@@ -75,6 +75,19 @@ export const transactionBulkIdsInput = z.object({ ids: z.array(id).min(1).max(20
 
 export const transactionBulkCategoryInput = transactionBulkIdsInput.extend({ categoryId: id.nullable() });
 
+export const MAX_IMPORT_ROWS = 1000;
+
+export const importRowInput = transactionInput.pick({ date: true, amountCents: true, merchant: true, notes: true });
+
+export const transactionPreviewImportInput = z.object({
+  accountId: id,
+  rows: z.array(importRowInput).min(1).max(MAX_IMPORT_ROWS),
+});
+
+export const transactionImportInput = transactionPreviewImportInput.extend({
+  skipDuplicates: z.boolean().default(true),
+});
+
 export const categoryInput = z.object({
   groupId: id,
   name: z.string().trim().min(1, "Enter a name").max(60),

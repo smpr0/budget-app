@@ -1,4 +1,4 @@
-import { summarizeNetWorth } from "@budget/core";
+import { duplicateKey, flagDuplicates, summarizeNetWorth } from "@budget/core";
 import {
   accounts,
   and,
@@ -91,4 +91,29 @@ export async function listTransactions(db: Database, userId: string, opts: Trans
     items: hasMore ? rows.slice(0, opts.limit) : rows,
     nextCursor: hasMore ? opts.cursor + opts.limit : null,
   };
+}
+
+/**
+ * For each incoming row, whether the account already has a matching transaction
+ * (same date, amount and merchant). Matching is one-to-one.
+ */
+export async function flagExistingDuplicates(
+  db: Database,
+  userId: string,
+  accountId: string,
+  rows: readonly { date: string; amountCents: number; merchant: string }[],
+): Promise<boolean[]> {
+  const dates = rows.map((row) => row.date).sort();
+  const existing = await db
+    .select({ date: transactions.date, amountCents: transactions.amountCents, merchant: transactions.merchant })
+    .from(transactions)
+    .where(
+      and(
+        eq(transactions.userId, userId),
+        eq(transactions.accountId, accountId),
+        gte(transactions.date, dates[0]!),
+        lte(transactions.date, dates[dates.length - 1]!),
+      ),
+    );
+  return flagDuplicates(rows.map(duplicateKey), existing.map(duplicateKey));
 }

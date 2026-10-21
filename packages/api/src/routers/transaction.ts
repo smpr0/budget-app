@@ -3,6 +3,8 @@ import {
   idInput,
   transactionBulkCategoryInput,
   transactionBulkIdsInput,
+  transactionImportInput,
+  transactionPreviewImportInput,
   transactionInput,
   type TransactionInput,
   transactionListInput,
@@ -10,7 +12,7 @@ import {
 } from "@budget/validators";
 import { TRPCError } from "@trpc/server";
 
-import { listTransactions } from "../queries";
+import { flagExistingDuplicates, listTransactions } from "../queries";
 import { createTRPCRouter, protectedProcedure } from "../trpc";
 
 /** The account and category must both belong to the signed-in user. */
@@ -95,5 +97,25 @@ export const transactionRouter = createTRPCRouter({
       .where(and(inArray(transactions.id, input.ids), eq(transactions.userId, ctx.session.user.id)))
       .returning({ id: transactions.id });
     return { count: deleted.length };
+  }),
+
+  /** Which of the rows about to be imported already exist in the account. */
+  previewImport: protectedProcedure.input(transactionPreviewImportInput).query(async ({ ctx, input }) => {
+    const userId = ctx.session.user.id;
+    await assertOwnership(ctx.db, userId, { accountId: input.accountId, categoryId: null });
+    return { duplicates: await flagExistingDuplicates(ctx.db, userId, input.accountId, input.rows) };
+  }),
+
+  import: protectedProcedure.input(transactionImportInput).mutation(async ({ ctx, input }) => {
+    const userId = ctx.session.user.id;
+    await assertOwnership(ctx.db, userId, { accountId: input.accountId, categoryId: null });
+    const duplicates = input.skipDuplicates
+      ? await flagExistingDuplicates(ctx.db, userId, input.accountId, input.rows)
+      : input.rows.map(() => false);
+    const toInsert = input.rows
+      .filter((_, i) => !duplicates[i])
+      .map((row) => ({ ...row, userId, accountId: input.accountId, categoryId: null }));
+    if (toInsert.length > 0) await ctx.db.insert(transactions).values(toInsert);
+    return { imported: toInsert.length, skipped: input.rows.length - toInsert.length };
   }),
 });

@@ -296,6 +296,56 @@ describe("transaction filters and bulk edits", () => {
   });
 });
 
+describe("CSV import", () => {
+  const row = (merchant: string, amountCents = -450, date = "2026-03-09") => ({ date, amountCents, merchant, notes: null });
+
+  it("imports rows, then skips them as duplicates on a second import", async () => {
+    const { a, aliceAccount } = await setup();
+    const rows = [row("Coffee"), row("Rent", -100_000, "2026-03-01")];
+    expect(await a.transaction.previewImport({ accountId: aliceAccount.id, rows })).toEqual({ duplicates: [false, false] });
+    expect(await a.transaction.import({ accountId: aliceAccount.id, rows })).toEqual({ imported: 2, skipped: 0 });
+
+    expect(await a.transaction.previewImport({ accountId: aliceAccount.id, rows: [row("COFFEE "), row("Tea")] })).toEqual({
+      duplicates: [true, false],
+    });
+    expect(await a.transaction.import({ accountId: aliceAccount.id, rows })).toEqual({ imported: 0, skipped: 2 });
+    expect((await a.transaction.list({ limit: 50, cursor: 0 })).items).toHaveLength(2);
+  });
+
+  it("keeps genuine repeats within one file but dedupes against existing rows one-to-one", async () => {
+    const { a, aliceAccount } = await setup();
+    await a.transaction.create({ ...baseTransaction, accountId: aliceAccount.id, date: "2026-03-09", amountCents: -450, merchant: "Coffee" });
+    const result = await a.transaction.import({ accountId: aliceAccount.id, rows: [row("Coffee"), row("Coffee")] });
+    expect(result).toEqual({ imported: 1, skipped: 1 });
+  });
+
+  it("can import duplicates when asked", async () => {
+    const { a, aliceAccount } = await setup();
+    await a.transaction.import({ accountId: aliceAccount.id, rows: [row("Coffee")] });
+    const again = await a.transaction.import({ accountId: aliceAccount.id, rows: [row("Coffee")], skipDuplicates: false });
+    expect(again).toEqual({ imported: 1, skipped: 0 });
+  });
+
+  it("validates rows", async () => {
+    const { a, aliceAccount } = await setup();
+    await expect(a.transaction.import({ accountId: aliceAccount.id, rows: [] })).rejects.toThrow();
+    await expect(a.transaction.import({ accountId: aliceAccount.id, rows: [row("Zero", 0)] })).rejects.toThrow();
+    await expect(a.transaction.import({ accountId: aliceAccount.id, rows: [row("Bad date", -1, "2026-13-01")] })).rejects.toThrow();
+  });
+
+  it("won't import into, or reveal duplicates from, another user's account", async () => {
+    const { a, b, aliceAccount, bobAccount } = await setup();
+    await a.transaction.import({ accountId: aliceAccount.id, rows: [row("Coffee")] });
+    await expect(b.transaction.import({ accountId: aliceAccount.id, rows: [row("Sneaky")] })).rejects.toMatchObject({ code: "NOT_FOUND" });
+    await expect(b.transaction.previewImport({ accountId: aliceAccount.id, rows: [row("Coffee")] })).rejects.toMatchObject({
+      code: "NOT_FOUND",
+    });
+    // Bob importing the same row into his own account is not a duplicate of Alice's.
+    expect(await b.transaction.import({ accountId: bobAccount.id, rows: [row("Coffee")] })).toEqual({ imported: 1, skipped: 0 });
+    expect((await a.transaction.list({ limit: 50, cursor: 0 })).items).toHaveLength(1);
+  });
+});
+
 describe("dashboard", () => {
   it("totals this month's income and spending, excluding transfers and other months", async () => {
     const { a, aliceAccount, findCategory } = await setup();

@@ -2,7 +2,7 @@
 
 import { formatDateString } from "@budget/core";
 import { useInfiniteQuery, useMutation, useQuery } from "@tanstack/react-query";
-import { ArrowLeftRightIcon, MoreHorizontalIcon, PencilIcon, PlusIcon, Trash2Icon } from "lucide-react";
+import { ArrowLeftRightIcon, MoreHorizontalIcon, PencilIcon, PlusIcon, Trash2Icon, UploadIcon } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -110,6 +110,10 @@ export function TransactionsView() {
   return (
     <>
       <PageHeader title="Transactions" description="Every dollar in and out.">
+        <Link href="/transactions/import" className={buttonVariants({ variant: "outline" })}>
+          <UploadIcon data-icon="inline-start" />
+          Import CSV
+        </Link>
         <Button onClick={() => setDialog({ open: true })} disabled={noAccounts}>
           <PlusIcon data-icon="inline-start" />
           Add transaction
