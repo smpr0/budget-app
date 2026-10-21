@@ -1,4 +1,4 @@
-import { ACCOUNT_TYPES, isValidDateString } from "@budget/core";
+import { ACCOUNT_TYPES, isValidDateString, MAX_SPLITS, RULE_DIRECTIONS, RULE_MATCH_TYPES } from "@budget/core";
 import { z } from "zod";
 
 /** Shared by forms (web + mobile) and tRPC input. */
@@ -54,7 +54,8 @@ export const transactionListInput = z
     search: z.string().trim().max(120).optional(),
     dateFrom: dateString.optional(),
     dateTo: dateString.optional(),
-    direction: z.enum(["expense", "income"]).optional(),
+    // Not "direction": tRPC infinite queries add their own `direction: "forward"` field to the input.
+    flow: z.enum(["expense", "income"]).optional(),
     /** Compared against the absolute amount, so the same range works for money in and out. */
     minAmountCents: cents.min(0).optional(),
     maxAmountCents: cents.min(0).optional(),
@@ -91,4 +92,61 @@ export const transactionImportInput = transactionPreviewImportInput.extend({
 export const categoryInput = z.object({
   groupId: id,
   name: z.string().trim().min(1, "Enter a name").max(60),
+});
+
+export const ruleInput = z
+  .object({
+    merchantMatch: z.enum(RULE_MATCH_TYPES),
+    merchantValue: z.string().trim().min(1, "Enter text to match").max(120),
+    direction: z.enum(RULE_DIRECTIONS).nullable(),
+    /** Absolute amounts; null means no limit. */
+    minAmountCents: cents.min(0).nullable(),
+    maxAmountCents: cents.min(0).nullable(),
+    categoryId: id,
+  })
+  .refine((v) => v.minAmountCents === null || v.maxAmountCents === null || v.minAmountCents <= v.maxAmountCents, {
+    message: "Minimum can't be above the maximum",
+    path: ["maxAmountCents"],
+  });
+export type RuleInput = z.infer<typeof ruleInput>;
+
+export const ruleUpdateInput = z.object({ id }).and(ruleInput);
+
+/** Rule ids in the new priority order. Must contain every rule the user has. */
+export const ruleReorderInput = z.object({ ids: z.array(id).max(500) });
+
+export const transferInput = z
+  .object({
+    fromAccountId: id,
+    toAccountId: id,
+    date: dateString,
+    /** Always positive: the amount that moves from one account to the other. */
+    amountCents: cents.min(1, "Enter an amount greater than zero"),
+    notes: optionalText(500),
+  })
+  .refine((v) => v.fromAccountId !== v.toAccountId, {
+    message: "Choose two different accounts",
+    path: ["toAccountId"],
+  });
+export type TransferInput = z.infer<typeof transferInput>;
+
+/** Accounts can't change after creation; delete the transfer and make a new one. */
+export const transferUpdateInput = z.object({
+  transferId: id,
+  date: dateString,
+  amountCents: cents.min(1, "Enter an amount greater than zero"),
+  notes: optionalText(500),
+});
+
+export const splitPartInput = z.object({
+  categoryId: id.nullable(),
+  /** Signed like the parent: negative for money out. */
+  amountCents: cents.refine((value) => value !== 0, "Split amounts can't be zero"),
+  notes: optionalText(200),
+});
+
+/** An empty list removes the split. Otherwise 2+ parts that sum to the transaction amount (checked server-side). */
+export const transactionSplitsInput = z.object({
+  transactionId: id,
+  parts: z.array(splitPartInput).max(MAX_SPLITS),
 });

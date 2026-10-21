@@ -1,5 +1,5 @@
 import { monthBounds, toUtcDateString } from "@budget/core";
-import { and, categories, categoryGroups, eq, gte, lt, sql, transactions } from "@budget/db";
+import { and, categories, categoryGroups, eq, gte, isNull, lt, sql, transactions } from "@budget/db";
 
 import { listAccountsWithBalances, listTransactions } from "../queries";
 import { createTRPCRouter, protectedProcedure } from "../trpc";
@@ -29,6 +29,7 @@ export const dashboardRouter = createTRPCRouter({
             gte(transactions.date, start),
             lt(transactions.date, end),
             sql`${categoryGroups.kind} is distinct from 'transfer'`,
+            isNull(transactions.transferId),
           ),
         ),
       listTransactions(ctx.db, userId, { limit: 5, cursor: 0 }),

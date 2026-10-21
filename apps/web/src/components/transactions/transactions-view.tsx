@@ -2,7 +2,7 @@
 
 import { formatDateString } from "@budget/core";
 import { useInfiniteQuery, useMutation, useQuery } from "@tanstack/react-query";
-import { ArrowLeftRightIcon, MoreHorizontalIcon, PencilIcon, PlusIcon, Trash2Icon, UploadIcon } from "lucide-react";
+import { ArrowLeftRightIcon, ArrowRightLeftIcon, MoreHorizontalIcon, PencilIcon, PlusIcon, SplitIcon, Trash2Icon, UploadIcon } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -25,6 +25,8 @@ import { useRefreshData } from "@/lib/use-refresh-data";
 import { useTRPC } from "@/trpc/react";
 
 import { TransactionDialog, type TransactionRow } from "./transaction-dialog";
+import { SplitDialog } from "./split-dialog";
+import { TransferDialog } from "./transfer-dialog";
 import {
   EMPTY_FILTERS,
   hasActiveFilters,
@@ -46,6 +48,8 @@ export function TransactionsView() {
   const listInput = toListInput(debouncedFilters);
   const [dialog, setDialog] = useState<{ open: boolean; transaction?: TransactionRow }>({ open: false });
   const [deleting, setDeleting] = useState<TransactionRow | null>(null);
+  const [splitting, setSplitting] = useState<TransactionRow | null>(null);
+  const [transferDialog, setTransferDialog] = useState<{ open: boolean; transfer?: TransactionRow }>({ open: false });
 
   const accounts = useQuery(trpc.account.list.queryOptions());
   const categories = useQuery(trpc.category.list.queryOptions());
@@ -56,6 +60,16 @@ export function TransactionsView() {
     ),
   );
 
+  const removeTransfer = useMutation(
+    trpc.transfer.delete.mutationOptions({
+      onSuccess: () => {
+        refresh();
+        toast.success("Transfer deleted");
+        setDeleting(null);
+      },
+      onError: (error) => toast.error(error.message),
+    }),
+  );
   const remove = useMutation(
     trpc.transaction.delete.mutationOptions({
       onSuccess: () => {
@@ -95,7 +109,8 @@ export function TransactionsView() {
   ];
   const rows = list.data?.pages.flatMap((page) => page.items) ?? [];
   const noAccounts = accounts.data?.items.length === 0;
-  const allSelected = rows.length > 0 && rows.every((row) => selected.has(row.id));
+  const selectable = rows.filter((row) => row.transferId === null);
+  const allSelected = selectable.length > 0 && selectable.every((row) => selected.has(row.id));
   const toggle = (id: string) =>
     setSelected((current) => {
       const next = new Set(current);
@@ -114,6 +129,10 @@ export function TransactionsView() {
           <UploadIcon data-icon="inline-start" />
           Import CSV
         </Link>
+        <Button variant="outline" onClick={() => setTransferDialog({ open: true })} disabled={noAccounts}>
+          <ArrowRightLeftIcon data-icon="inline-start" />
+          Add transfer
+        </Button>
         <Button onClick={() => setDialog({ open: true })} disabled={noAccounts}>
           <PlusIcon data-icon="inline-start" />
           Add transaction
@@ -159,7 +178,7 @@ export function TransactionsView() {
                       type="checkbox"
                       className="size-4"
                       checked={allSelected}
-                      onChange={() => setSelected(allSelected ? new Set() : new Set(rows.map((r) => r.id)))}
+                      onChange={() => setSelected(allSelected ? new Set() : new Set(selectable.map((r) => r.id)))}
                     />
                     {selected.size > 0 ? `${selected.size} selected` : "Select all"}
                   </label>
@@ -201,6 +220,7 @@ export function TransactionsView() {
                       className="size-4 shrink-0"
                       aria-label={`Select ${transaction.merchant}`}
                       checked={selected.has(transaction.id)}
+                      disabled={transaction.transferId !== null}
                       onChange={() => toggle(transaction.id)}
                     />
                     <div className="flex min-w-0 flex-1 flex-col gap-1">
@@ -209,7 +229,13 @@ export function TransactionsView() {
                         <span>{formatDateString(transaction.date)}</span>
                         <span aria-hidden>·</span>
                         <span className="truncate">{transaction.accountName}</span>
-                        {transaction.categoryName && <Badge variant="secondary">{transaction.categoryName}</Badge>}
+                        {transaction.transferId ? (
+                          <Badge variant="outline">Transfer</Badge>
+                        ) : transaction.splitCount > 0 ? (
+                          <Badge variant="outline">Split · {transaction.splitCount}</Badge>
+                        ) : (
+                          transaction.categoryName && <Badge variant="secondary">{transaction.categoryName}</Badge>
+                        )}
                       </div>
                     </div>
                     <Money cents={transaction.amountCents} signed className="font-medium" />
@@ -220,10 +246,22 @@ export function TransactionsView() {
                         <MoreHorizontalIcon />
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end" className="w-40">
-                        <DropdownMenuItem onClick={() => setDialog({ open: true, transaction })}>
+                        <DropdownMenuItem
+                          onClick={() =>
+                            transaction.transferId
+                              ? setTransferDialog({ open: true, transfer: transaction })
+                              : setDialog({ open: true, transaction })
+                          }
+                        >
                           <PencilIcon />
                           Edit
                         </DropdownMenuItem>
+                        {!transaction.transferId && (
+                          <DropdownMenuItem onClick={() => setSplitting(transaction)}>
+                            <SplitIcon />
+                            {transaction.splitCount > 0 ? "Edit split" : "Split"}
+                          </DropdownMenuItem>
+                        )}
                         <DropdownMenuItem variant="destructive" onClick={() => setDeleting(transaction)}>
                           <Trash2Icon />
                           Delete
@@ -256,6 +294,18 @@ export function TransactionsView() {
         transaction={dialog.transaction}
         defaultAccountId={listInput.accountId}
       />
+      <SplitDialog
+        key={splitting?.id ?? "no-split"}
+        open={splitting !== null}
+        onOpenChange={(open) => !open && setSplitting(null)}
+        transaction={splitting}
+      />
+      <TransferDialog
+        key={transferDialog.transfer?.transferId ?? "new-transfer"}
+        open={transferDialog.open}
+        onOpenChange={(open) => setTransferDialog((current) => ({ ...current, open }))}
+        transfer={transferDialog.transfer}
+      />
       <ConfirmDialog
         open={bulkDeleting}
         onOpenChange={setBulkDeleting}
@@ -267,10 +317,20 @@ export function TransactionsView() {
       <ConfirmDialog
         open={deleting !== null}
         onOpenChange={(open) => !open && setDeleting(null)}
-        title="Delete this transaction?"
-        description={deleting ? `${deleting.merchant} on ${formatDateString(deleting.date)}. This can't be undone.` : ""}
-        pending={remove.isPending}
-        onConfirm={() => deleting && remove.mutate({ id: deleting.id })}
+        title={deleting?.transferId ? "Delete this transfer?" : "Delete this transaction?"}
+        description={
+          deleting
+            ? deleting.transferId
+              ? `${deleting.merchant} on ${formatDateString(deleting.date)}. Both sides of the transfer are removed. This can't be undone.`
+              : `${deleting.merchant} on ${formatDateString(deleting.date)}. This can't be undone.`
+            : ""
+        }
+        pending={remove.isPending || removeTransfer.isPending}
+        onConfirm={() => {
+          if (!deleting) return;
+          if (deleting.transferId) removeTransfer.mutate({ transferId: deleting.transferId });
+          else remove.mutate({ id: deleting.id });
+        }}
       />
     </>
   );

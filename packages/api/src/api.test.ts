@@ -2,6 +2,7 @@ import { toUtcDateString } from "@budget/core";
 import type { Database } from "@budget/db";
 import { beforeAll, describe, expect, it } from "vitest";
 
+import { categoryTotals } from "./queries";
 import { callerFor, createTestDb, createUser } from "./test-utils";
 
 let db: Database;
@@ -33,7 +34,7 @@ async function setup() {
   const findCategory = async (caller: typeof a, name: string) =>
     (await caller.category.list()).flatMap((group) => group.categories).find((category) => category.name === name)!;
 
-  return { a, b, aliceAccount, bobAccount, findCategory };
+  return { a, b, alice, bob, aliceAccount, bobAccount, findCategory };
 }
 
 const baseTransaction = { categoryId: null, notes: null, date: "2026-03-10" } as const;
@@ -247,11 +248,11 @@ describe("transaction filters and bulk edits", () => {
     expect(merchants(await a.transaction.list({ ...base, search: "_" }))).toEqual(["100% Discount_Store"]);
   });
 
-  it("filters by date range, direction, amount range and category", async () => {
+  it("filters by date range, money in or out, amount range and category", async () => {
     const { a, groceries } = await seed();
     expect(merchants(await a.transaction.list({ ...base, dateFrom: "2026-03-10", dateTo: "2026-03-31" }))).toEqual(["Payroll"]);
-    expect(merchants(await a.transaction.list({ ...base, direction: "income" }))).toEqual(["Payroll"]);
-    expect(merchants(await a.transaction.list({ ...base, direction: "expense" }))).toEqual(["100% Discount_Store", "Corner Market"]);
+    expect(merchants(await a.transaction.list({ ...base, flow: "income" }))).toEqual(["Payroll"]);
+    expect(merchants(await a.transaction.list({ ...base, flow: "expense" }))).toEqual(["100% Discount_Store", "Corner Market"]);
     expect(merchants(await a.transaction.list({ ...base, minAmountCents: 2_000, maxAmountCents: 10_000 }))).toEqual(["Corner Market"]);
     expect(merchants(await a.transaction.list({ ...base, categoryId: groceries.id }))).toEqual(["Corner Market"]);
     expect(merchants(await a.transaction.list({ ...base, categoryId: "none" }))).toEqual(["100% Discount_Store"]);
@@ -343,6 +344,377 @@ describe("CSV import", () => {
     // Bob importing the same row into his own account is not a duplicate of Alice's.
     expect(await b.transaction.import({ accountId: bobAccount.id, rows: [row("Coffee")] })).toEqual({ imported: 1, skipped: 0 });
     expect((await a.transaction.list({ limit: 50, cursor: 0 })).items).toHaveLength(1);
+  });
+});
+
+describe("rules", () => {
+  const uber = { merchantMatch: "contains", merchantValue: "uber", direction: null, minAmountCents: null, maxAmountCents: null } as const;
+
+  it("auto-categorizes new and imported transactions, but never overrides a chosen category", async () => {
+    const { a, aliceAccount, findCategory } = await setup();
+    const transport = await findCategory(a, "Public transit");
+    const dining = await findCategory(a, "Restaurants");
+    await a.rule.create({ ...uber, categoryId: transport.id });
+
+    const matched = await a.transaction.create({ ...baseTransaction, accountId: aliceAccount.id, amountCents: -1500, merchant: "UBER *TRIP" });
+    expect(matched.categoryId).toBe(transport.id);
+    const chosen = await a.transaction.create({ ...baseTransaction, categoryId: dining.id, accountId: aliceAccount.id, amountCents: -1500, merchant: "Uber Eats" });
+    expect(chosen.categoryId).toBe(dining.id);
+    const other = await a.transaction.create({ ...baseTransaction, accountId: aliceAccount.id, amountCents: -500, merchant: "Coffee" });
+    expect(other.categoryId).toBeNull();
+
+    await a.transaction.import({
+      accountId: aliceAccount.id,
+      rows: [{ date: "2026-03-11", amountCents: -2000, merchant: "Uber trip", notes: null }],
+    });
+    const imported = (await a.transaction.list({ limit: 50, cursor: 0, search: "Uber trip" })).items[0]!;
+    expect(imported.categoryId).toBe(transport.id);
+  });
+
+  it("applies the first rule in priority order, and reordering changes the result", async () => {
+    const { a, aliceAccount, findCategory } = await setup();
+    const transport = await findCategory(a, "Public transit");
+    const dining = await findCategory(a, "Restaurants");
+    const broad = await a.rule.create({ ...uber, categoryId: transport.id });
+    const specific = await a.rule.create({ ...uber, merchantValue: "uber eats", categoryId: dining.id });
+
+    const first = await a.transaction.create({ ...baseTransaction, accountId: aliceAccount.id, amountCents: -900, merchant: "Uber Eats" });
+    expect(first.categoryId).toBe(transport.id);
+
+    await a.rule.reorder({ ids: [specific.id, broad.id] });
+    expect((await a.rule.list()).map((rule) => rule.id)).toEqual([specific.id, broad.id]);
+    const second = await a.transaction.create({ ...baseTransaction, accountId: aliceAccount.id, amountCents: -900, merchant: "Uber Eats" });
+    expect(second.categoryId).toBe(dining.id);
+
+    await expect(a.rule.reorder({ ids: [specific.id] })).rejects.toMatchObject({ code: "BAD_REQUEST" });
+    await expect(a.rule.reorder({ ids: [specific.id, specific.id] })).rejects.toMatchObject({ code: "BAD_REQUEST" });
+  });
+
+  it("applies to existing uncategorized transactions only", async () => {
+    const { a, aliceAccount, findCategory } = await setup();
+    const transport = await findCategory(a, "Public transit");
+    const dining = await findCategory(a, "Restaurants");
+    const make = (merchant: string, categoryId: string | null) =>
+      a.transaction.create({ ...baseTransaction, categoryId, accountId: aliceAccount.id, amountCents: -100, merchant });
+    await make("Uber one", null);
+    await make("Uber two", null);
+    await make("Uber three", dining.id);
+    await make("Bakery", null);
+
+    await a.rule.create({ ...uber, categoryId: transport.id });
+    expect(await a.rule.applyToUncategorized()).toEqual({ count: 2 });
+    expect(await a.rule.applyToUncategorized()).toEqual({ count: 0 });
+
+    const items = (await a.transaction.list({ limit: 50, cursor: 0 })).items;
+    const byMerchant = Object.fromEntries(items.map((item) => [item.merchant, item.categoryId]));
+    expect(byMerchant).toEqual({ "Uber one": transport.id, "Uber two": transport.id, "Uber three": dining.id, Bakery: null });
+  });
+
+  it("filters rules by direction and amount", async () => {
+    const { a, aliceAccount, findCategory } = await setup();
+    const paycheck = await findCategory(a, "Paycheck");
+    await a.rule.create({ ...uber, merchantValue: "acme", direction: "income", minAmountCents: 100_000, categoryId: paycheck.id });
+    const pay = await a.transaction.create({ ...baseTransaction, accountId: aliceAccount.id, amountCents: 250_000, merchant: "ACME Corp payroll" });
+    const small = await a.transaction.create({ ...baseTransaction, accountId: aliceAccount.id, amountCents: 5_000, merchant: "ACME Corp bonus" });
+    const spend = await a.transaction.create({ ...baseTransaction, accountId: aliceAccount.id, amountCents: -250_000, merchant: "ACME Corp store" });
+    expect([pay.categoryId, small.categoryId, spend.categoryId]).toEqual([paycheck.id, null, null]);
+  });
+
+  it("updates, deletes, and drops rules with their category", async () => {
+    const { a, findCategory } = await setup();
+    const transport = await findCategory(a, "Public transit");
+    const dining = await findCategory(a, "Restaurants");
+    const rule = await a.rule.create({ ...uber, categoryId: transport.id });
+    await a.rule.update({ id: rule.id, ...uber, merchantValue: "lyft", categoryId: dining.id });
+    expect((await a.rule.list())[0]).toMatchObject({ merchantValue: "lyft", categoryName: "Restaurants" });
+
+    await a.category.delete({ id: dining.id });
+    expect(await a.rule.list()).toHaveLength(0);
+
+    const other = await a.rule.create({ ...uber, categoryId: transport.id });
+    await a.rule.delete({ id: other.id });
+    expect(await a.rule.list()).toHaveLength(0);
+  });
+
+  it("validates input", async () => {
+    const { a, findCategory } = await setup();
+    const transport = await findCategory(a, "Public transit");
+    await expect(a.rule.create({ ...uber, merchantValue: "  ", categoryId: transport.id })).rejects.toThrow();
+    await expect(a.rule.create({ ...uber, minAmountCents: 500, maxAmountCents: 100, categoryId: transport.id })).rejects.toThrow();
+  });
+
+  it("keeps rules private between users", async () => {
+    const { a, b, aliceAccount, bobAccount, findCategory } = await setup();
+    const aliceTransport = await findCategory(a, "Public transit");
+    const bobTransport = await findCategory(b, "Public transit");
+    const rule = await a.rule.create({ ...uber, categoryId: aliceTransport.id });
+
+    expect(await b.rule.list()).toHaveLength(0);
+    await expect(b.rule.create({ ...uber, categoryId: aliceTransport.id })).rejects.toMatchObject({ code: "NOT_FOUND" });
+    await expect(b.rule.update({ id: rule.id, ...uber, categoryId: bobTransport.id })).rejects.toMatchObject({ code: "NOT_FOUND" });
+    await expect(b.rule.delete({ id: rule.id })).rejects.toMatchObject({ code: "NOT_FOUND" });
+    await expect(b.rule.reorder({ ids: [rule.id] })).rejects.toMatchObject({ code: "BAD_REQUEST" });
+
+    // Alice's rule doesn't categorize Bob's transactions, and Bob's bulk apply can't touch Alice's.
+    const bobTx = await b.transaction.create({ ...baseTransaction, accountId: bobAccount.id, amountCents: -100, merchant: "Uber ride" });
+    expect(bobTx.categoryId).toBeNull();
+    const aliceTx = await a.transaction.create({ ...baseTransaction, categoryId: null, accountId: aliceAccount.id, amountCents: -100, merchant: "Lyft" });
+    await a.rule.update({ id: rule.id, ...uber, merchantValue: "lyft", categoryId: aliceTransport.id });
+    expect(await b.rule.applyToUncategorized()).toEqual({ count: 0 });
+    expect((await a.transaction.list({ limit: 50, cursor: 0, search: "Lyft" })).items[0]!.categoryId).toBeNull();
+    expect(aliceTx.id).toBeTruthy();
+  });
+});
+
+describe("transfers", () => {
+  async function seed() {
+    const ctx = await setup();
+    const savings = await ctx.a.account.create({ name: "Savings", type: "savings", institution: null, openingBalanceCents: 0 });
+    const card = await ctx.a.account.create({ name: "Card", type: "credit_card", institution: null, openingBalanceCents: -50_000 });
+    return { ...ctx, savings, card };
+  }
+  const balances = async (a: Awaited<ReturnType<typeof setup>>["a"]) =>
+    Object.fromEntries((await a.account.list()).items.map((account) => [account.name, account.balanceCents]));
+
+  it("moves money between two accounts as a pair of linked transactions", async () => {
+    const { a, aliceAccount, savings } = await seed();
+    await a.transfer.create({ fromAccountId: aliceAccount.id, toAccountId: savings.id, date: "2026-03-10", amountCents: 25_000, notes: "Rainy day" });
+
+    expect(await balances(a)).toMatchObject({ "Alice checking": 75_000, Savings: 25_000 });
+    const { items } = await a.transaction.list({ limit: 10, cursor: 0 });
+    expect(items).toHaveLength(2);
+    expect(new Set(items.map((item) => item.transferId)).size).toBe(1);
+    expect(items.map((item) => [item.accountName, item.amountCents, item.merchant, item.categoryName]).sort()).toEqual([
+      ["Alice checking", -25_000, "Transfer to Savings", "Transfer"],
+      ["Savings", 25_000, "Transfer from Alice checking", "Transfer"],
+    ]);
+  });
+
+  it("paying a credit card reduces what is owed", async () => {
+    const { a, aliceAccount, card } = await seed();
+    await a.transfer.create({ fromAccountId: aliceAccount.id, toAccountId: card.id, date: "2026-03-10", amountCents: 20_000, notes: null });
+    expect(await balances(a)).toMatchObject({ "Alice checking": 80_000, Card: -30_000 });
+  });
+
+  it("is excluded from the dashboard's income and spending", async () => {
+    const { a, aliceAccount, savings } = await seed();
+    const today = toUtcDateString(new Date());
+    await a.transfer.create({ fromAccountId: aliceAccount.id, toAccountId: savings.id, date: today, amountCents: 25_000, notes: null });
+    const summary = await a.dashboard.summary();
+    expect(summary).toMatchObject({ incomeCents: 0, spentCents: 0, netWorthCents: 100_000 - 50_000 });
+  });
+
+  it("is excluded from totals even if its category was deleted", async () => {
+    const { a, aliceAccount, savings, findCategory } = await seed();
+    const today = toUtcDateString(new Date());
+    await a.transfer.create({ fromAccountId: aliceAccount.id, toAccountId: savings.id, date: today, amountCents: 25_000, notes: null });
+    await a.category.delete({ id: (await findCategory(a, "Transfer")).id });
+    expect(await a.dashboard.summary()).toMatchObject({ incomeCents: 0, spentCents: 0 });
+  });
+
+  it("updates both legs together, keeping each leg's sign", async () => {
+    const { a, aliceAccount, savings } = await seed();
+    const { transferId } = await a.transfer.create({ fromAccountId: aliceAccount.id, toAccountId: savings.id, date: "2026-03-10", amountCents: 25_000, notes: null });
+    await a.transfer.update({ transferId, date: "2026-03-12", amountCents: 10_000, notes: "Smaller" });
+    expect(await balances(a)).toMatchObject({ "Alice checking": 90_000, Savings: 10_000 });
+    const { items } = await a.transaction.list({ limit: 10, cursor: 0 });
+    expect(items.every((item) => item.date === "2026-03-12" && item.notes === "Smaller")).toBe(true);
+  });
+
+  it("deletes both legs together", async () => {
+    const { a, aliceAccount, savings } = await seed();
+    const { transferId } = await a.transfer.create({ fromAccountId: aliceAccount.id, toAccountId: savings.id, date: "2026-03-10", amountCents: 25_000, notes: null });
+    await a.transfer.delete({ transferId });
+    expect((await a.transaction.list({ limit: 10, cursor: 0 })).items).toHaveLength(0);
+    expect(await balances(a)).toMatchObject({ "Alice checking": 100_000, Savings: 0 });
+    await expect(a.transfer.delete({ transferId })).rejects.toMatchObject({ code: "NOT_FOUND" });
+  });
+
+  it("can't be edited, deleted or recategorized as ordinary transactions", async () => {
+    const { a, aliceAccount, savings } = await seed();
+    await a.transfer.create({ fromAccountId: aliceAccount.id, toAccountId: savings.id, date: "2026-03-10", amountCents: 25_000, notes: null });
+    const [leg] = (await a.transaction.list({ limit: 10, cursor: 0 })).items;
+    await expect(
+      a.transaction.update({ ...baseTransaction, id: leg!.id, accountId: aliceAccount.id, amountCents: -1, merchant: "Hacked" }),
+    ).rejects.toMatchObject({ code: "NOT_FOUND" });
+    await expect(a.transaction.delete({ id: leg!.id })).rejects.toMatchObject({ code: "NOT_FOUND" });
+    expect(await a.transaction.bulkDelete({ ids: [leg!.id] })).toEqual({ count: 0 });
+    expect(await a.transaction.bulkSetCategory({ ids: [leg!.id], categoryId: null })).toEqual({ count: 0 });
+    expect((await a.transaction.list({ limit: 10, cursor: 0 })).items).toHaveLength(2);
+  });
+
+  it("validates input", async () => {
+    const { a, aliceAccount, savings } = await seed();
+    const ok = { fromAccountId: aliceAccount.id, toAccountId: savings.id, date: "2026-03-10", amountCents: 100, notes: null };
+    await expect(a.transfer.create({ ...ok, toAccountId: aliceAccount.id })).rejects.toThrow();
+    await expect(a.transfer.create({ ...ok, amountCents: 0 })).rejects.toThrow();
+    await expect(a.transfer.create({ ...ok, amountCents: -100 })).rejects.toThrow();
+    await expect(a.transfer.create({ ...ok, date: "2026-02-31" })).rejects.toThrow();
+  });
+
+  it("keeps transfers private between users", async () => {
+    const { a, b, aliceAccount, savings, bobAccount } = await seed();
+    const { transferId } = await a.transfer.create({ fromAccountId: aliceAccount.id, toAccountId: savings.id, date: "2026-03-10", amountCents: 25_000, notes: null });
+
+    await expect(b.transfer.create({ fromAccountId: bobAccount.id, toAccountId: savings.id, date: "2026-03-10", amountCents: 1, notes: null })).rejects.toMatchObject({
+      code: "NOT_FOUND",
+    });
+    await expect(b.transfer.create({ fromAccountId: aliceAccount.id, toAccountId: bobAccount.id, date: "2026-03-10", amountCents: 1, notes: null })).rejects.toMatchObject({
+      code: "NOT_FOUND",
+    });
+    await expect(b.transfer.update({ transferId, date: "2026-03-11", amountCents: 1, notes: null })).rejects.toMatchObject({ code: "NOT_FOUND" });
+    await expect(b.transfer.delete({ transferId })).rejects.toMatchObject({ code: "NOT_FOUND" });
+    expect((await a.transaction.list({ limit: 10, cursor: 0 })).items).toHaveLength(2);
+    expect((await b.transaction.list({ limit: 10, cursor: 0 })).items).toHaveLength(0);
+  });
+});
+
+describe("split transactions", () => {
+  async function seed() {
+    const ctx = await setup();
+    const groceries = await ctx.findCategory(ctx.a, "Groceries");
+    const pharmacy = await ctx.findCategory(ctx.a, "Pharmacy");
+    const tx = await ctx.a.transaction.create({
+      ...baseTransaction,
+      accountId: ctx.aliceAccount.id,
+      categoryId: groceries.id,
+      amountCents: -10_000,
+      merchant: "Target",
+    });
+    return { ...ctx, groceries, pharmacy, tx };
+  }
+  const part = (categoryId: string | null, amountCents: number) => ({ categoryId, amountCents, notes: null });
+  const listAll = async (a: Awaited<ReturnType<typeof setup>>["a"], extra = {}) =>
+    (await a.transaction.list({ limit: 50, cursor: 0, ...extra })).items;
+
+  it("splits a transaction across categories without changing the balance", async () => {
+    const { a, tx, groceries, pharmacy } = await seed();
+    const before = (await a.account.list()).items[0]!.balanceCents;
+    expect(await a.transaction.setSplits({ transactionId: tx.id, parts: [part(groceries.id, -7_000), part(pharmacy.id, -3_000)] })).toEqual({ count: 2 });
+
+    expect((await a.account.list()).items[0]!.balanceCents).toBe(before);
+    const [row] = await listAll(a);
+    expect(row).toMatchObject({ amountCents: -10_000, splitCount: 2, categoryId: null });
+    const parts = await a.transaction.getSplits({ id: tx.id });
+    expect(parts.map((p) => [p.categoryId, p.amountCents])).toEqual([[groceries.id, -7_000], [pharmacy.id, -3_000]]);
+  });
+
+  it("replaces and removes splits", async () => {
+    const { a, tx, groceries, pharmacy } = await seed();
+    await a.transaction.setSplits({ transactionId: tx.id, parts: [part(groceries.id, -7_000), part(pharmacy.id, -3_000)] });
+    await a.transaction.setSplits({ transactionId: tx.id, parts: [part(groceries.id, -1_000), part(null, -9_000)] });
+    expect((await a.transaction.getSplits({ id: tx.id })).map((p) => p.amountCents)).toEqual([-1_000, -9_000]);
+    await a.transaction.setSplits({ transactionId: tx.id, parts: [] });
+    expect(await a.transaction.getSplits({ id: tx.id })).toEqual([]);
+    expect((await listAll(a))[0]!.splitCount).toBe(0);
+  });
+
+  it("rejects parts that don't add up, point the wrong way, or are too few", async () => {
+    const { a, tx, groceries, pharmacy } = await seed();
+    const bad = (parts: ReturnType<typeof part>[]) => a.transaction.setSplits({ transactionId: tx.id, parts });
+    await expect(bad([part(groceries.id, -7_000), part(pharmacy.id, -2_999)])).rejects.toMatchObject({ code: "BAD_REQUEST" });
+    await expect(bad([part(groceries.id, -15_000), part(pharmacy.id, 5_000)])).rejects.toMatchObject({ code: "BAD_REQUEST" });
+    await expect(bad([part(groceries.id, -10_000)])).rejects.toMatchObject({ code: "BAD_REQUEST" });
+    await expect(bad([part(groceries.id, -10_000), part(pharmacy.id, 0)])).rejects.toThrow();
+    expect(await a.transaction.getSplits({ id: tx.id })).toEqual([]);
+  });
+
+  it("can't split transfers", async () => {
+    const { a, aliceAccount, groceries } = await seed();
+    const savings = await a.account.create({ name: "Savings", type: "savings", institution: null, openingBalanceCents: 0 });
+    await a.transfer.create({ fromAccountId: aliceAccount.id, toAccountId: savings.id, date: "2026-03-10", amountCents: 1_000, notes: null });
+    const leg = (await listAll(a)).find((row) => row.transferId)!;
+    await expect(
+      a.transaction.setSplits({ transactionId: leg.id, parts: [part(groceries.id, -500), part(null, -500)] }),
+    ).rejects.toMatchObject({ code: "NOT_FOUND" });
+  });
+
+  it("clears the split when the amount changes, and keeps it when it doesn't", async () => {
+    const { a, tx, aliceAccount, groceries, pharmacy } = await seed();
+    await a.transaction.setSplits({ transactionId: tx.id, parts: [part(groceries.id, -7_000), part(pharmacy.id, -3_000)] });
+    const same = { ...baseTransaction, id: tx.id, accountId: aliceAccount.id, amountCents: -10_000, merchant: "Target (edited)" };
+    await a.transaction.update(same);
+    expect(await a.transaction.getSplits({ id: tx.id })).toHaveLength(2);
+    await a.transaction.update({ ...same, amountCents: -12_000 });
+    expect(await a.transaction.getSplits({ id: tx.id })).toEqual([]);
+  });
+
+  it("keeps a split transaction uncategorized when it's edited", async () => {
+    const { a, tx, aliceAccount, groceries, pharmacy } = await seed();
+    await a.transaction.setSplits({ transactionId: tx.id, parts: [part(groceries.id, -7_000), part(pharmacy.id, -3_000)] });
+    const edited = await a.transaction.update({ ...baseTransaction, id: tx.id, accountId: aliceAccount.id, categoryId: groceries.id, amountCents: -10_000, merchant: "Target" });
+    expect(edited.categoryId).toBeNull();
+    await a.transaction.update({ ...baseTransaction, id: tx.id, accountId: aliceAccount.id, categoryId: groceries.id, amountCents: -12_000, merchant: "Target" });
+    expect((await listAll(a))[0]).toMatchObject({ categoryId: groceries.id, splitCount: 0 });
+  });
+
+  it("matches category filters on any part, and uncategorized filters on uncategorized parts", async () => {
+    const { a, tx, groceries, pharmacy } = await seed();
+    const other = await a.transaction.create({ ...baseTransaction, accountId: (await a.account.list()).items[0]!.id, amountCents: -100, merchant: "Plain" });
+    await a.transaction.setSplits({ transactionId: tx.id, parts: [part(groceries.id, -7_000), part(null, -3_000)] });
+
+    expect((await listAll(a, { categoryId: groceries.id })).map((r) => r.merchant)).toEqual(["Target"]);
+    expect(await listAll(a, { categoryId: pharmacy.id })).toHaveLength(0);
+    expect((await listAll(a, { categoryId: "none" })).map((r) => r.merchant).sort()).toEqual(["Plain", "Target"]);
+    expect(other.categoryId).toBeNull();
+
+    await a.transaction.setSplits({ transactionId: tx.id, parts: [part(groceries.id, -7_000), part(pharmacy.id, -3_000)] });
+    expect((await listAll(a, { categoryId: "none" })).map((r) => r.merchant)).toEqual(["Plain"]);
+  });
+
+  it("is left alone by bulk category changes and rules", async () => {
+    const { a, tx, groceries, pharmacy } = await seed();
+    await a.transaction.setSplits({ transactionId: tx.id, parts: [part(groceries.id, -7_000), part(pharmacy.id, -3_000)] });
+    expect(await a.transaction.bulkSetCategory({ ids: [tx.id], categoryId: groceries.id })).toEqual({ count: 0 });
+    await a.rule.create({ merchantMatch: "contains", merchantValue: "target", direction: null, minAmountCents: null, maxAmountCents: null, categoryId: pharmacy.id });
+    expect(await a.rule.applyToUncategorized()).toEqual({ count: 0 });
+    expect(await a.transaction.getSplits({ id: tx.id })).toHaveLength(2);
+  });
+
+  it("leaves a part uncategorized when its category is deleted, and removes parts with the transaction", async () => {
+    const { a, tx, groceries, pharmacy } = await seed();
+    await a.transaction.setSplits({ transactionId: tx.id, parts: [part(groceries.id, -7_000), part(pharmacy.id, -3_000)] });
+    await a.category.delete({ id: pharmacy.id });
+    expect((await a.transaction.getSplits({ id: tx.id })).map((p) => p.categoryId)).toEqual([groceries.id, null]);
+    await a.transaction.delete({ id: tx.id });
+    await expect(a.transaction.getSplits({ id: tx.id })).rejects.toMatchObject({ code: "NOT_FOUND" });
+  });
+
+  it("totals spending per category, using each part of a split", async () => {
+    const { a, alice, tx, aliceAccount, groceries, pharmacy, findCategory } = await seed();
+    const paycheck = await findCategory(a, "Paycheck");
+    const transferCat = await findCategory(a, "Transfer");
+    await a.transaction.setSplits({ transactionId: tx.id, parts: [part(groceries.id, -7_000), part(pharmacy.id, -3_000)] });
+    const add = (amountCents: number, merchant: string, categoryId: string | null, date = "2026-03-10") =>
+      a.transaction.create({ accountId: aliceAccount.id, categoryId, date, amountCents, merchant, notes: null });
+    await add(-2_000, "Market", groceries.id);
+    await add(300_000, "Payroll", paycheck.id);
+    await add(-500, "Mystery", null);
+    await add(-50_000, "Outside range", groceries.id, "2026-04-20");
+    await add(-9_999, "Categorized as transfer", transferCat.id);
+
+    const totals = await categoryTotals(db, alice.id, { from: "2026-03-01", to: "2026-03-31" });
+    const byCategory = Object.fromEntries(totals.map((row) => [row.categoryId ?? "uncategorized", row.totalCents]));
+    expect(byCategory).toEqual({
+      [groceries.id]: -7_000 - 2_000,
+      [pharmacy.id]: -3_000,
+      [paycheck.id]: 300_000,
+      uncategorized: -500,
+    });
+  });
+
+  it("keeps splits private between users", async () => {
+    const { a, b, tx, groceries } = await seed();
+    const bobCategory = (await b.category.list()).flatMap((group) => group.categories)[0]!;
+    await expect(b.transaction.getSplits({ id: tx.id })).rejects.toMatchObject({ code: "NOT_FOUND" });
+    await expect(
+      b.transaction.setSplits({ transactionId: tx.id, parts: [part(bobCategory.id, -5_000), part(null, -5_000)] }),
+    ).rejects.toMatchObject({ code: "NOT_FOUND" });
+    // Alice can't split using Bob's category either.
+    await expect(
+      a.transaction.setSplits({ transactionId: tx.id, parts: [part(bobCategory.id, -5_000), part(groceries.id, -5_000)] }),
+    ).rejects.toMatchObject({ code: "NOT_FOUND" });
+    expect(await a.transaction.getSplits({ id: tx.id })).toEqual([]);
   });
 });
 

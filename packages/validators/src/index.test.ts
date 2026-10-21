@@ -62,6 +62,10 @@ describe("transactionListInput", () => {
     expect(transactionListInput.safeParse({ dateFrom: "2026-02-01", dateTo: "2026-01-01" }).success).toBe(false);
     expect(transactionListInput.safeParse({ minAmountCents: 500, maxAmountCents: 100 }).success).toBe(false);
     expect(transactionListInput.safeParse({ minAmountCents: -1 }).success).toBe(false);
-    expect(transactionListInput.safeParse({ direction: "sideways" }).success).toBe(false);
+    expect(transactionListInput.safeParse({ flow: "sideways" }).success).toBe(false);
+  });
+
+  it("ignores the extra `direction` field tRPC infinite queries send", () => {
+    expect(transactionListInput.safeParse({ direction: "forward", cursor: 0 }).success).toBe(true);
   });
 });

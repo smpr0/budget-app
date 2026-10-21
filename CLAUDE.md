@@ -48,6 +48,11 @@ Create a package only when a feature needs it. Internal packages export TypeScri
 - Use `snake_case` column names, `text` ids, `timestamp` with timezone for instants, `date` (mode `"string"`, "YYYY-MM-DD") for calendar dates, `bigint` (mode `"number"`) for cents.
 - Finance tables (`packages/db/src/schema/finance.ts`): `accounts`, `transactions`, `category_groups`, `categories`. Every row has `user_id`. A transaction's amount is signed (negative = money out). An account's balance is `opening_balance_cents` + the sum of its transactions (never stored). Liability accounts (credit card, loan) hold negative balances; the account form takes "amount owed" as a positive number and converts it (`startingBalanceToStored` in core).
 - Deleting an account cascades to its transactions; deleting a category sets its transactions' category to null.
+- **Transfers:** two linked transactions sharing `transactions.transfer_id` (money out of one account, same amount into another). Create/edit/delete only through `transfer.*`; `transaction.update/delete` and the bulk actions ignore transfer legs. Dashboard totals exclude them by `transfer_id` (and by the Transfer category kind).
+- **Splits:** `transaction_splits` divides one transaction across categories. The parent keeps the full amount (balances unchanged) and has no category while split; parts share the parent's sign and sum to it exactly (`validateSplitAmounts` in core). Changing the parent's amount clears its splits. For spending per category use `categoryTotals` in `packages/api/src/queries.ts` (counts each part under its own category), not a raw sum over `transactions`.
+- **Rules:** `rules` table, matched by `categoryFromRules` in core (first match by `sort_order` wins). They only fill in a missing category on new/imported transactions (or via `rule.applyToUncategorized`); they never override a category the user chose and skip transfers and split transactions.
+- Don't name a tRPC list-input field `direction` (or `cursor`): infinite queries inject `direction: "forward"` into the input.
+- In drizzle, raw `sql` fragments that reference columns lose their table prefix in a single-table select list; use them in `where` clauses (see `hasSplits`).
 - Default categories (`DEFAULT_CATEGORY_GROUPS` in core) are seeded when a user signs up and lazily on first `category.list`. Transfers are excluded from spending and income totals.
 - The local PGlite server can't safely serve overlapping queries, so `.env.local` sets `DATABASE_POOL_MAX=1`. Real Postgres can use a larger pool.
 
@@ -115,7 +120,7 @@ Before saying a task is done, run `pnpm lint && pnpm typecheck && pnpm test && p
 0. Setup ✅: Next.js, Tailwind, shadcn/ui, Turborepo monorepo, `@budget/core`
 1. Foundation ✅: responsive app shell, Postgres + Drizzle, Better Auth, tRPC, CI (deploy to Vercel pending)
 2. Core data model ✅: accounts (balances, net worth), manual transactions (add/edit/delete, paging), categories (seeded defaults + custom), real dashboard totals
-3. Transactions: table, search/filters, CSV import, rules, splits, transfers between accounts
+3. Transactions ✅: search/filters, bulk edit, CSV import, rules, transfers between accounts, splits
 4. Budgeting: monthly category budgets, rollover
 5. Dashboard and reports: net worth, cash flow, spending charts
 6. Mobile app: Expo app in `apps/mobile` reusing `api`, `auth`, `validators`, `core`; PWA for web

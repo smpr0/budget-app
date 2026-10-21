@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 
-import { ACCOUNT_TYPES, CATEGORY_KINDS } from "@budget/core";
+import { ACCOUNT_TYPES, CATEGORY_KINDS, RULE_DIRECTIONS, RULE_MATCH_TYPES } from "@budget/core";
 import {
   bigint,
   date,
@@ -30,6 +30,8 @@ const userId = () =>
 
 export const accountTypeEnum = pgEnum("account_type", ACCOUNT_TYPES);
 export const categoryKindEnum = pgEnum("category_kind", CATEGORY_KINDS);
+export const ruleMatchTypeEnum = pgEnum("rule_match_type", RULE_MATCH_TYPES);
+export const ruleDirectionEnum = pgEnum("rule_direction", RULE_DIRECTIONS);
 
 export const categoryGroups = pgTable(
   "category_groups",
@@ -92,6 +94,8 @@ export const transactions = pgTable(
     amountCents: bigint("amount_cents", { mode: "number" }).notNull(),
     merchant: text("merchant").notNull(),
     notes: text("notes"),
+    /** Both legs of a transfer between accounts share this id; null for ordinary transactions. */
+    transferId: text("transfer_id"),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp("updated_at", { withTimezone: true })
       .defaultNow()
@@ -102,5 +106,49 @@ export const transactions = pgTable(
     index("transactions_user_date_idx").on(table.userId, table.date),
     index("transactions_account_idx").on(table.accountId),
     index("transactions_category_idx").on(table.categoryId),
+    index("transactions_transfer_idx").on(table.transferId),
+  ],
+);
+
+/** Auto-categorization rules. Lower `sortOrder` runs first; the first match wins. Deleting the category deletes its rules. */
+export const rules = pgTable(
+  "rules",
+  {
+    id: id(),
+    userId: userId(),
+    merchantMatch: ruleMatchTypeEnum("merchant_match").notNull(),
+    merchantValue: text("merchant_value").notNull(),
+    direction: ruleDirectionEnum("direction"),
+    minAmountCents: bigint("min_amount_cents", { mode: "number" }),
+    maxAmountCents: bigint("max_amount_cents", { mode: "number" }),
+    categoryId: text("category_id")
+      .notNull()
+      .references(() => categories.id, { onDelete: "cascade" }),
+    sortOrder: integer("sort_order").notNull().default(0),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [index("rules_user_idx").on(table.userId, table.sortOrder)],
+);
+
+/**
+ * Splits one transaction across categories. The parent keeps the full amount (so balances don't change);
+ * split amounts share the parent's sign and sum to it exactly. Deleting a category leaves its split uncategorized.
+ */
+export const transactionSplits = pgTable(
+  "transaction_splits",
+  {
+    id: id(),
+    userId: userId(),
+    transactionId: text("transaction_id")
+      .notNull()
+      .references(() => transactions.id, { onDelete: "cascade" }),
+    categoryId: text("category_id").references(() => categories.id, { onDelete: "set null" }),
+    amountCents: bigint("amount_cents", { mode: "number" }).notNull(),
+    notes: text("notes"),
+    sortOrder: integer("sort_order").notNull().default(0),
+  },
+  (table) => [
+    index("transaction_splits_transaction_idx").on(table.transactionId),
+    index("transaction_splits_category_idx").on(table.categoryId),
   ],
 );
