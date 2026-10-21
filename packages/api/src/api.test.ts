@@ -223,6 +223,79 @@ describe("categories", () => {
   });
 });
 
+describe("transaction filters and bulk edits", () => {
+  async function seed() {
+    const ctx = await setup();
+    const { a, aliceAccount, findCategory } = ctx;
+    const groceries = await findCategory(a, "Groceries");
+    const paycheck = await findCategory(a, "Paycheck");
+    const add = (date: string, amountCents: number, merchant: string, categoryId: string | null, notes: string | null = null) =>
+      a.transaction.create({ accountId: aliceAccount.id, categoryId, date, amountCents, merchant, notes });
+    const market = await add("2026-03-01", -5_000, "Corner Market", groceries.id);
+    const payroll = await add("2026-03-15", 200_000, "Payroll", paycheck.id);
+    const discount = await add("2026-04-02", -1_000, "100% Discount_Store", null, "Bought a gift");
+    return { ...ctx, groceries, paycheck, market, payroll, discount };
+  }
+  const merchants = (result: { items: { merchant: string }[] }) => result.items.map((item) => item.merchant).sort();
+  const base = { limit: 50, cursor: 0 };
+
+  it("filters by search text, treating % and _ literally", async () => {
+    const { a } = await seed();
+    expect(merchants(await a.transaction.list({ ...base, search: "market" }))).toEqual(["Corner Market"]);
+    expect(merchants(await a.transaction.list({ ...base, search: "gift" }))).toEqual(["100% Discount_Store"]);
+    expect(merchants(await a.transaction.list({ ...base, search: "%" }))).toEqual(["100% Discount_Store"]);
+    expect(merchants(await a.transaction.list({ ...base, search: "_" }))).toEqual(["100% Discount_Store"]);
+  });
+
+  it("filters by date range, direction, amount range and category", async () => {
+    const { a, groceries } = await seed();
+    expect(merchants(await a.transaction.list({ ...base, dateFrom: "2026-03-10", dateTo: "2026-03-31" }))).toEqual(["Payroll"]);
+    expect(merchants(await a.transaction.list({ ...base, direction: "income" }))).toEqual(["Payroll"]);
+    expect(merchants(await a.transaction.list({ ...base, direction: "expense" }))).toEqual(["100% Discount_Store", "Corner Market"]);
+    expect(merchants(await a.transaction.list({ ...base, minAmountCents: 2_000, maxAmountCents: 10_000 }))).toEqual(["Corner Market"]);
+    expect(merchants(await a.transaction.list({ ...base, categoryId: groceries.id }))).toEqual(["Corner Market"]);
+    expect(merchants(await a.transaction.list({ ...base, categoryId: "none" }))).toEqual(["100% Discount_Store"]);
+  });
+
+  it("rejects inverted ranges", async () => {
+    const { a } = await seed();
+    await expect(a.transaction.list({ ...base, dateFrom: "2026-05-01", dateTo: "2026-04-01" })).rejects.toThrow();
+    await expect(a.transaction.list({ ...base, minAmountCents: 500, maxAmountCents: 100 })).rejects.toThrow();
+  });
+
+  it("never returns another user's rows, even when filtering", async () => {
+    const { b, bobAccount } = await seed();
+    await b.transaction.create({ ...baseTransaction, accountId: bobAccount.id, amountCents: -100, merchant: "Bob Market" });
+    expect(merchants(await b.transaction.list({ ...base, search: "market" }))).toEqual(["Bob Market"]);
+  });
+
+  it("bulk-sets and clears categories", async () => {
+    const { a, groceries, market, discount } = await seed();
+    expect(await a.transaction.bulkSetCategory({ ids: [market.id, discount.id], categoryId: groceries.id })).toEqual({ count: 2 });
+    expect(merchants(await a.transaction.list({ ...base, categoryId: groceries.id }))).toEqual(["100% Discount_Store", "Corner Market"]);
+    await a.transaction.bulkSetCategory({ ids: [market.id], categoryId: null });
+    expect(merchants(await a.transaction.list({ ...base, categoryId: "none" }))).toEqual(["Corner Market"]);
+  });
+
+  it("bulk-deletes", async () => {
+    const { a, market, payroll } = await seed();
+    expect(await a.transaction.bulkDelete({ ids: [market.id, payroll.id] })).toEqual({ count: 2 });
+    expect(merchants(await a.transaction.list(base))).toEqual(["100% Discount_Store"]);
+  });
+
+  it("won't let a second user bulk-edit or bulk-delete the first user's rows", async () => {
+    const { a, b, groceries, market } = await seed();
+    const bobCategory = (await b.category.list()).flatMap((group) => group.categories)[0]!;
+    expect(await b.transaction.bulkSetCategory({ ids: [market.id], categoryId: bobCategory.id })).toEqual({ count: 0 });
+    expect(await b.transaction.bulkDelete({ ids: [market.id] })).toEqual({ count: 0 });
+    await expect(b.transaction.bulkSetCategory({ ids: [market.id], categoryId: groceries.id })).rejects.toMatchObject({
+      code: "NOT_FOUND",
+    });
+    const kept = (await a.transaction.list({ ...base, search: "Corner" })).items[0]!;
+    expect(kept.categoryId).toBe(groceries.id);
+  });
+});
+
 describe("dashboard", () => {
   it("totals this month's income and spending, excluding transfers and other months", async () => {
     const { a, aliceAccount, findCategory } = await setup();

@@ -1,6 +1,8 @@
-import { accounts, and, categories, eq, transactions, type Database } from "@budget/db";
+import { accounts, and, categories, eq, inArray, transactions, type Database } from "@budget/db";
 import {
   idInput,
+  transactionBulkCategoryInput,
+  transactionBulkIdsInput,
   transactionInput,
   type TransactionInput,
   transactionListInput,
@@ -33,7 +35,6 @@ async function assertOwnership(
 }
 
 export const transactionRouter = createTRPCRouter({
-  /** Filters beyond the account arrive in Phase 3. */
   list: protectedProcedure
     .input(transactionListInput)
     .query(({ ctx, input }) => listTransactions(ctx.db, ctx.session.user.id, input)),
@@ -68,5 +69,31 @@ export const transactionRouter = createTRPCRouter({
       .returning({ id: transactions.id });
     if (deleted.length === 0) throw new TRPCError({ code: "NOT_FOUND" });
     return { id: input.id };
+  }),
+
+  /** Sets (or clears) the category on many transactions at once. */
+  bulkSetCategory: protectedProcedure.input(transactionBulkCategoryInput).mutation(async ({ ctx, input }) => {
+    const userId = ctx.session.user.id;
+    if (input.categoryId) {
+      const [category] = await ctx.db
+        .select({ id: categories.id })
+        .from(categories)
+        .where(and(eq(categories.id, input.categoryId), eq(categories.userId, userId)));
+      if (!category) throw new TRPCError({ code: "NOT_FOUND", message: "Category not found" });
+    }
+    const updated = await ctx.db
+      .update(transactions)
+      .set({ categoryId: input.categoryId })
+      .where(and(inArray(transactions.id, input.ids), eq(transactions.userId, userId)))
+      .returning({ id: transactions.id });
+    return { count: updated.length };
+  }),
+
+  bulkDelete: protectedProcedure.input(transactionBulkIdsInput).mutation(async ({ ctx, input }) => {
+    const deleted = await ctx.db
+      .delete(transactions)
+      .where(and(inArray(transactions.id, input.ids), eq(transactions.userId, ctx.session.user.id)))
+      .returning({ id: transactions.id });
+    return { count: deleted.length };
   }),
 });

@@ -54,4 +54,14 @@ describe("transactionListInput", () => {
   it("caps the page size", () => {
     expect(transactionListInput.safeParse({ limit: 1000 }).success).toBe(false);
   });
+
+  it("accepts filters and rejects inverted ranges", () => {
+    expect(
+      transactionListInput.safeParse({ search: " coffee ", dateFrom: "2026-01-01", dateTo: "2026-02-01", minAmountCents: 100, maxAmountCents: 500 }).success,
+    ).toBe(true);
+    expect(transactionListInput.safeParse({ dateFrom: "2026-02-01", dateTo: "2026-01-01" }).success).toBe(false);
+    expect(transactionListInput.safeParse({ minAmountCents: 500, maxAmountCents: 100 }).success).toBe(false);
+    expect(transactionListInput.safeParse({ minAmountCents: -1 }).success).toBe(false);
+    expect(transactionListInput.safeParse({ direction: "sideways" }).success).toBe(false);
+  });
 });
