@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 
-import { ACCOUNT_TYPES, CATEGORY_KINDS } from "@budget/core";
+import { ACCOUNT_TYPES, CATEGORY_KINDS, RULE_DIRECTIONS, RULE_MATCH_TYPES } from "@budget/core";
 import {
   bigint,
   date,
@@ -30,6 +30,8 @@ const userId = () =>
 
 export const accountTypeEnum = pgEnum("account_type", ACCOUNT_TYPES);
 export const categoryKindEnum = pgEnum("category_kind", CATEGORY_KINDS);
+export const ruleMatchTypeEnum = pgEnum("rule_match_type", RULE_MATCH_TYPES);
+export const ruleDirectionEnum = pgEnum("rule_direction", RULE_DIRECTIONS);
 
 export const categoryGroups = pgTable(
   "category_groups",
@@ -103,4 +105,24 @@ export const transactions = pgTable(
     index("transactions_account_idx").on(table.accountId),
     index("transactions_category_idx").on(table.categoryId),
   ],
+);
+
+/** Auto-categorization rules. Lower `sortOrder` runs first; the first match wins. Deleting the category deletes its rules. */
+export const rules = pgTable(
+  "rules",
+  {
+    id: id(),
+    userId: userId(),
+    merchantMatch: ruleMatchTypeEnum("merchant_match").notNull(),
+    merchantValue: text("merchant_value").notNull(),
+    direction: ruleDirectionEnum("direction"),
+    minAmountCents: bigint("min_amount_cents", { mode: "number" }),
+    maxAmountCents: bigint("max_amount_cents", { mode: "number" }),
+    categoryId: text("category_id")
+      .notNull()
+      .references(() => categories.id, { onDelete: "cascade" }),
+    sortOrder: integer("sort_order").notNull().default(0),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [index("rules_user_idx").on(table.userId, table.sortOrder)],
 );

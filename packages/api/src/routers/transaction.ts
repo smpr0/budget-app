@@ -12,7 +12,7 @@ import {
 } from "@budget/validators";
 import { TRPCError } from "@trpc/server";
 
-import { flagExistingDuplicates, listTransactions } from "../queries";
+import { categoryFromRules, flagExistingDuplicates, listTransactions, loadRules } from "../queries";
 import { createTRPCRouter, protectedProcedure } from "../trpc";
 
 /** The account and category must both belong to the signed-in user. */
@@ -44,9 +44,11 @@ export const transactionRouter = createTRPCRouter({
   create: protectedProcedure.input(transactionInput).mutation(async ({ ctx, input }) => {
     const userId = ctx.session.user.id;
     await assertOwnership(ctx.db, userId, input);
+    // Rules only fill in a missing category; a category chosen by the user always wins.
+    const categoryId = input.categoryId ?? categoryFromRules(await loadRules(ctx.db, userId), input);
     const [transaction] = await ctx.db
       .insert(transactions)
-      .values({ ...input, userId })
+      .values({ ...input, categoryId, userId })
       .returning();
     return transaction!;
   }),
@@ -112,9 +114,15 @@ export const transactionRouter = createTRPCRouter({
     const duplicates = input.skipDuplicates
       ? await flagExistingDuplicates(ctx.db, userId, input.accountId, input.rows)
       : input.rows.map(() => false);
+    const userRules = await loadRules(ctx.db, userId);
     const toInsert = input.rows
       .filter((_, i) => !duplicates[i])
-      .map((row) => ({ ...row, userId, accountId: input.accountId, categoryId: null }));
+      .map((row) => ({
+        ...row,
+        userId,
+        accountId: input.accountId,
+        categoryId: categoryFromRules(userRules, row),
+      }));
     if (toInsert.length > 0) await ctx.db.insert(transactions).values(toInsert);
     return { imported: toInsert.length, skipped: input.rows.length - toInsert.length };
   }),

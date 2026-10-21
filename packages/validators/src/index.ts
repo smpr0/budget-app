@@ -1,4 +1,4 @@
-import { ACCOUNT_TYPES, isValidDateString } from "@budget/core";
+import { ACCOUNT_TYPES, isValidDateString, RULE_DIRECTIONS, RULE_MATCH_TYPES } from "@budget/core";
 import { z } from "zod";
 
 /** Shared by forms (web + mobile) and tRPC input. */
@@ -92,3 +92,24 @@ export const categoryInput = z.object({
   groupId: id,
   name: z.string().trim().min(1, "Enter a name").max(60),
 });
+
+export const ruleInput = z
+  .object({
+    merchantMatch: z.enum(RULE_MATCH_TYPES),
+    merchantValue: z.string().trim().min(1, "Enter text to match").max(120),
+    direction: z.enum(RULE_DIRECTIONS).nullable(),
+    /** Absolute amounts; null means no limit. */
+    minAmountCents: cents.min(0).nullable(),
+    maxAmountCents: cents.min(0).nullable(),
+    categoryId: id,
+  })
+  .refine((v) => v.minAmountCents === null || v.maxAmountCents === null || v.minAmountCents <= v.maxAmountCents, {
+    message: "Minimum can't be above the maximum",
+    path: ["maxAmountCents"],
+  });
+export type RuleInput = z.infer<typeof ruleInput>;
+
+export const ruleUpdateInput = z.object({ id }).and(ruleInput);
+
+/** Rule ids in the new priority order. Must contain every rule the user has. */
+export const ruleReorderInput = z.object({ ids: z.array(id).max(500) });

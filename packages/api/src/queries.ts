@@ -1,4 +1,4 @@
-import { duplicateKey, flagDuplicates, summarizeNetWorth } from "@budget/core";
+import { categoryFromRules, duplicateKey, flagDuplicates, summarizeNetWorth, type CategorizationRule } from "@budget/core";
 import {
   accounts,
   and,
@@ -7,12 +7,14 @@ import {
   desc,
   eq,
   getTableColumns,
+  asc,
   gte,
   ilike,
   isNull,
   lte,
   or,
   sql,
+  rules,
   transactions,
   type Database,
 } from "@budget/db";
@@ -117,3 +119,21 @@ export async function flagExistingDuplicates(
     );
   return flagDuplicates(rows.map(duplicateKey), existing.map(duplicateKey));
 }
+
+/** The user's rules in priority order, shaped for `categoryFromRules`. */
+export async function loadRules(db: Database, userId: string): Promise<CategorizationRule[]> {
+  return db
+    .select({
+      merchantMatch: rules.merchantMatch,
+      merchantValue: rules.merchantValue,
+      direction: rules.direction,
+      minAmountCents: rules.minAmountCents,
+      maxAmountCents: rules.maxAmountCents,
+      categoryId: rules.categoryId,
+    })
+    .from(rules)
+    .where(eq(rules.userId, userId))
+    .orderBy(asc(rules.sortOrder), asc(rules.createdAt), asc(rules.id));
+}
+
+export { categoryFromRules };

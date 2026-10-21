@@ -3,3 +3,4 @@ export * from "./categories";
 export * from "./dates";
 export * from "./money";
 export * from "./csv";
+export * from "./rules";

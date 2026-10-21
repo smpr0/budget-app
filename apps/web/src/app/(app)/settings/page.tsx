@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 
 import { PageHeader } from "@/components/app-shell/page-header";
 import { CategoriesCard } from "@/components/settings/categories-card";
+import { RulesCard } from "@/components/settings/rules-card";
 import { ProfileCard } from "@/components/settings/profile-card";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -15,6 +16,7 @@ export default function SettingsPage() {
       <div className="grid max-w-2xl gap-4">
         <ProfileCard />
         <CategoriesCard />
+        <RulesCard />
         <Card>
           <CardHeader className="flex flex-row items-center justify-between">
             <div className="flex flex-col gap-1">

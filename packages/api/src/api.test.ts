@@ -346,6 +346,125 @@ describe("CSV import", () => {
   });
 });
 
+describe("rules", () => {
+  const uber = { merchantMatch: "contains", merchantValue: "uber", direction: null, minAmountCents: null, maxAmountCents: null } as const;
+
+  it("auto-categorizes new and imported transactions, but never overrides a chosen category", async () => {
+    const { a, aliceAccount, findCategory } = await setup();
+    const transport = await findCategory(a, "Public transit");
+    const dining = await findCategory(a, "Restaurants");
+    await a.rule.create({ ...uber, categoryId: transport.id });
+
+    const matched = await a.transaction.create({ ...baseTransaction, accountId: aliceAccount.id, amountCents: -1500, merchant: "UBER *TRIP" });
+    expect(matched.categoryId).toBe(transport.id);
+    const chosen = await a.transaction.create({ ...baseTransaction, categoryId: dining.id, accountId: aliceAccount.id, amountCents: -1500, merchant: "Uber Eats" });
+    expect(chosen.categoryId).toBe(dining.id);
+    const other = await a.transaction.create({ ...baseTransaction, accountId: aliceAccount.id, amountCents: -500, merchant: "Coffee" });
+    expect(other.categoryId).toBeNull();
+
+    await a.transaction.import({
+      accountId: aliceAccount.id,
+      rows: [{ date: "2026-03-11", amountCents: -2000, merchant: "Uber trip", notes: null }],
+    });
+    const imported = (await a.transaction.list({ limit: 50, cursor: 0, search: "Uber trip" })).items[0]!;
+    expect(imported.categoryId).toBe(transport.id);
+  });
+
+  it("applies the first rule in priority order, and reordering changes the result", async () => {
+    const { a, aliceAccount, findCategory } = await setup();
+    const transport = await findCategory(a, "Public transit");
+    const dining = await findCategory(a, "Restaurants");
+    const broad = await a.rule.create({ ...uber, categoryId: transport.id });
+    const specific = await a.rule.create({ ...uber, merchantValue: "uber eats", categoryId: dining.id });
+
+    const first = await a.transaction.create({ ...baseTransaction, accountId: aliceAccount.id, amountCents: -900, merchant: "Uber Eats" });
+    expect(first.categoryId).toBe(transport.id);
+
+    await a.rule.reorder({ ids: [specific.id, broad.id] });
+    expect((await a.rule.list()).map((rule) => rule.id)).toEqual([specific.id, broad.id]);
+    const second = await a.transaction.create({ ...baseTransaction, accountId: aliceAccount.id, amountCents: -900, merchant: "Uber Eats" });
+    expect(second.categoryId).toBe(dining.id);
+
+    await expect(a.rule.reorder({ ids: [specific.id] })).rejects.toMatchObject({ code: "BAD_REQUEST" });
+    await expect(a.rule.reorder({ ids: [specific.id, specific.id] })).rejects.toMatchObject({ code: "BAD_REQUEST" });
+  });
+
+  it("applies to existing uncategorized transactions only", async () => {
+    const { a, aliceAccount, findCategory } = await setup();
+    const transport = await findCategory(a, "Public transit");
+    const dining = await findCategory(a, "Restaurants");
+    const make = (merchant: string, categoryId: string | null) =>
+      a.transaction.create({ ...baseTransaction, categoryId, accountId: aliceAccount.id, amountCents: -100, merchant });
+    await make("Uber one", null);
+    await make("Uber two", null);
+    await make("Uber three", dining.id);
+    await make("Bakery", null);
+
+    await a.rule.create({ ...uber, categoryId: transport.id });
+    expect(await a.rule.applyToUncategorized()).toEqual({ count: 2 });
+    expect(await a.rule.applyToUncategorized()).toEqual({ count: 0 });
+
+    const items = (await a.transaction.list({ limit: 50, cursor: 0 })).items;
+    const byMerchant = Object.fromEntries(items.map((item) => [item.merchant, item.categoryId]));
+    expect(byMerchant).toEqual({ "Uber one": transport.id, "Uber two": transport.id, "Uber three": dining.id, Bakery: null });
+  });
+
+  it("filters rules by direction and amount", async () => {
+    const { a, aliceAccount, findCategory } = await setup();
+    const paycheck = await findCategory(a, "Paycheck");
+    await a.rule.create({ ...uber, merchantValue: "acme", direction: "income", minAmountCents: 100_000, categoryId: paycheck.id });
+    const pay = await a.transaction.create({ ...baseTransaction, accountId: aliceAccount.id, amountCents: 250_000, merchant: "ACME Corp payroll" });
+    const small = await a.transaction.create({ ...baseTransaction, accountId: aliceAccount.id, amountCents: 5_000, merchant: "ACME Corp bonus" });
+    const spend = await a.transaction.create({ ...baseTransaction, accountId: aliceAccount.id, amountCents: -250_000, merchant: "ACME Corp store" });
+    expect([pay.categoryId, small.categoryId, spend.categoryId]).toEqual([paycheck.id, null, null]);
+  });
+
+  it("updates, deletes, and drops rules with their category", async () => {
+    const { a, findCategory } = await setup();
+    const transport = await findCategory(a, "Public transit");
+    const dining = await findCategory(a, "Restaurants");
+    const rule = await a.rule.create({ ...uber, categoryId: transport.id });
+    await a.rule.update({ id: rule.id, ...uber, merchantValue: "lyft", categoryId: dining.id });
+    expect((await a.rule.list())[0]).toMatchObject({ merchantValue: "lyft", categoryName: "Restaurants" });
+
+    await a.category.delete({ id: dining.id });
+    expect(await a.rule.list()).toHaveLength(0);
+
+    const other = await a.rule.create({ ...uber, categoryId: transport.id });
+    await a.rule.delete({ id: other.id });
+    expect(await a.rule.list()).toHaveLength(0);
+  });
+
+  it("validates input", async () => {
+    const { a, findCategory } = await setup();
+    const transport = await findCategory(a, "Public transit");
+    await expect(a.rule.create({ ...uber, merchantValue: "  ", categoryId: transport.id })).rejects.toThrow();
+    await expect(a.rule.create({ ...uber, minAmountCents: 500, maxAmountCents: 100, categoryId: transport.id })).rejects.toThrow();
+  });
+
+  it("keeps rules private between users", async () => {
+    const { a, b, aliceAccount, bobAccount, findCategory } = await setup();
+    const aliceTransport = await findCategory(a, "Public transit");
+    const bobTransport = await findCategory(b, "Public transit");
+    const rule = await a.rule.create({ ...uber, categoryId: aliceTransport.id });
+
+    expect(await b.rule.list()).toHaveLength(0);
+    await expect(b.rule.create({ ...uber, categoryId: aliceTransport.id })).rejects.toMatchObject({ code: "NOT_FOUND" });
+    await expect(b.rule.update({ id: rule.id, ...uber, categoryId: bobTransport.id })).rejects.toMatchObject({ code: "NOT_FOUND" });
+    await expect(b.rule.delete({ id: rule.id })).rejects.toMatchObject({ code: "NOT_FOUND" });
+    await expect(b.rule.reorder({ ids: [rule.id] })).rejects.toMatchObject({ code: "BAD_REQUEST" });
+
+    // Alice's rule doesn't categorize Bob's transactions, and Bob's bulk apply can't touch Alice's.
+    const bobTx = await b.transaction.create({ ...baseTransaction, accountId: bobAccount.id, amountCents: -100, merchant: "Uber ride" });
+    expect(bobTx.categoryId).toBeNull();
+    const aliceTx = await a.transaction.create({ ...baseTransaction, categoryId: null, accountId: aliceAccount.id, amountCents: -100, merchant: "Lyft" });
+    await a.rule.update({ id: rule.id, ...uber, merchantValue: "lyft", categoryId: aliceTransport.id });
+    expect(await b.rule.applyToUncategorized()).toEqual({ count: 0 });
+    expect((await a.transaction.list({ limit: 50, cursor: 0, search: "Lyft" })).items[0]!.categoryId).toBeNull();
+    expect(aliceTx.id).toBeTruthy();
+  });
+});
+
 describe("dashboard", () => {
   it("totals this month's income and spending, excluding transfers and other months", async () => {
     const { a, aliceAccount, findCategory } = await setup();

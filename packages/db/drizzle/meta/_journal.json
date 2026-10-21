@@ -15,6 +15,13 @@
       "when": 1792615532669,
       "tag": "0001_finance_core",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1792617100744,
+      "tag": "0002_rules",
+      "breakpoints": true
     }
   ]
 }
