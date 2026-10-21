@@ -750,6 +750,8 @@ describe("budgets", () => {
     await a.budget.set({ categoryId: groceries.id, month: "2026-01", amountCents: 40_000, rollover: false });
     await a.budget.set({ categoryId: groceries.id, month: "2026-04", amountCents: 45_000, rollover: false });
 
+    expect(find(await a.budget.month({ month: "2026-03" }), groceries.id)).toMatchObject({ setThisMonth: false });
+    expect(find(await a.budget.month({ month: "2026-04" }), groceries.id)).toMatchObject({ setThisMonth: true });
     expect(find(await a.budget.month({ month: "2026-03" }), groceries.id).progress?.budgetCents).toBe(40_000);
     expect(find(await a.budget.month({ month: "2026-06" }), groceries.id).progress?.budgetCents).toBe(45_000);
     expect(find(await a.budget.month({ month: "2025-12" }), groceries.id).progress).toBeNull();

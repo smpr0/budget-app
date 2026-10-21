@@ -86,6 +86,8 @@ export const budgetRouter = createTRPCRouter({
         name: category.name,
         spentCents: monthSpent[input.month] ?? 0,
         progress,
+        /** True if the budget was changed in exactly this month (so it can be cleared back to the earlier one). */
+        setThisMonth: (entriesByCategory.get(category.id) ?? []).some((entry) => entry.month === input.month),
       });
       groups.set(category.groupId, group);
     }
@@ -101,6 +103,7 @@ export const budgetRouter = createTRPCRouter({
           name: string;
           spentCents: number;
           progress: ReturnType<typeof budgetProgress>;
+          setThisMonth: boolean;
         }[];
       }[],
       /** Sum of what is available (budget plus rollover) across budgeted categories. */
