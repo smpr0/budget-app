@@ -1,0 +1,4 @@
+{
+  "extends": "@budget/tsconfig/base.json",
+  "include": ["src"]
+}
