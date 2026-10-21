@@ -247,11 +247,11 @@ describe("transaction filters and bulk edits", () => {
     expect(merchants(await a.transaction.list({ ...base, search: "_" }))).toEqual(["100% Discount_Store"]);
   });
 
-  it("filters by date range, direction, amount range and category", async () => {
+  it("filters by date range, money in or out, amount range and category", async () => {
     const { a, groceries } = await seed();
     expect(merchants(await a.transaction.list({ ...base, dateFrom: "2026-03-10", dateTo: "2026-03-31" }))).toEqual(["Payroll"]);
-    expect(merchants(await a.transaction.list({ ...base, direction: "income" }))).toEqual(["Payroll"]);
-    expect(merchants(await a.transaction.list({ ...base, direction: "expense" }))).toEqual(["100% Discount_Store", "Corner Market"]);
+    expect(merchants(await a.transaction.list({ ...base, flow: "income" }))).toEqual(["Payroll"]);
+    expect(merchants(await a.transaction.list({ ...base, flow: "expense" }))).toEqual(["100% Discount_Store", "Corner Market"]);
     expect(merchants(await a.transaction.list({ ...base, minAmountCents: 2_000, maxAmountCents: 10_000 }))).toEqual(["Corner Market"]);
     expect(merchants(await a.transaction.list({ ...base, categoryId: groceries.id }))).toEqual(["Corner Market"]);
     expect(merchants(await a.transaction.list({ ...base, categoryId: "none" }))).toEqual(["100% Discount_Store"]);

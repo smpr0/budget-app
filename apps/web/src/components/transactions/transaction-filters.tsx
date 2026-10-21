@@ -16,7 +16,7 @@ const ALL = "all";
 export type TransactionFilters = {
   accountId: string;
   categoryId: string;
-  direction: string;
+  flow: string;
   search: string;
   dateFrom: string;
   dateTo: string;
@@ -27,7 +27,7 @@ export type TransactionFilters = {
 export const EMPTY_FILTERS: TransactionFilters = {
   accountId: ALL,
   categoryId: ALL,
-  direction: ALL,
+  flow: ALL,
   search: "",
   dateFrom: "",
   dateTo: "",
@@ -48,7 +48,7 @@ export function toListInput(filters: TransactionFilters): Omit<TransactionListIn
   return {
     accountId: filters.accountId === ALL ? undefined : filters.accountId,
     categoryId: filters.categoryId === ALL ? undefined : filters.categoryId,
-    direction: filters.direction === "expense" || filters.direction === "income" ? filters.direction : undefined,
+    flow: filters.flow === "expense" || filters.flow === "income" ? filters.flow : undefined,
     search: filters.search.trim() || undefined,
     dateFrom: datesOk ? filters.dateFrom || undefined : undefined,
     dateTo: datesOk ? filters.dateTo || undefined : undefined,
@@ -118,7 +118,7 @@ export function TransactionFiltersBar({
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
         <FilterSelect label="Account" items={accountItems} value={filters.accountId} onChange={(v) => set({ accountId: v })} />
         <FilterSelect label="Category" items={categoryItems} value={filters.categoryId} onChange={(v) => set({ categoryId: v })} />
-        <FilterSelect label="Type" items={directionItems} value={filters.direction} onChange={(v) => set({ direction: v })} />
+        <FilterSelect label="Type" items={directionItems} value={filters.flow} onChange={(v) => set({ flow: v })} />
       </div>
 
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">

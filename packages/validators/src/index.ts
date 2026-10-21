@@ -54,7 +54,8 @@ export const transactionListInput = z
     search: z.string().trim().max(120).optional(),
     dateFrom: dateString.optional(),
     dateTo: dateString.optional(),
-    direction: z.enum(["expense", "income"]).optional(),
+    // Not "direction": tRPC infinite queries add their own `direction: "forward"` field to the input.
+    flow: z.enum(["expense", "income"]).optional(),
     /** Compared against the absolute amount, so the same range works for money in and out. */
     minAmountCents: cents.min(0).optional(),
     maxAmountCents: cents.min(0).optional(),

@@ -57,8 +57,8 @@ function filterConditions(userId: string, opts: TransactionListInput) {
     pattern ? or(ilike(transactions.merchant, pattern), ilike(transactions.notes, pattern)) : undefined,
     opts.dateFrom ? gte(transactions.date, opts.dateFrom) : undefined,
     opts.dateTo ? lte(transactions.date, opts.dateTo) : undefined,
-    opts.direction === "expense" ? sql`${transactions.amountCents} < 0` : undefined,
-    opts.direction === "income" ? sql`${transactions.amountCents} > 0` : undefined,
+    opts.flow === "expense" ? sql`${transactions.amountCents} < 0` : undefined,
+    opts.flow === "income" ? sql`${transactions.amountCents} > 0` : undefined,
     opts.minAmountCents !== undefined ? sql`${amount} >= ${opts.minAmountCents}` : undefined,
     opts.maxAmountCents !== undefined ? sql`${amount} <= ${opts.maxAmountCents}` : undefined,
   ];
