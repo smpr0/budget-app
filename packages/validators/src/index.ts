@@ -1,4 +1,4 @@
-import { ACCOUNT_TYPES, isValidDateString, MAX_SPLITS, RULE_DIRECTIONS, RULE_MATCH_TYPES } from "@budget/core";
+import { ACCOUNT_TYPES, isValidDateString, isValidMonthString, MAX_SPLITS, RULE_DIRECTIONS, RULE_MATCH_TYPES } from "@budget/core";
 import { z } from "zod";
 
 /** Shared by forms (web + mobile) and tRPC input. */
@@ -150,3 +150,18 @@ export const transactionSplitsInput = z.object({
   transactionId: id,
   parts: z.array(splitPartInput).max(MAX_SPLITS),
 });
+
+export const monthString = z.string().refine(isValidMonthString, "Enter a valid month");
+
+export const budgetMonthInput = z.object({ month: monthString });
+
+/** Sets the budget for a category from `month` onward (until a later month changes it). */
+export const budgetSetInput = z.object({
+  categoryId: id,
+  month: monthString,
+  amountCents: cents.min(0, "Budget can't be negative"),
+  rollover: z.boolean(),
+});
+
+/** Removes the change made in `month`, so the category falls back to the earlier budget. */
+export const budgetClearInput = z.object({ categoryId: id, month: monthString });

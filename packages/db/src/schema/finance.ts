@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { ACCOUNT_TYPES, CATEGORY_KINDS, RULE_DIRECTIONS, RULE_MATCH_TYPES } from "@budget/core";
 import {
   bigint,
+  boolean,
   date,
   index,
   integer,
@@ -150,5 +151,28 @@ export const transactionSplits = pgTable(
   (table) => [
     index("transaction_splits_transaction_idx").on(table.transactionId),
     index("transaction_splits_category_idx").on(table.categoryId),
+  ],
+);
+
+/**
+ * A monthly budget for an expense category, in effect from `month` (the first day, "YYYY-MM-01") until a later row
+ * for the same category replaces it. With `rollover`, unspent (or overspent) money carries into the next month.
+ */
+export const budgets = pgTable(
+  "budgets",
+  {
+    id: id(),
+    userId: userId(),
+    categoryId: text("category_id")
+      .notNull()
+      .references(() => categories.id, { onDelete: "cascade" }),
+    month: date("month", { mode: "string" }).notNull(),
+    amountCents: bigint("amount_cents", { mode: "number" }).notNull(),
+    rollover: boolean("rollover").notNull().default(false),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    unique("budgets_user_category_month_unique").on(table.userId, table.categoryId, table.month),
+    index("budgets_user_idx").on(table.userId),
   ],
 );
