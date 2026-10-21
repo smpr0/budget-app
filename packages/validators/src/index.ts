@@ -1,4 +1,4 @@
-import { ACCOUNT_TYPES, isValidDateString, RULE_DIRECTIONS, RULE_MATCH_TYPES } from "@budget/core";
+import { ACCOUNT_TYPES, isValidDateString, MAX_SPLITS, RULE_DIRECTIONS, RULE_MATCH_TYPES } from "@budget/core";
 import { z } from "zod";
 
 /** Shared by forms (web + mobile) and tRPC input. */
@@ -136,4 +136,17 @@ export const transferUpdateInput = z.object({
   date: dateString,
   amountCents: cents.min(1, "Enter an amount greater than zero"),
   notes: optionalText(500),
+});
+
+export const splitPartInput = z.object({
+  categoryId: id.nullable(),
+  /** Signed like the parent: negative for money out. */
+  amountCents: cents.refine((value) => value !== 0, "Split amounts can't be zero"),
+  notes: optionalText(200),
+});
+
+/** An empty list removes the split. Otherwise 2+ parts that sum to the transaction amount (checked server-side). */
+export const transactionSplitsInput = z.object({
+  transactionId: id,
+  parts: z.array(splitPartInput).max(MAX_SPLITS),
 });

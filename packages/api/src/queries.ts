@@ -15,6 +15,7 @@ import {
   or,
   sql,
   rules,
+  transactionSplits,
   transactions,
   type Database,
 } from "@budget/db";
@@ -43,16 +44,25 @@ export async function listAccountsWithBalances(db: Database, userId: string) {
   return { items, summary: summarizeNetWorth(items) };
 }
 
+/**
+ * SQL: the transaction has been split across categories. Use it in WHERE clauses only: drizzle drops the table prefix
+ * from columns in a single-table select list, which would make this compare the wrong columns.
+ */
+export const hasSplits = sql`exists (select 1 from ${transactionSplits} where ${transactionSplits.transactionId} = ${transactions.id})`;
+const hasSplitIn = (categoryCondition: ReturnType<typeof sql>) =>
+  sql`exists (select 1 from ${transactionSplits} where ${transactionSplits.transactionId} = ${transactions.id} and ${categoryCondition})`;
+
 function filterConditions(userId: string, opts: TransactionListInput) {
   const amount = sql`abs(${transactions.amountCents})`;
   const pattern = opts.search ? `%${opts.search.replace(/[\\%_]/g, "\\$&")}%` : null;
   return [
     eq(transactions.userId, userId),
     opts.accountId ? eq(transactions.accountId, opts.accountId) : undefined,
+    // A split transaction matches a category if any of its parts does.
     opts.categoryId === UNCATEGORIZED
-      ? isNull(transactions.categoryId)
+      ? or(and(isNull(transactions.categoryId), sql`not ${hasSplits}`), hasSplitIn(sql`${transactionSplits.categoryId} is null`))
       : opts.categoryId
-        ? eq(transactions.categoryId, opts.categoryId)
+        ? or(eq(transactions.categoryId, opts.categoryId), hasSplitIn(sql`${transactionSplits.categoryId} = ${opts.categoryId}`))
         : undefined,
     pattern ? or(ilike(transactions.merchant, pattern), ilike(transactions.notes, pattern)) : undefined,
     opts.dateFrom ? gte(transactions.date, opts.dateFrom) : undefined,
@@ -79,6 +89,7 @@ export async function listTransactions(db: Database, userId: string, opts: Trans
       merchant: transactions.merchant,
       notes: transactions.notes,
       transferId: transactions.transferId,
+      splitCount: sql<number>`(select count(*)::int from ${transactionSplits} where ${transactionSplits.transactionId} = ${transactions.id})`,
     })
     .from(transactions)
     .innerJoin(accounts, eq(accounts.id, transactions.accountId))
@@ -138,3 +149,42 @@ export async function loadRules(db: Database, userId: string): Promise<Categoriz
 }
 
 export { categoryFromRules };
+
+/**
+ * Money in and out per category between two dates (inclusive), counting each part of a split transaction
+ * under its own category and leaving out transfers. `categoryId` is null for uncategorized amounts.
+ * Amounts are signed: spending is negative.
+ */
+export async function categoryTotals(db: Database, userId: string, range: { from: string; to: string }) {
+  const notTransfer = sql`${categoryGroups.kind} is distinct from 'transfer'`;
+  const inRange = and(
+    eq(transactions.userId, userId),
+    gte(transactions.date, range.from),
+    lte(transactions.date, range.to),
+    isNull(transactions.transferId),
+  );
+
+  const [whole, parts] = await Promise.all([
+    db
+      .select({ categoryId: transactions.categoryId, totalCents: sql<string>`sum(${transactions.amountCents})` })
+      .from(transactions)
+      .leftJoin(categories, eq(categories.id, transactions.categoryId))
+      .leftJoin(categoryGroups, eq(categoryGroups.id, categories.groupId))
+      .where(and(inRange, notTransfer, sql`not ${hasSplits}`))
+      .groupBy(transactions.categoryId),
+    db
+      .select({ categoryId: transactionSplits.categoryId, totalCents: sql<string>`sum(${transactionSplits.amountCents})` })
+      .from(transactionSplits)
+      .innerJoin(transactions, eq(transactions.id, transactionSplits.transactionId))
+      .leftJoin(categories, eq(categories.id, transactionSplits.categoryId))
+      .leftJoin(categoryGroups, eq(categoryGroups.id, categories.groupId))
+      .where(and(inRange, notTransfer))
+      .groupBy(transactionSplits.categoryId),
+  ]);
+
+  const totals = new Map<string | null, number>();
+  for (const row of [...whole, ...parts]) {
+    totals.set(row.categoryId, (totals.get(row.categoryId) ?? 0) + Number(row.totalCents));
+  }
+  return [...totals].map(([categoryId, totalCents]) => ({ categoryId, totalCents }));
+}

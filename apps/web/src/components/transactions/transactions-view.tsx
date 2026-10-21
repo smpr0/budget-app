@@ -2,7 +2,7 @@
 
 import { formatDateString } from "@budget/core";
 import { useInfiniteQuery, useMutation, useQuery } from "@tanstack/react-query";
-import { ArrowLeftRightIcon, ArrowRightLeftIcon, MoreHorizontalIcon, PencilIcon, PlusIcon, Trash2Icon, UploadIcon } from "lucide-react";
+import { ArrowLeftRightIcon, ArrowRightLeftIcon, MoreHorizontalIcon, PencilIcon, PlusIcon, SplitIcon, Trash2Icon, UploadIcon } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -25,6 +25,7 @@ import { useRefreshData } from "@/lib/use-refresh-data";
 import { useTRPC } from "@/trpc/react";
 
 import { TransactionDialog, type TransactionRow } from "./transaction-dialog";
+import { SplitDialog } from "./split-dialog";
 import { TransferDialog } from "./transfer-dialog";
 import {
   EMPTY_FILTERS,
@@ -47,6 +48,7 @@ export function TransactionsView() {
   const listInput = toListInput(debouncedFilters);
   const [dialog, setDialog] = useState<{ open: boolean; transaction?: TransactionRow }>({ open: false });
   const [deleting, setDeleting] = useState<TransactionRow | null>(null);
+  const [splitting, setSplitting] = useState<TransactionRow | null>(null);
   const [transferDialog, setTransferDialog] = useState<{ open: boolean; transfer?: TransactionRow }>({ open: false });
 
   const accounts = useQuery(trpc.account.list.queryOptions());
@@ -229,6 +231,8 @@ export function TransactionsView() {
                         <span className="truncate">{transaction.accountName}</span>
                         {transaction.transferId ? (
                           <Badge variant="outline">Transfer</Badge>
+                        ) : transaction.splitCount > 0 ? (
+                          <Badge variant="outline">Split · {transaction.splitCount}</Badge>
                         ) : (
                           transaction.categoryName && <Badge variant="secondary">{transaction.categoryName}</Badge>
                         )}
@@ -252,6 +256,12 @@ export function TransactionsView() {
                           <PencilIcon />
                           Edit
                         </DropdownMenuItem>
+                        {!transaction.transferId && (
+                          <DropdownMenuItem onClick={() => setSplitting(transaction)}>
+                            <SplitIcon />
+                            {transaction.splitCount > 0 ? "Edit split" : "Split"}
+                          </DropdownMenuItem>
+                        )}
                         <DropdownMenuItem variant="destructive" onClick={() => setDeleting(transaction)}>
                           <Trash2Icon />
                           Delete
@@ -283,6 +293,12 @@ export function TransactionsView() {
         onOpenChange={(open) => setDialog((current) => ({ ...current, open }))}
         transaction={dialog.transaction}
         defaultAccountId={listInput.accountId}
+      />
+      <SplitDialog
+        key={splitting?.id ?? "no-split"}
+        open={splitting !== null}
+        onOpenChange={(open) => !open && setSplitting(null)}
+        transaction={splitting}
       />
       <TransferDialog
         key={transferDialog.transfer?.transferId ?? "new-transfer"}

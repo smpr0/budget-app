@@ -129,3 +129,26 @@ export const rules = pgTable(
   },
   (table) => [index("rules_user_idx").on(table.userId, table.sortOrder)],
 );
+
+/**
+ * Splits one transaction across categories. The parent keeps the full amount (so balances don't change);
+ * split amounts share the parent's sign and sum to it exactly. Deleting a category leaves its split uncategorized.
+ */
+export const transactionSplits = pgTable(
+  "transaction_splits",
+  {
+    id: id(),
+    userId: userId(),
+    transactionId: text("transaction_id")
+      .notNull()
+      .references(() => transactions.id, { onDelete: "cascade" }),
+    categoryId: text("category_id").references(() => categories.id, { onDelete: "set null" }),
+    amountCents: bigint("amount_cents", { mode: "number" }).notNull(),
+    notes: text("notes"),
+    sortOrder: integer("sort_order").notNull().default(0),
+  },
+  (table) => [
+    index("transaction_splits_transaction_idx").on(table.transactionId),
+    index("transaction_splits_category_idx").on(table.categoryId),
+  ],
+);
