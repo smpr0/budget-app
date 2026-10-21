@@ -1,0 +1,29 @@
+{
+  "name": "@budget/auth",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./client": "./src/client.ts",
+    "./cookies": "./src/cookies.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@budget/db": "workspace:*",
+    "better-auth": "^1.7.12",
+    "zod": "^4.6.7"
+  },
+  "peerDependencies": {
+    "react": "^19"
+  },
+  "devDependencies": {
+    "@budget/tsconfig": "workspace:*",
+    "@types/node": "^20.19.43",
+    "@types/react": "^19.3.0",
+    "react": "19.3.0",
+    "typescript": "^5.9.3"
+  }
+}

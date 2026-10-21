@@ -1,0 +1,28 @@
+import type { Metadata } from "next";
+
+import { PageHeader } from "@/components/app-shell/page-header";
+import { ProfileCard } from "@/components/settings/profile-card";
+import { ThemeToggle } from "@/components/theme-toggle";
+import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+
+export const metadata: Metadata = { title: "Settings" };
+
+export default function SettingsPage() {
+  return (
+    <>
+      <PageHeader title="Settings" description="Your profile and preferences." />
+      <div className="grid max-w-2xl gap-4">
+        <ProfileCard />
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between">
+            <div className="flex flex-col gap-1">
+              <CardTitle>Appearance</CardTitle>
+              <CardDescription>Switch between light and dark mode.</CardDescription>
+            </div>
+            <ThemeToggle />
+          </CardHeader>
+        </Card>
+      </div>
+    </>
+  );
+}
