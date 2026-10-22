@@ -1,0 +1,81 @@
+import type { ReactNode } from "react";
+import {
+  ActivityIndicator,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  Text,
+  TextInput,
+  type TextInputProps,
+  View,
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+
+/** A scrolling screen that stays clear of the notch, the home indicator and the keyboard. */
+export function Screen({ children }: { children: ReactNode }) {
+  return (
+    <SafeAreaView className="flex-1 bg-white dark:bg-neutral-950">
+      <KeyboardAvoidingView className="flex-1" behavior={Platform.OS === "ios" ? "padding" : undefined}>
+        <ScrollView keyboardShouldPersistTaps="handled" contentContainerClassName="grow gap-4 p-5">
+          {children}
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
+  );
+}
+
+export function TextField({ label, ...props }: TextInputProps & { label: string }) {
+  return (
+    <View className="gap-1.5">
+      <Text className="text-sm font-medium text-neutral-700 dark:text-neutral-300">{label}</Text>
+      <TextInput
+        accessibilityLabel={label}
+        placeholderTextColor="#9ca3af"
+        className="h-12 rounded-xl border border-neutral-300 bg-white px-4 text-base text-neutral-900 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-50"
+        {...props}
+      />
+    </View>
+  );
+}
+
+export function PrimaryButton({
+  title,
+  onPress,
+  pending = false,
+  secondary = false,
+}: {
+  title: string;
+  onPress: () => void;
+  pending?: boolean;
+  secondary?: boolean;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={title}
+      accessibilityState={{ disabled: pending, busy: pending }}
+      disabled={pending}
+      onPress={onPress}
+      className={`h-12 items-center justify-center rounded-xl ${
+        secondary ? "bg-neutral-200 active:bg-neutral-300 dark:bg-neutral-800 dark:active:bg-neutral-700" : "bg-blue-600 active:bg-blue-700"
+      } ${pending ? "opacity-60" : ""}`}
+    >
+      {pending ? (
+        <ActivityIndicator color={secondary ? undefined : "#ffffff"} />
+      ) : (
+        <Text className={`text-base font-semibold ${secondary ? "text-neutral-900 dark:text-neutral-50" : "text-white"}`}>
+          {title}
+        </Text>
+      )}
+    </Pressable>
+  );
+}
+
+export function ErrorText({ children }: { children: ReactNode }) {
+  return (
+    <Text accessibilityRole="alert" className="text-sm text-red-700 dark:text-red-400">
+      {children}
+    </Text>
+  );
+}

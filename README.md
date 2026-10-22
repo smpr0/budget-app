@@ -5,7 +5,7 @@ A personal finance and budgeting app for web and (soon) mobile, built as a Turbo
 | Workspace | What it is |
 | --- | --- |
 | `apps/web` | Next.js 16 web app: dashboard, accounts, transactions, budgets, reports (Recharts), settings, auth |
-| `apps/mobile` | Expo (React Native) iPhone app, in progress: currently a technical spike that proves the stack |
+| `apps/mobile` | Expo (React Native) iPhone app, in progress: sign in / sign up / sign out and a placeholder home so far |
 | `packages/api` | tRPC API: the one place app data is read and written (shared with the future mobile app) |
 | `packages/auth` | Better Auth (email + password) |
 | `packages/db` | Drizzle ORM schema, migrations and Postgres client |
@@ -74,12 +74,15 @@ All apps and packages read one `.env.local` at the repo root (copy [`.env.exampl
 
 ### Mobile app (in progress)
 
-`apps/mobile` is an Expo SDK 58 app you can open on an iPhone with the free **Expo Go** app. Your phone and PC must be on the same Wi-Fi.
+`apps/mobile` is an Expo SDK 58 app you can open on an iPhone with the free **Expo Go** app. Your phone and PC must be on the same Wi-Fi, and `pnpm dev` (the web app and database) must be running: the phone talks to it.
 
 ```bash
-pnpm --filter @budget/mobile start        # shows a QR code; scan it with the iPhone camera
-pnpm --filter @budget/mobile exec expo start --web   # or preview in a browser
+cp apps/mobile/.env.example apps/mobile/.env.local   # then put your PC's Wi-Fi address in it (not localhost)
+pnpm --filter @budget/mobile start                    # shows a QR code; scan it with the iPhone camera
+pnpm --filter @budget/mobile exec expo start --web    # or preview the screens in a browser (sign-in can't complete there)
 ```
+
+Sign in with the same account you use on the web app.
 
 If the phone can't connect, your PC probably advertises a VPN address. Set your Wi-Fi address first (PowerShell: `$env:REACT_NATIVE_PACKAGER_HOSTNAME = '192.168.x.x'`). Details and pitfalls are in [CLAUDE.md](CLAUDE.md) ("Mobile (Expo)").
 

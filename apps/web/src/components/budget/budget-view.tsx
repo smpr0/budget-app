@@ -1,6 +1,6 @@
 "use client";
 
-import { addMonths, formatCents, monthOf, toUtcDateString } from "@budget/core";
+import { addMonths, formatCents, formatMonth, monthOf, toUtcDateString } from "@budget/core";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronLeftIcon, ChevronRightIcon, PiggyBankIcon, RepeatIcon } from "lucide-react";
 import { useState, useSyncExternalStore } from "react";
@@ -13,7 +13,6 @@ import { cn } from "@/lib/utils";
 import { useTRPC } from "@/trpc/react";
 
 import { BudgetDialog, type BudgetCategory } from "./budget-dialog";
-import { formatMonth } from "./month";
 
 const subscribeNever = () => () => {};
 const currentMonthSnapshot = () => monthOf(toUtcDateString(new Date()));

@@ -1,7 +1,14 @@
 "use client";
 
 import type { RouterOutputs } from "@budget/api";
-import { formatCents, formatCentsCompact, labelledMonths } from "@budget/core";
+import {
+  formatCents,
+  formatCentsCompact,
+  formatMonth,
+  formatMonthShort,
+  formatMonthTick,
+  labelledMonths,
+} from "@budget/core";
 import {
   Area,
   AreaChart,
@@ -17,10 +24,7 @@ import {
   YAxis,
 } from "recharts";
 
-import { formatMonth } from "@/components/budget/month";
-
 import { ClientOnly, DataTable, TooltipFrame, useLabelCapacity } from "./chart-parts";
-import { formatMonthShort, formatMonthTick } from "./format";
 
 export type NetWorthPoint = RouterOutputs["report"]["netWorth"]["points"][number];
 

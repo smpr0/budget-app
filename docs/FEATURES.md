@@ -12,7 +12,7 @@ What is built, how it behaves, and which tRPC procedures back it. Architecture i
 | 3 | Transactions: search/filters, bulk edit, CSV import, rules, transfers, splits | Done |
 | 4 | Budgeting: monthly category budgets, rollover, Budget page | Done |
 | 5 | Dashboard and reports: net worth, cash flow, spending charts | Done: report API, Reports page and dashboard charts (Recharts, web only) |
-| 6 | Mobile app: Expo app in `apps/mobile`, PWA for web | In progress: 6.0 spike (Expo SDK 58 + NativeWind 4 in the monorepo; native bundle and web preview verified, iPhone check pending). Next: foundation (auth, tRPC), read-only screens, writes, budgets, release |
+| 6 | Mobile app: Expo app in `apps/mobile`, PWA for web | In progress: 6.0 spike and 6.1 foundation done (sign in / sign up / sign out, session-based routing, API connection, formatting that works on iOS). Verified by tests, the iOS bundle and a web preview; **not yet tried on a real iPhone**. Next: read-only screens, writes, budgets, release |
 | 7 | Bank sync: Plaid sandbox, background sync | Planned |
 | 8 | Smart features: recurring detection, goals, AI categorisation | Planned |
 | 9 | Polish: households, 2FA, export, security review | Planned |
@@ -31,6 +31,16 @@ What is built, how it behaves, and which tRPC procedures back it. Architecture i
 | `/settings` | Profile, categories (add / delete), rules (add, reorder, delete, apply to uncategorised), appearance. |
 
 On phones the sidebar becomes a bottom tab bar. Layouts are designed for ~375px first.
+
+### Mobile app (`apps/mobile`, in progress)
+
+| Screen | What it does |
+| --- | --- |
+| Sign in, Sign up | Email and password against the same account as the web app. Checks the form before sending; shows the server's message or "Couldn't reach the server". |
+| Home (signed in) | Placeholder: greets you by name and shows your email, read from the server, with Sign out. The real tabs (dashboard, accounts, transactions, budget) come next. |
+| Setup needed | Shown instead of the app when `EXPO_PUBLIC_API_URL` isn't set. |
+
+Signing out clears the app's cached data and revokes the session on the server.
 
 ## Behaviour details
 

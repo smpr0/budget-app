@@ -74,6 +74,9 @@ updates:
       - dependency-name: "nativewind"
       - dependency-name: "tailwindcss"
       - dependency-name: "typescript"
+      # Must match the server's version exactly (a test checks it); bump them together with packages/auth.
+      - dependency-name: "better-auth"
+      - dependency-name: "@better-auth/*"
     groups:
       mobile-minor-and-patch:
         patterns:

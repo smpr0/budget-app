@@ -1,6 +1,15 @@
 "use client";
 
-import { formatCents, monthOf, presetRange, REPORT_PRESETS, type ReportPresetId, toUtcDateString } from "@budget/core";
+import {
+  formatCents,
+  formatMonthRange,
+  formatMonthShort,
+  monthOf,
+  presetRange,
+  REPORT_PRESETS,
+  type ReportPresetId,
+  toUtcDateString,
+} from "@budget/core";
 import { keepPreviousData, skipToken, useQuery } from "@tanstack/react-query";
 import { useState, useSyncExternalStore } from "react";
 
@@ -14,7 +23,6 @@ import { useTRPC } from "@/trpc/react";
 import { CashFlowChart, cashFlowLegend, CashFlowTable } from "./cash-flow-chart";
 import { ChartCard, EmptyChart } from "./chart-parts";
 import { Delta } from "./delta";
-import { formatMonthShort, formatRange } from "./format";
 import { NetWorthChart, NetWorthTable } from "./net-worth-chart";
 import { SpendingBars, SpendingTable } from "./spending-chart";
 
@@ -67,7 +75,7 @@ export function ReportsView() {
             </button>
           ))}
         </div>
-        {range && <p className="text-sm text-muted-foreground">{formatRange(range.from, range.to)}</p>}
+        {range && <p className="text-sm text-muted-foreground">{formatMonthRange(range.from, range.to)}</p>}
       </div>
 
       {failed ? (

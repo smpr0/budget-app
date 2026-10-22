@@ -1,6 +1,6 @@
 "use client";
 
-import { formatCentsForInput, parseAmountToCents } from "@budget/core";
+import { formatCentsForInput, formatMonth, parseAmountToCents } from "@budget/core";
 import { budgetSetInput } from "@budget/validators";
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
@@ -12,8 +12,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useRefreshData } from "@/lib/use-refresh-data";
 import { useTRPC } from "@/trpc/react";
-
-import { formatMonth } from "./month";
 
 export type BudgetCategory = {
   categoryId: string;
