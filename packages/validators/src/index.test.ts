@@ -1,6 +1,44 @@
 import { describe, expect, it } from "vitest";
 
-import { accountInput, reportRangeInput, transactionInput, transactionListInput } from "./index";
+import {
+  accountInput,
+  MIN_PASSWORD_LENGTH,
+  normalizeRecoveryCode,
+  normalizeTotpCode,
+  reportRangeInput,
+  transactionInput,
+  transactionListInput,
+} from "./index";
+
+describe("normalizeTotpCode", () => {
+  it("accepts six digits, with or without spaces and dashes", () => {
+    expect(normalizeTotpCode("123456")).toBe("123456");
+    expect(normalizeTotpCode(" 123 456 ")).toBe("123456");
+    expect(normalizeTotpCode("123-456")).toBe("123456");
+  });
+
+  it("rejects anything else", () => {
+    for (const bad of ["", "12345", "1234567", "12345a", "abcdef", "12 34", "１２３４５６"]) expect(normalizeTotpCode(bad)).toBeNull();
+  });
+});
+
+describe("normalizeRecoveryCode", () => {
+  it("trims a recovery code and keeps its case", () => {
+    expect(normalizeRecoveryCode("  abCde-fgHij \n")).toBe("abCde-fgHij");
+  });
+
+  it("rejects text that is too short or has spaces inside", () => {
+    expect(normalizeRecoveryCode("")).toBeNull();
+    expect(normalizeRecoveryCode("abc")).toBeNull();
+    expect(normalizeRecoveryCode("abcde fghij")).toBeNull();
+  });
+});
+
+describe("MIN_PASSWORD_LENGTH", () => {
+  it("is at least 10 characters", () => {
+    expect(MIN_PASSWORD_LENGTH).toBeGreaterThanOrEqual(10);
+  });
+});
 
 const validTransaction = {
   accountId: "acc_1",

@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { createHmac, randomUUID } from "node:crypto";
 
 import { beforeAll, describe, expect, it, vi } from "vitest";
 
@@ -35,11 +35,27 @@ function createStorage() {
 
 async function newPhone(origin: string) {
   phone.origin = origin;
-  const [{ createAuthClient }, { expoClient }] = await Promise.all([import("better-auth/react"), import("@better-auth/expo/client")]);
+  const [{ createAuthClient }, { expoClient }, { twoFactorClient }] = await Promise.all([
+    import("better-auth/react"),
+    import("@better-auth/expo/client"),
+    import("better-auth/client/plugins"),
+  ]);
   return createAuthClient({
     baseURL: baseURL!,
-    plugins: [expoClient({ scheme: "budgetapp", storagePrefix: "budgetapp", storage: createStorage() as never })],
+    plugins: [expoClient({ scheme: "budgetapp", storagePrefix: "budgetapp", storage: createStorage() as never }), twoFactorClient()],
   });
+}
+
+/** The 6-digit code an authenticator app would show for a base32 secret right now (RFC 6238: SHA-1, 30 second steps). */
+function authenticatorCode(base32Secret: string): string {
+  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+  const bits = [...base32Secret.toUpperCase().replace(/=+$/, "")].map((ch) => alphabet.indexOf(ch).toString(2).padStart(5, "0")).join("");
+  const key = Buffer.from((bits.match(/.{8}/g) ?? []).map((byte) => parseInt(byte, 2)));
+  const counter = Buffer.alloc(8);
+  counter.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30_000)));
+  const hmac = createHmac("sha1", key).update(counter).digest();
+  const offset = hmac[hmac.length - 1]! & 0xf;
+  return String((hmac.readUInt32BE(offset) & 0x7fffffff) % 1_000_000).padStart(6, "0");
 }
 
 /** An API call the way the app makes it: the session cookie sent by hand as a header. */
@@ -103,5 +119,66 @@ describeIntegration("phone sign-in against the real server", () => {
     const result = await stranger.signIn.email({ email, password });
     expect(result.error).not.toBeNull();
     expect(result.error?.status).toBe(403);
+  });
+});
+
+describeIntegration("two-factor sign-in on the phone against the real server", () => {
+  const email = `phone-2fa-${Date.now()}@budget-app.test`;
+  const password = randomUUID();
+  let secret = "";
+  let recoveryCodes: string[] = [];
+
+  it("turns two-factor on (the web app does this; the phone only signs in)", async () => {
+    const phoneA = await newPhone("budgetapp://");
+    expect((await phoneA.signUp.email({ name: "Phone 2FA", email, password })).error).toBeNull();
+
+    const enabled = await phoneA.twoFactor.enable({ password });
+    expect(enabled.error).toBeNull();
+    expect(enabled.data).toMatchObject({ method: "totp" });
+    if (enabled.data?.method !== "totp") throw new Error("expected a TOTP setup");
+    secret = new URL(enabled.data.totpURI).searchParams.get("secret")!;
+    recoveryCodes = enabled.data.backupCodes;
+    expect(recoveryCodes).toHaveLength(10);
+
+    expect((await phoneA.twoFactor.verifyTotp({ code: authenticatorCode(secret) })).error).toBeNull();
+    await phoneA.signOut();
+  });
+
+  it("after the password it asks for a code and gives no session yet", async () => {
+    const phone = await newPhone("budgetapp://");
+    const result = await phone.signIn.email({ email, password });
+    expect(result.error).toBeNull();
+    expect(result.data).toMatchObject({ twoFactorRedirect: true });
+    expect(await phone.getCookie()).not.toContain("session_token");
+  });
+
+  it("refuses a wrong code and gives no session", async () => {
+    const phone = await newPhone("budgetapp://");
+    await phone.signIn.email({ email, password });
+    const wrong = await phone.twoFactor.verifyTotp({ code: "000000" });
+    expect(wrong.error).not.toBeNull();
+    expect(await phone.getCookie()).not.toContain("session_token");
+  });
+
+  it("signs in with the authenticator code, and the cookie then works as an API credential", async () => {
+    const phone = await newPhone("budgetapp://");
+    await phone.signIn.email({ email, password });
+    const verified = await phone.twoFactor.verifyTotp({ code: authenticatorCode(secret) });
+    expect(verified.error).toBeNull();
+    const { status, me } = await callMe(await phone.getCookie());
+    expect(status).toBe(200);
+    expect(me?.email).toBe(email);
+  });
+
+  it("signs in with a recovery code, once", async () => {
+    const [code] = recoveryCodes;
+    const phone = await newPhone("budgetapp://");
+    await phone.signIn.email({ email, password });
+    expect((await phone.twoFactor.verifyBackupCode({ code: code! })).error).toBeNull();
+    expect((await callMe(await phone.getCookie())).status).toBe(200);
+
+    const again = await newPhone("budgetapp://");
+    await again.signIn.email({ email, password });
+    expect((await again.twoFactor.verifyBackupCode({ code: code! })).error).not.toBeNull();
   });
 });

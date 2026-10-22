@@ -58,7 +58,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
     const email = String(form.get("email"));
     const password = String(form.get("password"));
 
-    const { error } =
+    const { data, error } =
       mode === "sign-up"
         ? await authClient.signUp.email({ name: String(form.get("name")), email, password })
         : await authClient.signIn.email({ email, password });
@@ -66,6 +66,12 @@ export function AuthForm({ mode }: { mode: Mode }) {
     if (error) {
       setError(error.message ?? "Something went wrong. Please try again.");
       setPending(false);
+      return;
+    }
+
+    // Two-factor is on for this account: the password was right, but there is no session until the code is checked.
+    if (data && "twoFactorRedirect" in data && data.twoFactorRedirect) {
+      router.replace(`/two-factor?next=${encodeURIComponent(safeNext(searchParams.get("next")))}`);
       return;
     }
 
