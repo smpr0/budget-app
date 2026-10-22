@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
+import { BankConnections } from "@/components/bank-connections";
 import { Card, Muted, SectionTitle, Title } from "@/components/data";
 import { PrimaryButton, Screen } from "@/components/ui";
 import { authClient } from "@/lib/auth-client";
@@ -29,9 +30,10 @@ export default function MoreScreen() {
         <SectionTitle>{me.data?.name ?? "Your account"}</SectionTitle>
         <Muted>{me.data?.email ?? " "}</Muted>
       </Card>
+      <BankConnections />
       <Card>
         <SectionTitle>On the web app</SectionTitle>
-        <Muted>CSV import, rules, splits, transfers, categories and reports are on the web app for now.</Muted>
+        <Muted>Connecting banks, CSV import, rules, splits, transfers, categories and reports are on the web app for now.</Muted>
       </Card>
       <PrimaryButton title="Sign out" onPress={signOut} pending={signingOut} secondary />
     </Screen>

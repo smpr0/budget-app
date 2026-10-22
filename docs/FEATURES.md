@@ -43,7 +43,7 @@ Buttons and filter chips give a light haptic tap (iPhone only; ignored on the we
 | Accounts (tab) | Net worth summary and accounts grouped like the web app, with balances. "Add account" opens a form; tap an account to edit or delete it (deleting also deletes its transactions, after a confirmation). |
 | Activity (tab) | Transactions newest first with infinite scroll, an account filter, pull to refresh. Transfers and splits are labelled. "Add transaction" opens a form (expense or income, amount, merchant, date as YYYY-MM-DD, account, category, notes); tap a row to edit or delete it. Transfers can't be edited here. |
 | Budget (tab) | Month switcher, budgeted / spent / left, per-category progress bars ("over" in red with the word, never color alone). Every expense category is listed; tap one to set or change its monthly budget and rollover (applies from that month onward), or undo this month's change. |
-| More (tab) | Your name and email, a note on what lives on the web app, Sign out. |
+| More (tab) | Your name and email, Bank connections (the banks linked on the web, their status and last sync, and a Sync now button; connecting a bank or signing in again to one happens on the web), a note on what lives on the web app, Sign out. |
 | Setup needed | Shown instead of the app when `EXPO_PUBLIC_API_URL` isn't set. |
 
 Signing out clears the app's cached data and revokes the session on the server.
