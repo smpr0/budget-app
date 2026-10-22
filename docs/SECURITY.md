@@ -27,7 +27,7 @@ What protects your data, what was checked, what was fixed, and what is still ope
 
 - **`'unsafe-inline'` in the CSP for scripts and styles.** Next.js writes small inline scripts itself. A per-request nonce would remove it but turns off static rendering, so it is a later step.
 - **Limiters count in memory.** On serverless hosting each instance counts separately and a restart forgets. They slow a runaway loop; they are not a defence against a determined attacker. A shared store (for example Redis or the database) is the next step, together with the deploy.
-- **No email service.** There is no password reset or email verification, no new-device email code, no alerts, and household invites are links the owner sends. **To-do: add an email service (for example Resend) after the deploy** and use it for these.
+- **No email service.** There is no password reset or email verification, no new-device email code, no alerts, and household invites are links the owner sends. **To-do: add the email service after the deploy: Resend was chosen (free tier of about 3,000 emails a month; it needs a domain you own for the sender address)**, built behind a small sender interface so the provider can be swapped, and use it for these.
 - **No two-factor sign-in, sessions list, data export or account deletion yet.** These are Phase 9.2 to 9.4.
 - **No households yet** (Phase 9.5 to 9.7): everything is still scoped to a single user.
 - **Encryption key handling.** `PLAID_TOKEN_ENCRYPTION_KEY` lives in the environment; losing it makes linked banks unreadable and there is no rotation process yet. Database encryption at rest and backups are the database host's job (Neon).
