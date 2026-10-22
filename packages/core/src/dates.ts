@@ -23,6 +23,38 @@ export function toUtcDateString(date: Date): DateString {
   return date.toISOString().slice(0, 10);
 }
 
+const DAY_MS = 86_400_000;
+
+/** A date string as a UTC timestamp at midnight. Throws for anything that isn't a valid calendar date. */
+function toUtcMs(date: DateString): number {
+  if (!isValidDateString(date)) throw new Error(`Invalid date: ${date}`);
+  const [year, month, day] = date.split("-").map(Number) as [number, number, number];
+  return Date.UTC(year, month - 1, day);
+}
+
+const fromUtcMs = (ms: number): DateString => new Date(ms).toISOString().slice(0, 10);
+
+/** The date `days` days later (earlier if negative), as plain calendar arithmetic with no time zones. */
+export function addDays(date: DateString, days: number): DateString {
+  return fromUtcMs(toUtcMs(date) + days * DAY_MS);
+}
+
+/** Whole days from `from` to `to` (negative if `to` is earlier). */
+export function daysBetween(from: DateString, to: DateString): number {
+  return Math.round((toUtcMs(to) - toUtcMs(from)) / DAY_MS);
+}
+
+/** The date `months` months later, keeping the day of the month where it exists: Jan 31 + 1 month is Feb 28 (or 29). */
+export function addMonthsToDate(date: DateString, months: number): DateString {
+  const [year, month, day] = date.split("-").map(Number) as [number, number, number];
+  toUtcMs(date); // validates
+  const index = year * 12 + (month - 1) + months;
+  const targetYear = Math.floor(index / 12);
+  const targetMonth = index % 12;
+  const lastDay = new Date(Date.UTC(targetYear, targetMonth + 1, 0)).getUTCDate();
+  return fromUtcMs(Date.UTC(targetYear, targetMonth, Math.min(day, lastDay)));
+}
+
 /** First day of the month containing `date`, and first day of the next month (exclusive end). */
 export function monthBounds(date: DateString): { start: DateString; end: DateString } {
   const match = DATE_RE.exec(date);
