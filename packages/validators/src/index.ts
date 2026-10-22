@@ -1,4 +1,4 @@
-import { ACCOUNT_TYPES, isValidDateString, isValidMonthString, MAX_SPLITS, RULE_DIRECTIONS, RULE_MATCH_TYPES } from "@budget/core";
+import { ACCOUNT_TYPES, isValidDateString, isValidMonthString, MAX_REPORT_MONTHS, MAX_SPLITS, monthsBetween, RULE_DIRECTIONS, RULE_MATCH_TYPES } from "@budget/core";
 import { z } from "zod";
 
 /** Shared by forms (web + mobile) and tRPC input. */
@@ -165,3 +165,12 @@ export const budgetSetInput = z.object({
 
 /** Removes the change made in `month`, so the category falls back to the earlier budget. */
 export const budgetClearInput = z.object({ categoryId: id, month: monthString });
+
+/** An inclusive range of months for reports: `from` <= `to`, at most MAX_REPORT_MONTHS long. */
+export const reportRangeInput = z
+  .object({ from: monthString, to: monthString })
+  .refine((v) => v.from <= v.to, { message: "Start month must be on or before the end month", path: ["to"] })
+  .refine((v) => monthsBetween(v.from, v.to) < MAX_REPORT_MONTHS, {
+    message: `Reports can cover at most ${MAX_REPORT_MONTHS} months`,
+    path: ["to"],
+  });

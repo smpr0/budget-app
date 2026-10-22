@@ -46,6 +46,7 @@ describe("authentication", () => {
     await expect(anon.category.list()).rejects.toMatchObject({ code: "UNAUTHORIZED" });
     await expect(anon.budget.month({ month: "2026-03" })).rejects.toMatchObject({ code: "UNAUTHORIZED" });
     await expect(anon.rule.list()).rejects.toMatchObject({ code: "UNAUTHORIZED" });
+    await expect(anon.report.cashFlow({ from: "2026-01", to: "2026-03" })).rejects.toMatchObject({ code: "UNAUTHORIZED" });
     await expect(anon.transaction.list({ limit: 10, cursor: 0 })).rejects.toMatchObject({ code: "UNAUTHORIZED" });
     await expect(anon.dashboard.summary()).rejects.toMatchObject({ code: "UNAUTHORIZED" });
   });
@@ -851,6 +852,144 @@ describe("budgets", () => {
     expect(bobMarch).toMatchObject({ budgetedCents: 0, spentCents: 0, unbudgetedSpentCents: 0, incomeCents: 0 });
     expect(find(bobMarch, bobCategory.id)).toMatchObject({ spentCents: 0, progress: null });
     expect(find(await a.budget.month({ month: "2026-03" }), groceries.id).progress?.budgetCents).toBe(10_000);
+  });
+});
+
+describe("reports", () => {
+  const range = { from: "2026-01", to: "2026-03" };
+
+  async function seed() {
+    const ctx = await setup();
+    const { a, aliceAccount, findCategory } = ctx;
+    const groceries = await findCategory(a, "Groceries");
+    const restaurants = await findCategory(a, "Restaurants");
+    const paycheck = await findCategory(a, "Paycheck");
+    const card = await a.account.create({ name: "Card", type: "credit_card", institution: null, openingBalanceCents: -20_000 });
+    const savings = await a.account.create({ name: "Savings", type: "savings", institution: null, openingBalanceCents: 0 });
+    const add = (amountCents: number, date: string, categoryId: string | null, merchant = "Shop", accountId = aliceAccount.id) =>
+      a.transaction.create({ accountId, categoryId, date, amountCents, merchant, notes: null });
+    return { ...ctx, groceries, restaurants, paycheck, card, savings, add };
+  }
+
+  it("builds net worth month by month, including activity before the range", async () => {
+    const { a, card, paycheck, groceries, add } = await seed();
+    await add(10_000, "2025-12-15", paycheck.id); // before the range: part of the starting balance
+    await add(300_000, "2026-01-05", paycheck.id);
+    await add(-40_000, "2026-02-10", groceries.id);
+    await add(15_000, "2026-02-12", null, "Card payment", card.id);
+    await add(-5_000, "2026-04-01", groceries.id); // after the range: ignored
+
+    const { points } = await a.report.netWorth(range);
+    expect(points).toEqual([
+      // Alice starts at 100,000 + 10,000; the card at -20,000.
+      { month: "2026-01", assetsCents: 410_000, liabilitiesCents: -20_000, netWorthCents: 390_000 },
+      { month: "2026-02", assetsCents: 370_000, liabilitiesCents: -5_000, netWorthCents: 365_000 },
+      { month: "2026-03", assetsCents: 370_000, liabilitiesCents: -5_000, netWorthCents: 365_000 },
+    ]);
+  });
+
+  it("matches the Accounts page for the current balances", async () => {
+    const { a, paycheck, groceries, add } = await seed();
+    const today = toUtcDateString(new Date());
+    await add(250_000, today, paycheck.id);
+    await add(-1_234, today, groceries.id);
+    const month = today.slice(0, 7);
+    const { points } = await a.report.netWorth({ from: month, to: month });
+    const { summary } = await a.account.list();
+    expect(points[0]).toMatchObject({
+      assetsCents: summary.assetsCents,
+      liabilitiesCents: summary.liabilitiesCents,
+      netWorthCents: summary.netWorthCents,
+    });
+  });
+
+  it("transfers move money between accounts without changing net worth", async () => {
+    const { a, aliceAccount, savings } = await seed();
+    const before = (await a.report.netWorth(range)).points.map((p) => p.netWorthCents);
+    await a.transfer.create({ fromAccountId: aliceAccount.id, toAccountId: savings.id, date: "2026-02-03", amountCents: 30_000, notes: null });
+    const after = await a.report.netWorth(range);
+    expect(after.points.map((p) => p.netWorthCents)).toEqual(before);
+    expect(after.points[1]).toMatchObject({ assetsCents: 100_000 });
+  });
+
+  it("totals income and spending per month, leaving out transfers", async () => {
+    const { a, aliceAccount, savings, paycheck, groceries, add } = await seed();
+    await add(300_000, "2026-01-05", paycheck.id);
+    await add(-12_000, "2026-01-20", groceries.id);
+    await add(-8_000, "2026-03-02", null);
+    await add(2_000, "2026-03-09", groceries.id, "Refund");
+    await add(-9_999, "2025-12-31", groceries.id);
+    await a.transfer.create({ fromAccountId: aliceAccount.id, toAccountId: savings.id, date: "2026-01-15", amountCents: 50_000, notes: null });
+
+    const flow = await a.report.cashFlow(range);
+    expect(flow.points).toEqual([
+      { month: "2026-01", incomeCents: 300_000, spentCents: 12_000, netCents: 288_000 },
+      { month: "2026-02", incomeCents: 0, spentCents: 0, netCents: 0 },
+      { month: "2026-03", incomeCents: 2_000, spentCents: 8_000, netCents: -6_000 },
+    ]);
+    expect(flow).toMatchObject({ incomeCents: 302_000, spentCents: 20_000, netCents: 282_000 });
+  });
+
+  it("doesn't double count a split transaction in cash flow", async () => {
+    const { a, groceries, restaurants, add } = await seed();
+    const tx = await add(-10_000, "2026-02-05", null, "Target");
+    await a.transaction.setSplits({
+      transactionId: tx.id,
+      parts: [
+        { categoryId: groceries.id, amountCents: -7_000, notes: null },
+        { categoryId: restaurants.id, amountCents: -3_000, notes: null },
+      ],
+    });
+    expect((await a.report.cashFlow(range)).spentCents).toBe(10_000);
+  });
+
+  it("ranks spending by category using split parts, net of refunds, without income or transfers", async () => {
+    const { a, aliceAccount, savings, groceries, restaurants, paycheck, add } = await seed();
+    const meal = await add(-10_000, "2026-02-05", null, "Target");
+    await a.transaction.setSplits({
+      transactionId: meal.id,
+      parts: [
+        { categoryId: groceries.id, amountCents: -7_000, notes: null },
+        { categoryId: restaurants.id, amountCents: -3_000, notes: null },
+      ],
+    });
+    await add(-5_000, "2026-01-10", groceries.id);
+    await add(1_000, "2026-01-12", groceries.id, "Refund");
+    await add(-2_500, "2026-03-01", null, "Mystery");
+    await add(300_000, "2026-01-05", paycheck.id);
+    await add(-99_000, "2026-05-01", groceries.id);
+    await a.transfer.create({ fromAccountId: aliceAccount.id, toAccountId: savings.id, date: "2026-02-03", amountCents: 40_000, notes: null });
+
+    const spending = await a.report.spendingByCategory(range);
+    expect(spending.items).toEqual([
+      { categoryId: groceries.id, name: "Groceries", groupName: "Food & dining", spentCents: 7_000 + 5_000 - 1_000 },
+      { categoryId: restaurants.id, name: "Restaurants", groupName: "Food & dining", spentCents: 3_000 },
+      { categoryId: null, name: "Uncategorized", groupName: null, spentCents: 2_500 },
+    ]);
+    expect(spending.totalSpentCents).toBe(11_000 + 3_000 + 2_500);
+  });
+
+  it("is empty for a new user, and validates the range", async () => {
+    const user = await createUser(db, "Empty");
+    const empty = callerFor(db, user);
+    expect((await empty.report.netWorth(range)).points.map((p) => p.netWorthCents)).toEqual([0, 0, 0]);
+    expect((await empty.report.cashFlow(range)).points).toHaveLength(3);
+    expect(await empty.report.spendingByCategory(range)).toEqual({ totalSpentCents: 0, items: [] });
+    await expect(empty.report.cashFlow({ from: "2026-04", to: "2026-01" })).rejects.toThrow();
+    await expect(empty.report.cashFlow({ from: "2020-01", to: "2026-01" })).rejects.toThrow();
+    await expect(empty.report.cashFlow({ from: "2026-1", to: "2026-01" })).rejects.toThrow();
+  });
+
+  it("only reports on the signed-in user's own data", async () => {
+    const { a, b, groceries, paycheck, add } = await seed();
+    await add(300_000, "2026-01-05", paycheck.id);
+    await add(-12_000, "2026-01-20", groceries.id);
+
+    const bobFlow = await b.report.cashFlow(range);
+    expect(bobFlow).toMatchObject({ incomeCents: 0, spentCents: 0 });
+    expect(await b.report.spendingByCategory(range)).toEqual({ totalSpentCents: 0, items: [] });
+    expect((await b.report.netWorth(range)).points.map((p) => p.netWorthCents)).toEqual([5_000, 5_000, 5_000]);
+    expect((await a.report.cashFlow(range)).incomeCents).toBe(300_000);
   });
 });
 

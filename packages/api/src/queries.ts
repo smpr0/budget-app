@@ -1,4 +1,12 @@
-import { categoryFromRules, duplicateKey, flagDuplicates, summarizeNetWorth, type CategorizationRule } from "@budget/core";
+import {
+  categoryFromRules,
+  duplicateKey,
+  flagDuplicates,
+  isLiability,
+  summarizeNetWorth,
+  type CategorizationRule,
+  type NetWorthAccount,
+} from "@budget/core";
 import {
   accounts,
   and,
@@ -11,6 +19,7 @@ import {
   gte,
   ilike,
   isNull,
+  lt,
   lte,
   or,
   sql,
@@ -200,4 +209,68 @@ export async function categoryTotals(db: Database, userId: string, range: { from
     totals.set(row.categoryId, (totals.get(row.categoryId) ?? 0) + row.totalCents);
   }
   return [...totals].map(([categoryId, totalCents]) => ({ categoryId, totalCents }));
+}
+
+/**
+ * Money in and money out per month between two dates (inclusive), leaving out transfers. Like the dashboard, income
+ * is the sum of positive amounts and spending the sum of negative ones (as a positive number), so a refund counts as
+ * income here rather than reducing spending. Months with no transactions are absent.
+ */
+export async function monthlyCashFlow(db: Database, userId: string, range: { from: string; to: string }) {
+  const month = sql<string>`to_char(${transactions.date}, 'YYYY-MM')`;
+  const rows = await db
+    .select({
+      month,
+      incomeCents: sql<string>`coalesce(sum(case when ${transactions.amountCents} > 0 then ${transactions.amountCents} else 0 end), 0)`,
+      spentCents: sql<string>`coalesce(sum(case when ${transactions.amountCents} < 0 then -${transactions.amountCents} else 0 end), 0)`,
+    })
+    .from(transactions)
+    .leftJoin(categories, eq(categories.id, transactions.categoryId))
+    .leftJoin(categoryGroups, eq(categoryGroups.id, categories.groupId))
+    .where(
+      and(
+        eq(transactions.userId, userId),
+        gte(transactions.date, range.from),
+        lte(transactions.date, range.to),
+        isNull(transactions.transferId),
+        sql`${categoryGroups.kind} is distinct from 'transfer'`,
+      ),
+    )
+    .groupBy(month);
+  return rows.map((row) => ({ month: row.month, incomeCents: Number(row.incomeCents), spentCents: Number(row.spentCents) }));
+}
+
+/**
+ * What `netWorthSeries` needs for each account: its balance before `range.from` (opening balance plus earlier
+ * transactions) and the change in each month of the range. Transfers are included, since they move money between
+ * accounts.
+ */
+export async function netWorthInputs(db: Database, userId: string, range: { from: string; to: string }): Promise<NetWorthAccount[]> {
+  const month = sql<string>`to_char(${transactions.date}, 'YYYY-MM')`;
+  const [accountRows, before, changes] = await Promise.all([
+    db
+      .select({ id: accounts.id, type: accounts.type, openingBalanceCents: accounts.openingBalanceCents })
+      .from(accounts)
+      .where(eq(accounts.userId, userId))
+      .orderBy(accounts.createdAt),
+    db
+      .select({ accountId: transactions.accountId, totalCents: sql<string>`sum(${transactions.amountCents})` })
+      .from(transactions)
+      .where(and(eq(transactions.userId, userId), lt(transactions.date, range.from)))
+      .groupBy(transactions.accountId),
+    db
+      .select({ accountId: transactions.accountId, month, totalCents: sql<string>`sum(${transactions.amountCents})` })
+      .from(transactions)
+      .where(and(eq(transactions.userId, userId), gte(transactions.date, range.from), lte(transactions.date, range.to)))
+      .groupBy(transactions.accountId, month),
+  ]);
+
+  const beforeByAccount = new Map(before.map((row) => [row.accountId, Number(row.totalCents)]));
+  return accountRows.map((account) => ({
+    isLiability: isLiability(account.type),
+    balanceBeforeCents: account.openingBalanceCents + (beforeByAccount.get(account.id) ?? 0),
+    changeByMonth: Object.fromEntries(
+      changes.filter((row) => row.accountId === account.id).map((row) => [row.month, Number(row.totalCents)]),
+    ),
+  }));
 }
