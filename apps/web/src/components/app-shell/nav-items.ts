@@ -5,6 +5,7 @@ import {
   LayoutDashboardIcon,
   type LucideIcon,
   PiggyBankIcon,
+  RepeatIcon,
   SettingsIcon,
 } from "lucide-react";
 
@@ -22,6 +23,8 @@ export const mainNav: NavItem[] = [
   { title: "Transactions", href: "/transactions", icon: ArrowLeftRightIcon, mobileTab: true },
   { title: "Budget", href: "/budget", icon: PiggyBankIcon, mobileTab: true },
   { title: "Reports", href: "/reports", icon: ChartPieIcon, mobileTab: true },
+  // Not in the phone tab bar (it is full); on small screens it is in the sidebar menu.
+  { title: "Recurring", href: "/recurring", icon: RepeatIcon },
 ];
 
 export const secondaryNav: NavItem[] = [

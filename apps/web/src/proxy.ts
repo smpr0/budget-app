@@ -32,6 +32,7 @@ export const config = {
     "/transactions/:path*",
     "/budget/:path*",
     "/reports/:path*",
+    "/recurring/:path*",
     "/settings/:path*",
   ],
 };

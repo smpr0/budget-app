@@ -5,6 +5,7 @@ import { Suspense } from "react";
 
 import { PageHeader } from "@/components/app-shell/page-header";
 import { Money } from "@/components/money";
+import { UpcomingBillsCard } from "@/components/recurring/upcoming-bills-card";
 import { Delta } from "@/components/reports/delta";
 import { NetWorthSparkline } from "@/components/reports/net-worth-chart";
 import { SpendingBars } from "@/components/reports/spending-chart";
@@ -135,6 +136,7 @@ async function Dashboard() {
               )}
             </CardContent>
           </Card>
+          <UpcomingBillsCard className="lg:col-span-2" />
         </div>
       )}
     </>

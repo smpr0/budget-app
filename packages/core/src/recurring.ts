@@ -50,6 +50,14 @@ export function intervalDays(frequency: RecurringFrequency): number {
   return INTERVAL_DAYS[frequency];
 }
 
+/** How many times a year each frequency happens (twice a month is 24, every 2 weeks is 26). */
+const PER_YEAR: Record<RecurringFrequency, number> = { weekly: 52, biweekly: 26, semimonthly: 24, monthly: 12, quarterly: 4, yearly: 1 };
+
+/** What an amount that repeats at `frequency` comes to in an average month, rounded to a whole cent. */
+export function monthlyEquivalentCents(amountCents: Cents, frequency: RecurringFrequency): Cents {
+  return Math.round((amountCents * PER_YEAR[frequency]) / 12);
+}
+
 /** Amounts within this fraction of each other count as the same recurring amount (rule 1). */
 export const AMOUNT_TOLERANCE = 0.1;
 /** Amounts that differ by more than this are a variable bill (utilities): the expected amount is an average. */
