@@ -6,15 +6,17 @@ import { z, ZodError } from "zod";
 
 import { getPlaidConfig } from "./plaid";
 import { apiLimiter } from "./rate-limit";
+import { createReauth, type Reauth } from "./reauth";
 
 /**
  * Built per request by each adapter (Next.js route handler, RSC caller, later Expo).
  * Auth comes from request headers: cookies on web, a bearer token on mobile.
- * `plaid` is null when bank sync isn't configured.
+ * `plaid` is null when bank sync isn't configured. `reauth` asks for the password again before sensitive actions.
  */
 export async function createTRPCContext(opts: { headers: Headers }) {
   const session = await auth.api.getSession({ headers: opts.headers });
-  return { db, session, plaid: getPlaidConfig() };
+  const reauth: Reauth = createReauth(opts.headers, session?.user ?? {});
+  return { db, session, plaid: getPlaidConfig(), reauth };
 }
 
 type Context = Awaited<ReturnType<typeof createTRPCContext>>;

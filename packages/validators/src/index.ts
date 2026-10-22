@@ -40,6 +40,10 @@ export function normalizeRecoveryCode(input: string): string | null {
   return code.length >= 8 && !/\s/.test(code) ? code : null;
 }
 
+/** Proof it is really you before something sensitive: the password, plus a 6-digit code when two-factor is on. */
+export const reauthInput = z.object({ password: z.string().min(1).max(200), code: z.string().max(20).optional() });
+export const deleteAccountInput = reauthInput.extend({ confirmEmail: z.string().trim().min(1).max(320) });
+
 const id = z.string().min(1).max(64);
 const optionalText = (max: number) =>
   z

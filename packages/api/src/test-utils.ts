@@ -6,7 +6,10 @@ import { type Database, schema } from "@budget/db";
 import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
 
+import { TRPCError } from "@trpc/server";
+
 import type { PlaidConfig } from "./plaid";
+import type { Reauth } from "./reauth";
 import { createCaller } from "./root";
 
 /** A fresh in-memory Postgres with every real migration applied. */
@@ -31,6 +34,7 @@ export function callerFor(
   db: Database,
   user: { id: string; name: string; email: string } | null,
   plaid: PlaidConfig | null = null,
+  reauth: Reauth = fakeReauth,
 ) {
   const now = new Date();
   const session = user
@@ -48,5 +52,12 @@ export function callerFor(
         },
       }
     : null;
-  return createCaller({ db, session, plaid });
+  return createCaller({ db, session, plaid, reauth });
 }
+
+/** The password every test user "has": anything else is refused, like the real check. */
+export const TEST_PASSWORD = "correct-horse-battery";
+
+const fakeReauth: Reauth = async ({ password }) => {
+  if (password !== TEST_PASSWORD) throw new TRPCError({ code: "FORBIDDEN", message: "That password isn't right." });
+};
