@@ -40,7 +40,8 @@ export type PlaidSyncPage = {
 };
 
 export interface PlaidGateway {
-  createLinkToken(userId: string): Promise<string>;
+  /** With an access token, the link is for signing in again to an existing connection (Plaid's "update mode"). */
+  createLinkToken(userId: string, accessToken?: string): Promise<string>;
   exchangePublicToken(publicToken: string): Promise<{ accessToken: string; itemId: string }>;
   /** Best effort: null when the bank's name can't be found. */
   getInstitutionName(accessToken: string): Promise<string | null>;
@@ -84,14 +85,15 @@ export function createPlaidGateway(options: { clientId: string; secret: string; 
   );
 
   return {
-    async createLinkToken(userId) {
+    async createLinkToken(userId, accessToken) {
       const data = await call(() =>
         client.linkTokenCreate({
           user: { client_user_id: userId },
           client_name: "Budget App",
-          products: [Products.Transactions],
           country_codes: [CountryCode.Us],
           language: "en",
+          // Update mode reuses the connection's products and must not list them again.
+          ...(accessToken ? { access_token: accessToken } : { products: [Products.Transactions] }),
         }),
       );
       return data.link_token;

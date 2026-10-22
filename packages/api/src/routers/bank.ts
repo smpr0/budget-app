@@ -1,5 +1,5 @@
 import { accounts, and, desc, eq, plaidItems } from "@budget/db";
-import { bankExchangeInput, idInput } from "@budget/validators";
+import { bankExchangeInput, bankLinkTokenInput, idInput } from "@budget/validators";
 import { TRPCError } from "@trpc/server";
 
 import { decryptToken, encryptToken } from "../crypto";
@@ -36,11 +36,26 @@ export const bankRouter = createTRPCRouter({
     return items.map((item) => ({ ...item, accounts: linkedAccounts.filter((account) => account.plaidItemId === item.id) }));
   }),
 
-  /** A short-lived token that lets the browser open Plaid Link. */
-  linkToken: protectedProcedure.mutation(async ({ ctx }) => {
+  /**
+   * A short-lived token that lets the browser open Plaid Link. With `itemId` the link signs in again to that existing
+   * connection (after the bank asked for it), instead of adding a new bank.
+   */
+  linkToken: protectedProcedure.input(bankLinkTokenInput).mutation(async ({ ctx, input }) => {
     if (!ctx.plaid) throw new TRPCError({ code: "PRECONDITION_FAILED", message: NOT_CONFIGURED });
+    const userId = ctx.session.user.id;
+
+    let accessToken: string | undefined;
+    if (input?.itemId) {
+      const [item] = await ctx.db
+        .select({ accessTokenEncrypted: plaidItems.accessTokenEncrypted })
+        .from(plaidItems)
+        .where(and(eq(plaidItems.id, input.itemId), eq(plaidItems.userId, userId)));
+      if (!item) throw new TRPCError({ code: "NOT_FOUND", message: "Bank connection not found" });
+      accessToken = decryptToken(item.accessTokenEncrypted, ctx.plaid.key);
+    }
+
     try {
-      return { linkToken: await ctx.plaid.gateway.createLinkToken(ctx.session.user.id) };
+      return { linkToken: await ctx.plaid.gateway.createLinkToken(userId, accessToken) };
     } catch {
       throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Couldn't start the bank connection. Try again." });
     }
