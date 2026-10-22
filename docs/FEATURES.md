@@ -12,7 +12,7 @@ What is built, how it behaves, and which tRPC procedures back it. Architecture i
 | 3 | Transactions: search/filters, bulk edit, CSV import, rules, transfers, splits | Done |
 | 4 | Budgeting: monthly category budgets, rollover, Budget page | Done |
 | 5 | Dashboard and reports: net worth, cash flow, spending charts | Done: report API, Reports page and dashboard charts (Recharts, web only) |
-| 6 | Mobile app: Expo app in `apps/mobile`, PWA for web | In progress: 6.0 spike, 6.1 foundation, 6.2 read-only screens and 6.3 writes (add / edit / delete transactions and accounts) done. Verified by tests, lint, typecheck and an iOS bundle export; **not yet tried on a real iPhone**. Next: budget editing and polish, release |
+| 6 | Mobile app: Expo app in `apps/mobile`, PWA for web | In progress: 6.0 spike, 6.1 foundation, 6.2 read-only screens and 6.3 writes (add / edit / delete transactions and accounts) and 6.4 budget editing done. Verified by tests, lint, typecheck and an iOS bundle export; **not yet tried on a real iPhone**. Still to do: polish that needs new native packages (tab icons, haptics, app icon and splash), release |
 | 7 | Bank sync: Plaid sandbox, background sync | Planned |
 | 8 | Smart features: recurring detection, goals, AI categorisation | Planned |
 | 9 | Polish: households, 2FA, export, security review | Planned |
@@ -42,7 +42,7 @@ The tab bar is text-only for now (icons need an icon font; planned for the polis
 | Home (tab) | Net worth with its 12-month change, assets and liabilities, this month's income / spent / cash flow, top 5 spending categories as bars, recent activity. Pull down to refresh. |
 | Accounts (tab) | Net worth summary and accounts grouped like the web app, with balances. "Add account" opens a form; tap an account to edit or delete it (deleting also deletes its transactions, after a confirmation). |
 | Activity (tab) | Transactions newest first with infinite scroll, an account filter, pull to refresh. Transfers and splits are labelled. "Add transaction" opens a form (expense or income, amount, merchant, date as YYYY-MM-DD, account, category, notes); tap a row to edit or delete it. Transfers can't be edited here. |
-| Budget (tab) | Month switcher, budgeted / spent / left, per-category progress bars ("over" in red with the word, never color alone). Read-only for now. |
+| Budget (tab) | Month switcher, budgeted / spent / left, per-category progress bars ("over" in red with the word, never color alone). Every expense category is listed; tap one to set or change its monthly budget and rollover (applies from that month onward), or undo this month's change. |
 | More (tab) | Your name and email, a note on what lives on the web app, Sign out. |
 | Setup needed | Shown instead of the app when `EXPO_PUBLIC_API_URL` isn't set. |
 

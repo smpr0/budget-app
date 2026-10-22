@@ -1,5 +1,6 @@
 import { addMonths, barPercent, formatCents, formatMonth, monthOf, toUtcDateString } from "@budget/core";
 import { useQuery } from "@tanstack/react-query";
+import { router } from "expo-router";
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 
@@ -50,43 +51,64 @@ export default function BudgetScreen() {
               ) : null}
             </Card>
 
-            {data.groups.map((group) => {
-              const budgeted = group.categories.filter((category) => category.progress);
-              if (budgeted.length === 0) return null;
-              return (
-                <Card key={group.id}>
-                  <SectionTitle>{group.name}</SectionTitle>
-                  {budgeted.map(({ categoryId, name, progress }) => {
-                    if (!progress) return null;
-                    const over = progress.remainingCents < 0;
-                    return (
-                      <View key={categoryId} className="gap-1.5">
-                        <View className="flex-row justify-between gap-3">
-                          <Text className="flex-1 text-base text-neutral-900 dark:text-neutral-50" numberOfLines={1}>
-                            {name}
-                          </Text>
+            {data.groups.map((group) => (
+              <Card key={group.id}>
+                <SectionTitle>{group.name}</SectionTitle>
+                {group.categories.map(({ categoryId, name, progress, setThisMonth }) => {
+                  const over = progress ? progress.remainingCents < 0 : false;
+                  return (
+                    <Pressable
+                      key={categoryId}
+                      accessibilityRole="button"
+                      accessibilityLabel={progress ? `Edit ${name} budget` : `Set ${name} budget`}
+                      onPress={() =>
+                        router.push({
+                          pathname: "/budget-form",
+                          params: {
+                            categoryId,
+                            name,
+                            month,
+                            budgetCents: progress ? String(progress.budgetCents) : "",
+                            rollover: progress?.rollover ? "1" : "0",
+                            setThisMonth: setThisMonth ? "1" : "0",
+                          },
+                        })
+                      }
+                      className="gap-1.5 active:opacity-60"
+                    >
+                      <View className="flex-row justify-between gap-3">
+                        <Text className="flex-1 text-base text-neutral-900 dark:text-neutral-50" numberOfLines={1}>
+                          {name}
+                        </Text>
+                        {progress ? (
                           <Text className={`text-base font-medium ${over ? "text-red-700 dark:text-red-400" : "text-neutral-900 dark:text-neutral-50"}`}>
                             {over ? `${formatCents(-progress.remainingCents)} over` : `${formatCents(progress.remainingCents)} left`}
                           </Text>
-                        </View>
-                        <Bar
-                          percent={barPercent(progress.spentCents, progress.availableCents)}
-                          color={over ? "bg-red-600" : "bg-orange-500"}
-                        />
-                        <Muted>
-                          {formatCents(progress.spentCents)} of {formatCents(progress.availableCents)}
-                          {progress.rollover ? " · rollover on" : ""}
-                        </Muted>
+                        ) : (
+                          <Text className="text-base font-medium text-blue-700 dark:text-blue-400">Set budget</Text>
+                        )}
                       </View>
-                    );
-                  })}
-                </Card>
-              );
-            })}
+                      {progress ? (
+                        <>
+                          <Bar
+                            percent={barPercent(progress.spentCents, progress.availableCents)}
+                            color={over ? "bg-red-600" : "bg-orange-500"}
+                          />
+                          <Muted>
+                            {formatCents(progress.spentCents)} of {formatCents(progress.availableCents)}
+                            {progress.rollover ? " · rollover on" : ""}
+                          </Muted>
+                        </>
+                      ) : null}
+                    </Pressable>
+                  );
+                })}
+              </Card>
+            ))}
 
             {data.budgetedCents === 0 ? (
               <Card>
-                <Muted>No budgets set for this month. Set them on the web app; editing here comes soon.</Muted>
+                <Muted>No budgets set for this month yet. Tap a category above to set one.</Muted>
               </Card>
             ) : null}
           </>
