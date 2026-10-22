@@ -53,6 +53,7 @@ Create a package only when a feature needs it. Internal packages export TypeScri
 - **Rules:** `rules` table, matched by `categoryFromRules` in core (first match by `sort_order` wins). They only fill in a missing category on new/imported transactions (or via `rule.applyToUncategorized`); they never override a category the user chose and skip transfers and split transactions.
 - Don't name a tRPC list-input field `direction` (or `cursor`): infinite queries inject `direction: "forward"` into the input.
 - In drizzle, raw `sql` fragments that reference columns lose their table prefix in a single-table select list; use them in `where` clauses (see `hasSplits`).
+- **Budgets:** `budgets` has one row per expense category and month (`month` = first day). A row stays in effect until a later row for the category replaces it; `rollover` carries unspent/overspent money into the next month. Logic is `budgetProgress` in core; `budget.month` serves the Budget page. Months are "YYYY-MM" strings and "this month" is the UTC month for now.
 - Default categories (`DEFAULT_CATEGORY_GROUPS` in core) are seeded when a user signs up and lazily on first `category.list`. Transfers are excluded from spending and income totals.
 - The local PGlite server can't safely serve overlapping queries, so `.env.local` sets `DATABASE_POOL_MAX=1`. Real Postgres can use a larger pool.
 
@@ -121,7 +122,7 @@ Before saying a task is done, run `pnpm lint && pnpm typecheck && pnpm test && p
 1. Foundation ✅: responsive app shell, Postgres + Drizzle, Better Auth, tRPC, CI (deploy to Vercel pending)
 2. Core data model ✅: accounts (balances, net worth), manual transactions (add/edit/delete, paging), categories (seeded defaults + custom), real dashboard totals
 3. Transactions ✅: search/filters, bulk edit, CSV import, rules, transfers between accounts, splits
-4. Budgeting: monthly category budgets, rollover
+4. Budgeting ✅: monthly category budgets (carried forward until changed), rollover, Budget page
 5. Dashboard and reports: net worth, cash flow, spending charts
 6. Mobile app: Expo app in `apps/mobile` reusing `api`, `auth`, `validators`, `core`; PWA for web
 7. Bank sync: Plaid sandbox, background sync

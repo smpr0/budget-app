@@ -151,11 +151,11 @@ export async function loadRules(db: Database, userId: string): Promise<Categoriz
 export { categoryFromRules };
 
 /**
- * Money in and out per category between two dates (inclusive), counting each part of a split transaction
- * under its own category and leaving out transfers. `categoryId` is null for uncategorized amounts.
- * Amounts are signed: spending is negative.
+ * Money in and out per category and month between two dates (inclusive), counting each part of a split
+ * transaction under its own category and leaving out transfers. `categoryId` is null for uncategorized amounts and
+ * `month` is "YYYY-MM". Amounts are signed: spending is negative.
  */
-export async function categoryTotals(db: Database, userId: string, range: { from: string; to: string }) {
+export async function categoryMonthlyTotals(db: Database, userId: string, range: { from: string; to: string }) {
   const notTransfer = sql`${categoryGroups.kind} is distinct from 'transfer'`;
   const inRange = and(
     eq(transactions.userId, userId),
@@ -163,28 +163,41 @@ export async function categoryTotals(db: Database, userId: string, range: { from
     lte(transactions.date, range.to),
     isNull(transactions.transferId),
   );
+  const month = sql<string>`to_char(${transactions.date}, 'YYYY-MM')`;
 
   const [whole, parts] = await Promise.all([
     db
-      .select({ categoryId: transactions.categoryId, totalCents: sql<string>`sum(${transactions.amountCents})` })
+      .select({ categoryId: transactions.categoryId, month, totalCents: sql<string>`sum(${transactions.amountCents})` })
       .from(transactions)
       .leftJoin(categories, eq(categories.id, transactions.categoryId))
       .leftJoin(categoryGroups, eq(categoryGroups.id, categories.groupId))
       .where(and(inRange, notTransfer, sql`not ${hasSplits}`))
-      .groupBy(transactions.categoryId),
+      .groupBy(transactions.categoryId, month),
     db
-      .select({ categoryId: transactionSplits.categoryId, totalCents: sql<string>`sum(${transactionSplits.amountCents})` })
+      .select({ categoryId: transactionSplits.categoryId, month, totalCents: sql<string>`sum(${transactionSplits.amountCents})` })
       .from(transactionSplits)
       .innerJoin(transactions, eq(transactions.id, transactionSplits.transactionId))
       .leftJoin(categories, eq(categories.id, transactionSplits.categoryId))
       .leftJoin(categoryGroups, eq(categoryGroups.id, categories.groupId))
       .where(and(inRange, notTransfer))
-      .groupBy(transactionSplits.categoryId),
+      .groupBy(transactionSplits.categoryId, month),
   ]);
 
-  const totals = new Map<string | null, number>();
+  const totals = new Map<string, { categoryId: string | null; month: string; totalCents: number }>();
   for (const row of [...whole, ...parts]) {
-    totals.set(row.categoryId, (totals.get(row.categoryId) ?? 0) + Number(row.totalCents));
+    const key = `${row.categoryId ?? ""}|${row.month}`;
+    const existing = totals.get(key);
+    if (existing) existing.totalCents += Number(row.totalCents);
+    else totals.set(key, { categoryId: row.categoryId, month: row.month, totalCents: Number(row.totalCents) });
+  }
+  return [...totals.values()];
+}
+
+/** Money in and out per category between two dates: `categoryMonthlyTotals` summed over the months. */
+export async function categoryTotals(db: Database, userId: string, range: { from: string; to: string }) {
+  const totals = new Map<string | null, number>();
+  for (const row of await categoryMonthlyTotals(db, userId, range)) {
+    totals.set(row.categoryId, (totals.get(row.categoryId) ?? 0) + row.totalCents);
   }
   return [...totals].map(([categoryId, totalCents]) => ({ categoryId, totalCents }));
 }

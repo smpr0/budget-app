@@ -44,6 +44,8 @@ describe("authentication", () => {
     const anon = callerFor(db, null);
     await expect(anon.account.list()).rejects.toMatchObject({ code: "UNAUTHORIZED" });
     await expect(anon.category.list()).rejects.toMatchObject({ code: "UNAUTHORIZED" });
+    await expect(anon.budget.month({ month: "2026-03" })).rejects.toMatchObject({ code: "UNAUTHORIZED" });
+    await expect(anon.rule.list()).rejects.toMatchObject({ code: "UNAUTHORIZED" });
     await expect(anon.transaction.list({ limit: 10, cursor: 0 })).rejects.toMatchObject({ code: "UNAUTHORIZED" });
     await expect(anon.dashboard.summary()).rejects.toMatchObject({ code: "UNAUTHORIZED" });
   });
@@ -715,6 +717,140 @@ describe("split transactions", () => {
       a.transaction.setSplits({ transactionId: tx.id, parts: [part(bobCategory.id, -5_000), part(groceries.id, -5_000)] }),
     ).rejects.toMatchObject({ code: "NOT_FOUND" });
     expect(await a.transaction.getSplits({ id: tx.id })).toEqual([]);
+  });
+});
+
+describe("budgets", () => {
+  async function seed() {
+    const ctx = await setup();
+    const groceries = await ctx.findCategory(ctx.a, "Groceries");
+    const restaurants = await ctx.findCategory(ctx.a, "Restaurants");
+    const paycheck = await ctx.findCategory(ctx.a, "Paycheck");
+    const add = (amountCents: number, date: string, categoryId: string | null, merchant = "Shop") =>
+      ctx.a.transaction.create({ accountId: ctx.aliceAccount.id, categoryId, date, amountCents, merchant, notes: null });
+    return { ...ctx, groceries, restaurants, paycheck, add };
+  }
+  const find = (month: Awaited<ReturnType<Awaited<ReturnType<typeof setup>>["a"]["budget"]["month"]>>, categoryId: string) =>
+    month.groups.flatMap((group) => group.categories).find((category) => category.categoryId === categoryId)!;
+
+  it("shows spending against a budget", async () => {
+    const { a, groceries, add } = await seed();
+    await add(-30_000, "2026-03-05", groceries.id);
+    await add(-5_000, "2026-03-20", groceries.id);
+    await add(-99_000, "2026-04-02", groceries.id);
+    await a.budget.set({ categoryId: groceries.id, month: "2026-03", amountCents: 50_000, rollover: false });
+
+    const march = await a.budget.month({ month: "2026-03" });
+    expect(find(march, groceries.id).progress).toMatchObject({ budgetCents: 50_000, spentCents: 35_000, remainingCents: 15_000 });
+    expect(march).toMatchObject({ budgetedCents: 50_000, spentCents: 35_000, remainingCents: 15_000 });
+  });
+
+  it("carries the budget forward to later months until changed", async () => {
+    const { a, groceries } = await seed();
+    await a.budget.set({ categoryId: groceries.id, month: "2026-01", amountCents: 40_000, rollover: false });
+    await a.budget.set({ categoryId: groceries.id, month: "2026-04", amountCents: 45_000, rollover: false });
+
+    expect(find(await a.budget.month({ month: "2026-03" }), groceries.id)).toMatchObject({ setThisMonth: false });
+    expect(find(await a.budget.month({ month: "2026-04" }), groceries.id)).toMatchObject({ setThisMonth: true });
+    expect(find(await a.budget.month({ month: "2026-03" }), groceries.id).progress?.budgetCents).toBe(40_000);
+    expect(find(await a.budget.month({ month: "2026-06" }), groceries.id).progress?.budgetCents).toBe(45_000);
+    expect(find(await a.budget.month({ month: "2025-12" }), groceries.id).progress).toBeNull();
+
+    await a.budget.clear({ categoryId: groceries.id, month: "2026-04" });
+    expect(find(await a.budget.month({ month: "2026-06" }), groceries.id).progress?.budgetCents).toBe(40_000);
+    await expect(a.budget.clear({ categoryId: groceries.id, month: "2026-04" })).rejects.toMatchObject({ code: "NOT_FOUND" });
+  });
+
+  it("rolls unspent and overspent money into the next month", async () => {
+    const { a, groceries, restaurants, add } = await seed();
+    await add(-30_000, "2026-01-10", groceries.id);
+    await add(-15_000, "2026-01-12", restaurants.id);
+    await a.budget.set({ categoryId: groceries.id, month: "2026-01", amountCents: 50_000, rollover: true });
+    await a.budget.set({ categoryId: restaurants.id, month: "2026-01", amountCents: 10_000, rollover: true });
+
+    const feb = await a.budget.month({ month: "2026-02" });
+    expect(find(feb, groceries.id).progress).toMatchObject({ carryCents: 20_000, availableCents: 70_000 });
+    expect(find(feb, restaurants.id).progress).toMatchObject({ carryCents: -5_000, availableCents: 5_000 });
+  });
+
+  it("counts each part of a split under its own category, and ignores transfers", async () => {
+    const { a, aliceAccount, groceries, restaurants, add } = await seed();
+    const meal = await add(-10_000, "2026-03-05", null, "Target");
+    await a.transaction.setSplits({
+      transactionId: meal.id,
+      parts: [{ categoryId: groceries.id, amountCents: -7_000, notes: null }, { categoryId: restaurants.id, amountCents: -3_000, notes: null }],
+    });
+    const savings = await a.account.create({ name: "Savings", type: "savings", institution: null, openingBalanceCents: 0 });
+    await a.transfer.create({ fromAccountId: aliceAccount.id, toAccountId: savings.id, date: "2026-03-06", amountCents: 50_000, notes: null });
+    await a.budget.set({ categoryId: groceries.id, month: "2026-03", amountCents: 20_000, rollover: false });
+    await a.budget.set({ categoryId: restaurants.id, month: "2026-03", amountCents: 20_000, rollover: false });
+
+    const march = await a.budget.month({ month: "2026-03" });
+    expect(find(march, groceries.id).spentCents).toBe(7_000);
+    expect(find(march, restaurants.id).spentCents).toBe(3_000);
+    expect(march.spentCents).toBe(10_000);
+    expect(march.unbudgetedSpentCents).toBe(0);
+  });
+
+  it("reports unbudgeted spending, uncategorized spending and income separately", async () => {
+    const { a, groceries, restaurants, paycheck, add } = await seed();
+    await add(-4_000, "2026-03-05", groceries.id);
+    await add(-1_500, "2026-03-06", restaurants.id);
+    await add(-700, "2026-03-07", null);
+    await add(250_000, "2026-03-01", paycheck.id);
+    await a.budget.set({ categoryId: groceries.id, month: "2026-03", amountCents: 10_000, rollover: false });
+
+    const march = await a.budget.month({ month: "2026-03" });
+    expect(march).toMatchObject({ spentCents: 4_000, unbudgetedSpentCents: 2_200, incomeCents: 250_000 });
+    expect(find(march, restaurants.id).progress).toBeNull();
+  });
+
+  it("refunds reduce spending", async () => {
+    const { a, groceries, add } = await seed();
+    await add(-10_000, "2026-03-05", groceries.id);
+    await add(2_500, "2026-03-08", groceries.id, "Refund");
+    await a.budget.set({ categoryId: groceries.id, month: "2026-03", amountCents: 20_000, rollover: false });
+    expect(find(await a.budget.month({ month: "2026-03" }), groceries.id).progress?.spentCents).toBe(7_500);
+  });
+
+  it("only budgets expense categories and validates input", async () => {
+    const { a, groceries, paycheck } = await seed();
+    await expect(a.budget.set({ categoryId: paycheck.id, month: "2026-03", amountCents: 100, rollover: false })).rejects.toMatchObject({
+      code: "BAD_REQUEST",
+    });
+    await expect(a.budget.set({ categoryId: groceries.id, month: "2026-13", amountCents: 100, rollover: false })).rejects.toThrow();
+    await expect(a.budget.set({ categoryId: groceries.id, month: "2026-03", amountCents: -1, rollover: false })).rejects.toThrow();
+    await expect(a.budget.set({ categoryId: groceries.id, month: "2026-03", amountCents: 1.5, rollover: false })).rejects.toThrow();
+  });
+
+  it("updates an existing month's budget instead of duplicating it", async () => {
+    const { a, groceries } = await seed();
+    await a.budget.set({ categoryId: groceries.id, month: "2026-03", amountCents: 100, rollover: false });
+    await a.budget.set({ categoryId: groceries.id, month: "2026-03", amountCents: 250, rollover: true });
+    expect(find(await a.budget.month({ month: "2026-03" }), groceries.id).progress).toMatchObject({ budgetCents: 250, rollover: true });
+  });
+
+  it("drops a category's budgets when the category is deleted", async () => {
+    const { a, groceries } = await seed();
+    await a.budget.set({ categoryId: groceries.id, month: "2026-03", amountCents: 100, rollover: false });
+    await a.category.delete({ id: groceries.id });
+    const march = await a.budget.month({ month: "2026-03" });
+    expect(march.groups.flatMap((g) => g.categories).some((c) => c.categoryId === groceries.id)).toBe(false);
+    expect(march.budgetedCents).toBe(0);
+  });
+
+  it("keeps budgets private between users", async () => {
+    const { a, b, groceries, add } = await seed();
+    await add(-4_000, "2026-03-05", groceries.id);
+    await a.budget.set({ categoryId: groceries.id, month: "2026-03", amountCents: 10_000, rollover: false });
+    const bobCategory = (await b.category.list()).flatMap((group) => group.categories).find((c) => c.name === "Groceries")!;
+
+    await expect(b.budget.set({ categoryId: groceries.id, month: "2026-03", amountCents: 1, rollover: false })).rejects.toMatchObject({ code: "NOT_FOUND" });
+    await expect(b.budget.clear({ categoryId: groceries.id, month: "2026-03" })).rejects.toMatchObject({ code: "NOT_FOUND" });
+    const bobMarch = await b.budget.month({ month: "2026-03" });
+    expect(bobMarch).toMatchObject({ budgetedCents: 0, spentCents: 0, unbudgetedSpentCents: 0, incomeCents: 0 });
+    expect(find(bobMarch, bobCategory.id)).toMatchObject({ spentCents: 0, progress: null });
+    expect(find(await a.budget.month({ month: "2026-03" }), groceries.id).progress?.budgetCents).toBe(10_000);
   });
 });
 
