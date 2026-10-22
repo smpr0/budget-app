@@ -34,11 +34,22 @@ Planned: charts, an iOS/Android app, bank sync (Plaid), recurring-transaction de
 
 ## Getting started
 
-Requirements: Node.js 22+ and pnpm. No Docker needed: local development uses [PGlite](https://pglite.dev), a full Postgres that runs inside Node.
+Requirements: Node.js 22+ and pnpm 12. The pnpm version is pinned in `package.json`; run `corepack enable` once and your shell uses it automatically. No Docker needed: local development uses [PGlite](https://pglite.dev), a full Postgres that runs inside Node.
 
 ```bash
 pnpm install
-cp .env.example .env.local      # then set BETTER_AUTH_SECRET (openssl rand -base64 32)
+cp .env.example .env.local
+```
+
+Open `.env.local` and set `BETTER_AUTH_SECRET` to a random string of 32+ characters. This command prints one and works on Windows, macOS and Linux:
+
+```bash
+node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
+```
+
+Then start the app:
+
+```bash
 pnpm dev                        # starts the database (port 5433) and the web app
 pnpm db:migrate                 # in a second terminal, first run only (and after schema changes)
 ```
@@ -48,6 +59,17 @@ Open http://localhost:3000 and create an account. The local database starts empt
 Run `pnpm db:migrate` again whenever you pull changes that add a migration in `packages/db/drizzle/`. If you see database errors after pulling, that is usually why.
 
 To use a regular Postgres instead (Docker, Neon, Supabase), set `DATABASE_URL` in `.env.local`, raise `DATABASE_POOL_MAX` (1 is only for local PGlite) and run `pnpm db:migrate`.
+
+### Environment variables
+
+All apps and packages read one `.env.local` at the repo root (copy [`.env.example`](.env.example); it is git-ignored, never commit it).
+
+| Variable | Local development | Production |
+| --- | --- | --- |
+| `DATABASE_URL` | `postgres://postgres:postgres@localhost:5433/postgres` (the PGlite server started by `pnpm dev`) | Your Postgres connection string (e.g. from Neon) |
+| `DATABASE_POOL_MAX` | `1` (local PGlite can't handle overlapping queries) | `10` (the default when unset) |
+| `BETTER_AUTH_SECRET` | Any random 32+ character string | A different random 32+ character string |
+| `BETTER_AUTH_URL` | `http://localhost:3000` | The public URL of the deployed app |
 
 ## Scripts
 
@@ -70,6 +92,6 @@ CI runs lint, typecheck, test and build on every pull request.
 1. Create a free Postgres database on [Neon](https://neon.tech) and copy its connection string.
 2. Apply migrations to it: set `DATABASE_URL` to the Neon string in `.env.local` temporarily and run `pnpm db:migrate`.
 3. Import the GitHub repo on [Vercel](https://vercel.com) with **Root Directory** set to `apps/web` (Vercel detects pnpm and Turborepo).
-4. Add environment variables in Vercel: `DATABASE_URL`, `BETTER_AUTH_SECRET` (a new random value), `BETTER_AUTH_URL` (your Vercel URL, e.g. `https://budget-app.vercel.app`).
+4. Add the environment variables from the table above in Vercel, using the **Production** column: `DATABASE_URL`, `DATABASE_POOL_MAX` (`10`; don't copy the local value `1`), `BETTER_AUTH_SECRET` (a new random value) and `BETTER_AUTH_URL` (your Vercel URL, e.g. `https://budget-app.vercel.app`).
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how it fits together and [CLAUDE.md](CLAUDE.md) for conventions and the roadmap.
