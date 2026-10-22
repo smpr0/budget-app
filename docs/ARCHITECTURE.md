@@ -89,13 +89,25 @@ Migrations are in `packages/db/drizzle/` (`0000_init_auth` … `0005_budgets`). 
 - **CSV import is browser-parsed.** The file is read client-side, mapped to rows with `@budget/core`, previewed with duplicate flags from the API, and only confirmed rows are sent (max 1000 rows per import). Duplicates match on account + date + amount + normalised merchant, one-to-one.
 - **Business logic lives in `core`, not in apps or routers**, so the mobile app gets identical behaviour.
 
+## Charts
+
+Recharts is used in `apps/web` only (`src/components/reports/`); the mobile app will use a native chart library. Anything that decides *what* a chart shows is in `core` with tests: `presetRange` (the 3M/6M/12M/YTD/24M presets), `foldSpending` (top N plus a gray "Other"), `labelledMonths` (even x-axis labels), `formatCentsCompact` (axis ticks).
+
+- **One color per entity, everywhere.** Tokens are CSS variables in `globals.css`, with light values in `:root` and dark values in `.dark` (light must come first, or it overrides dark): `--viz-income` blue, `--viz-spending` orange, `--viz-networth` aqua, `--viz-muted` gray (for "Other" and sparklines). They are also Tailwind colors (`bg-viz-income`). The palette was validated for color-blind separation and contrast against the real card surfaces (white and `#171717`); light aqua is just under 3:1 contrast, which is why every chart has direct values and a table view. If you change a color, re-validate the palette (the dataviz skill's `validate_palette.js`) in both modes.
+- **Marks:** 2px lines, columns at most 24px wide with 4px rounded data ends and a 2px gap between pairs, hairline solid gridlines, an end-dot with a surface-colored ring, no value on every point. A single series gets no legend box; two or more do.
+- **Every chart has a table twin** (`ChartCard` has a Chart / Table switch), so no value is reachable only through a tooltip. Tooltips use the same details on keyboard focus (Recharts' accessibility layer is on).
+- **Filters sit in one row above the charts** and scope everything below. While a new range loads, the previous render stays on screen dimmed (`keepPreviousData`), so nothing flashes or jumps.
+- **Charts render only in the browser** (`ClientOnly`). They measure their container, so server rendering would produce nothing useful, and it keeps them clear of Next.js's prerender rules about unstable values. The placeholder has the chart's height, so the page doesn't jump.
+- **Axis labels fit their container**: `useLabelCapacity` measures the chart's width and `labelledMonths` picks every Nth month counted back from the latest, so spacing is even and the current month is always labelled. Letting Recharts drop colliding labels gave uneven gaps.
+- Recharts 3 notes: `Cell` is deprecated (use the `shape` prop for per-bar colors); tooltip content components take `TooltipContentProps`; `ReferenceDot` has no `isFront`.
+
 ## Testing
 
 - `packages/core`, `packages/validators`: Vitest unit tests beside the code.
 - `packages/api/src/api.test.ts`: integration tests through `createCaller` against in-memory PGlite with the real migrations (`test-utils.ts`). **Every router must include a test that a second user cannot read or change the first user's rows.**
 - CI (`.github/workflows/ci.yml`) runs `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm build` on every pull request and on pushes to `main`.
 
-Counts at the time of writing: core 100, validators 13, API 76 tests.
+Counts at the time of writing: core 118, validators 13, API 76 tests. The charts themselves have no automated tests (they are checked visually); everything that decides *what* they show (series, presets, folding, label spacing) lives in `core` and is tested there.
 
 ## Known pitfalls (learned the hard way)
 

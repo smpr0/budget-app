@@ -1,6 +1,86 @@
 import { describe, expect, it } from "vitest";
 
-import { cashFlowSeries, MAX_REPORT_MONTHS, monthRange, netWorthSeries, rankSpending } from "./reports";
+import {
+  cashFlowSeries,
+  foldSpending,
+  labelledMonths,
+  MAX_REPORT_MONTHS,
+  monthRange,
+  netWorthSeries,
+  presetRange,
+  rankSpending,
+  REPORT_PRESETS,
+} from "./reports";
+
+describe("presetRange", () => {
+  it("ends at the current month and covers the stated number of months", () => {
+    expect(presetRange("3m", "2026-10")).toEqual({ from: "2026-08", to: "2026-10" });
+    expect(presetRange("6m", "2026-10")).toEqual({ from: "2026-05", to: "2026-10" });
+    expect(presetRange("12m", "2026-10")).toEqual({ from: "2025-11", to: "2026-10" });
+    expect(presetRange("24m", "2026-10")).toEqual({ from: "2024-11", to: "2026-10" });
+  });
+  it("crosses year boundaries", () => {
+    expect(presetRange("6m", "2026-02")).toEqual({ from: "2025-09", to: "2026-02" });
+  });
+  it("starts year to date in January, including in January itself", () => {
+    expect(presetRange("ytd", "2026-10")).toEqual({ from: "2026-01", to: "2026-10" });
+    expect(presetRange("ytd", "2026-01")).toEqual({ from: "2026-01", to: "2026-01" });
+  });
+  it("never exceeds the maximum report length", () => {
+    for (const { id } of REPORT_PRESETS) {
+      const { from, to } = presetRange(id, "2026-12");
+      expect(monthRange(from, to).length).toBeLessThanOrEqual(MAX_REPORT_MONTHS);
+    }
+  });
+});
+
+describe("labelledMonths", () => {
+  const year = monthRange("2025-11", "2026-10");
+
+  it("labels every month when they all fit", () => {
+    expect(labelledMonths(year, 12)).toEqual(year);
+    expect(labelledMonths(year, 20)).toEqual(year);
+  });
+  it("labels every other month, counted back from the latest", () => {
+    expect(labelledMonths(year, 6)).toEqual(["2025-12", "2026-02", "2026-04", "2026-06", "2026-08", "2026-10"]);
+  });
+  it("always includes the latest month and keeps even spacing", () => {
+    for (const max of [2, 3, 4, 5, 7, 11]) {
+      const shown = labelledMonths(year, max);
+      expect(shown.at(-1)).toBe("2026-10");
+      expect(shown.length).toBeLessThanOrEqual(max);
+      const gaps = shown.slice(1).map((m, i) => year.indexOf(m) - year.indexOf(shown[i]!));
+      expect(new Set(gaps).size).toBeLessThanOrEqual(1);
+    }
+  });
+  it("handles a single month, an empty list and a nonsensical maximum", () => {
+    expect(labelledMonths(["2026-03"], 6)).toEqual(["2026-03"]);
+    expect(labelledMonths([], 6)).toEqual([]);
+    expect(labelledMonths(year, 0)).toEqual(["2026-10"]);
+  });
+});
+
+describe("foldSpending", () => {
+  const items = [5, 4, 3, 2, 1].map((n) => ({ id: `c${n}`, spentCents: n * 1000 }));
+
+  it("leaves a short list alone", () => {
+    expect(foldSpending(items, 5)).toEqual({ shown: items, other: null });
+    expect(foldSpending(items, 8).other).toBeNull();
+  });
+  it("keeps the biggest categories and folds the rest into Other", () => {
+    const { shown, other } = foldSpending(items, 3);
+    expect(shown.map((i) => i.id)).toEqual(["c5", "c4"]);
+    expect(other).toEqual({ spentCents: 6000, count: 3 });
+  });
+  it("preserves the total", () => {
+    const { shown, other } = foldSpending(items, 4);
+    const total = shown.reduce((s, i) => s + i.spentCents, 0) + (other?.spentCents ?? 0);
+    expect(total).toBe(15_000);
+  });
+  it("handles an empty list", () => {
+    expect(foldSpending([], 5)).toEqual({ shown: [], other: null });
+  });
+});
 
 describe("monthRange", () => {
   it("is inclusive and crosses year boundaries", () => {

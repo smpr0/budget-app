@@ -80,7 +80,8 @@ Create a package only when a feature needs it. Internal packages export TypeScri
   - Import alias `@/*` → `apps/web/src/*` (web app only; packages use relative imports).
 - **Data/API:** PostgreSQL, Drizzle ORM, tRPC v11, TanStack Query v5, superjson, Zod v4.
 - **Auth:** Better Auth (email + password).
-- **Planned:** React Hook Form, TanStack Table, Recharts, Playwright, Expo + Expo Router + NativeWind + EAS Build.
+- **Charts:** Recharts in `apps/web` only (see docs/ARCHITECTURE.md, "Charts").
+- **Planned:** React Hook Form, TanStack Table, Playwright, Expo + Expo Router + NativeWind + EAS Build.
 - **pnpm** only. Never use npm or yarn. Add deps to the right workspace: `pnpm --filter @budget/<name> add <pkg>`; root-only tools use `pnpm add -Dw <pkg>`. pnpm enforces a minimum release age; do not add `minimumReleaseAgeExclude` entries, pick an older version instead.
 
 ## Environment
@@ -103,6 +104,7 @@ Before saying a task is done, run `pnpm lint && pnpm typecheck && pnpm test && p
 - Mobile-first responsive layouts: design for ~375px wide first, then `sm:`/`md:`/`lg:`. No horizontal page scrolling. The app shell has a sidebar on desktop and a bottom tab bar on phones (`src/components/app-shell/nav-items.ts` drives both).
 - Signed-in pages live in `src/app/(app)/`; auth pages in `src/app/(auth)/`. Each page starts with `<PageHeader>`.
 - Folder layout: routes in `src/app`, shared UI in `src/components`, feature components in `src/components/<feature>`, helpers in `src/lib`.
+- **Charts** (`src/components/reports/`): use the `--viz-*` color tokens (never raw hex), keep each entity's color everywhere (income blue, spending orange, net worth aqua), wrap charts in `ClientOnly`, give every chart a table twin via `ChartCard`, and put anything that decides what a chart shows in `packages/core` with tests. No dual-axis charts and no value on every point.
 
 ## Financial data rules (non-negotiable)
 
@@ -125,7 +127,7 @@ Before saying a task is done, run `pnpm lint && pnpm typecheck && pnpm test && p
 2. Core data model ✅: accounts (balances, net worth), manual transactions (add/edit/delete, paging), categories (seeded defaults + custom), real dashboard totals
 3. Transactions ✅: search/filters, bulk edit, CSV import, rules, transfers between accounts, splits
 4. Budgeting ✅: monthly category budgets (carried forward until changed), rollover, Budget page
-5. Dashboard and reports: net worth, cash flow, spending charts
+5. Dashboard and reports ✅: Reports page (date presets, net worth / cash flow / spending charts with table views), dashboard sparkline and top spending
 6. Mobile app: Expo app in `apps/mobile` reusing `api`, `auth`, `validators`, `core`; PWA for web
 7. Bank sync: Plaid sandbox, background sync
 8. Smart features: recurring detection, goals, AI categorization

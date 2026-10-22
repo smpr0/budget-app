@@ -10,6 +10,33 @@ export function monthRange(from: MonthString, to: MonthString): MonthString[] {
   return Array.from({ length: Math.max(0, count) }, (_, i) => addMonths(from, i));
 }
 
+/** Date-range presets offered on the Reports page. Every one fits within MAX_REPORT_MONTHS. */
+export const REPORT_PRESETS = [
+  { id: "3m", label: "3 months" },
+  { id: "6m", label: "6 months" },
+  { id: "12m", label: "12 months" },
+  { id: "ytd", label: "Year to date" },
+  { id: "24m", label: "24 months" },
+] as const;
+
+export type ReportPresetId = (typeof REPORT_PRESETS)[number]["id"];
+
+/** The inclusive month range a preset covers, ending at `currentMonth`. "Year to date" starts in January. */
+export function presetRange(preset: ReportPresetId, currentMonth: MonthString): { from: MonthString; to: MonthString } {
+  if (preset === "ytd") return { from: `${currentMonth.slice(0, 4)}-01`, to: currentMonth };
+  const months = Number(preset.slice(0, -1));
+  return { from: addMonths(currentMonth, -(months - 1)), to: currentMonth };
+}
+
+/**
+ * Which months get an axis label when only `maxLabels` fit: every Nth month, counted back from the latest so the
+ * current month is always labelled. Spacing stays even, unlike letting the chart drop colliding labels.
+ */
+export function labelledMonths(months: readonly MonthString[], maxLabels: number): MonthString[] {
+  const stride = Math.max(1, Math.ceil(months.length / Math.max(1, maxLabels)));
+  return months.filter((_, i) => (months.length - 1 - i) % stride === 0);
+}
+
 export type NetWorthAccount = {
   isLiability: boolean;
   /** Opening balance plus every transaction dated before the first month in the report. */
@@ -57,6 +84,23 @@ export function cashFlowSeries(
     const { incomeCents, spentCents } = byMonth.get(month) ?? { incomeCents: 0, spentCents: 0 };
     return { month, incomeCents, spentCents, netCents: incomeCents - spentCents };
   });
+}
+
+/**
+ * Keeps a ranked spending list readable: the biggest `maxItems - 1` categories stay as they are and the rest are
+ * folded into one "Other" total. If everything already fits, nothing is folded.
+ */
+export function foldSpending<T extends { spentCents: Cents }>(
+  items: readonly T[],
+  maxItems: number,
+): { shown: T[]; other: { spentCents: Cents; count: number } | null } {
+  if (items.length <= maxItems) return { shown: [...items], other: null };
+  const keep = Math.max(0, maxItems - 1);
+  const rest = items.slice(keep);
+  return {
+    shown: items.slice(0, keep),
+    other: { spentCents: rest.reduce((sum, item) => sum + item.spentCents, 0), count: rest.length },
+  };
 }
 
 export type SpendingRow<Id = string | null> = { categoryId: Id; totalCents: Cents };
