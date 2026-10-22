@@ -81,7 +81,7 @@ Create a package only when a feature needs it. Internal packages export TypeScri
 - **Data/API:** PostgreSQL, Drizzle ORM, tRPC v11, TanStack Query v5, superjson, Zod v4.
 - **Auth:** Better Auth (email + password).
 - **Planned:** React Hook Form, TanStack Table, Recharts, Playwright, Expo + Expo Router + NativeWind + EAS Build.
-- **pnpm** only. Never use npm or yarn. Add deps to the right workspace: `pnpm --filter @budget/<name> add <pkg>`; root-only tools use `pnpm add -Dw <pkg>`. pnpm enforces a minimum release age; do not add `minimumReleaseAgeExclude` entries, pick an older version instead.
+- **pnpm** only. Never use npm or yarn. Add deps to the right workspace: `pnpm --filter @budget/<name> add <pkg>`; root-only tools use `pnpm add -Dw <pkg>`. pnpm enforces a minimum release age; do not add `minimumReleaseAgeExclude` entries, pick an older version instead. A package that is only used at build time or by a CLI (like `shadcn`) belongs in `devDependencies`, so it stays out of the production audit.
 
 ## Environment
 
@@ -95,7 +95,7 @@ Create a package only when a feature needs it. Internal packages export TypeScri
 - `pnpm db:generate`, `pnpm db:migrate`, `pnpm db:studio`: database workflow
 - One workspace only: `pnpm --filter @budget/core test`
 
-Before saying a task is done, run `pnpm lint && pnpm typecheck && pnpm test && pnpm build` and fix any failures. CI (`.github/workflows/ci.yml`) runs the same on every PR.
+Before saying a task is done, run `pnpm lint && pnpm typecheck && pnpm test && pnpm build` and fix any failures. CI (`.github/workflows/ci.yml`) runs the same on every PR, plus `pnpm audit --prod --audit-level=high` (fails on a high or critical known vulnerability in a shipped package). Dependabot (`.github/dependabot.yml`) sends weekly dependency PRs; treat them like any other PR.
 
 ## Web conventions
 

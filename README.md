@@ -85,7 +85,7 @@ All apps and packages read one `.env.local` at the repo root (copy [`.env.exampl
 | `pnpm db:migrate` | Apply migrations |
 | `pnpm db:studio` | Browse the database in Drizzle Studio |
 
-CI runs lint, typecheck, test and build on every pull request.
+CI runs lint, typecheck, test and build on every pull request, plus a security audit (`pnpm audit --prod --audit-level=high`) that also runs every Monday. [Dependabot](.github/dependabot.yml) opens weekly pull requests for dependency updates.
 
 ## Deploying (Vercel + Neon)
 

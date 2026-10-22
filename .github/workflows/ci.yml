@@ -4,6 +4,13 @@ on:
   pull_request:
   push:
     branches: [main]
+  schedule:
+    # Mondays: new security advisories are caught even in weeks when nobody opens a pull request.
+    - cron: "0 6 * * 1"
+
+# The workflow only reads the repository.
+permissions:
+  contents: read
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -11,6 +18,8 @@ concurrency:
 
 jobs:
   check:
+    # The scheduled run only needs the audit below.
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
@@ -35,3 +44,21 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm build
+
+  # Fails on a high or critical known vulnerability in a package that ships with the app. Build tools (ESLint,
+  # drizzle-kit, ...) are left out on purpose: their advisories can't be reached by users, and a finding with no
+  # patch yet would block every pull request. Dependabot raises pull requests for those instead.
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4 # version comes from "packageManager" in package.json
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      # Reads pnpm-lock.yaml only, so there is no install step.
+      - run: pnpm audit --prod --audit-level=high

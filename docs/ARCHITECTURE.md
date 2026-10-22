@@ -93,7 +93,8 @@ Migrations are in `packages/db/drizzle/` (`0000_init_auth` … `0005_budgets`). 
 
 - `packages/core`, `packages/validators`: Vitest unit tests beside the code.
 - `packages/api/src/api.test.ts`: integration tests through `createCaller` against in-memory PGlite with the real migrations (`test-utils.ts`). **Every router must include a test that a second user cannot read or change the first user's rows.**
-- CI (`.github/workflows/ci.yml`) runs `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm build` on every pull request and on pushes to `main`.
+- CI (`.github/workflows/ci.yml`) runs `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm build` on every pull request and on pushes to `main`. A separate `audit` job runs `pnpm audit --prod --audit-level=high` (also every Monday, so new advisories are caught in quiet weeks). It covers only packages that ship with the app: build tools such as ESLint and drizzle-kit are excluded because users can't reach them, and an advisory with no patch yet would otherwise block every pull request. It reads the lockfile, so it needs no install.
+- Dependabot (`.github/dependabot.yml`) opens weekly pull requests for the npm workspaces and the GitHub Actions. Releases wait 7 days before being proposed (security updates don't). `next` + `eslint-config-next` and the React packages are grouped because they must move together; everything else is one pull request per dependency across all workspaces, with major versions kept separate. Merge them like any other pull request: CI must be green first.
 
 Counts at the time of writing: core 100, validators 13, API 76 tests.
 

@@ -1,0 +1,62 @@
+version: 2
+
+updates:
+  # JavaScript dependencies of every workspace (the pnpm lockfile is at the repo root).
+  - package-ecosystem: "npm"
+    directories:
+      - "/"
+      - "/apps/*"
+      - "/packages/*"
+      - "/tooling/*"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 10
+    commit-message:
+      prefix: "chore(deps)"
+    # Wait a week after a release before proposing it: most compromised or broken releases are pulled within days.
+    # Security updates ignore this and arrive immediately.
+    cooldown:
+      default-days: 7
+    groups:
+      # Packages that must move together get one pull request. The first matching group wins, so these come first.
+      next:
+        patterns:
+          - "next"
+          - "eslint-config-next"
+      react:
+        patterns:
+          - "react"
+          - "react-dom"
+          - "@types/react"
+          - "@types/react-dom"
+      # Everything else: one pull request per dependency, even when several workspaces use it (typescript, zod,
+      # vitest, ...). Major versions are kept apart from minor and patch ones so they get a closer look.
+      minor-and-patch:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
+        group-by: dependency-name
+      major:
+        patterns:
+          - "*"
+        update-types:
+          - "major"
+        group-by: dependency-name
+
+  # The actions used in .github/workflows (actions/checkout, pnpm/action-setup, ...).
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    commit-message:
+      prefix: "chore(ci)"
+    cooldown:
+      default-days: 7
+    groups:
+      github-actions:
+        patterns:
+          - "*"
