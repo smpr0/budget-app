@@ -7,3 +7,13 @@ allowBuilds:
   esbuild: true
   sharp: false
   unrs-resolver: false
+
+# Known advisories we accept on purpose. Revisit when a patched version exists.
+auditConfig:
+  ignoreGhsas:
+    # node-forge (GHSA-86w9-cpqp-85rv) and braces (GHSA-vfj7-8cjw-p6xm) come in through Expo's command-line tools and
+    # Metro bundler (@expo/cli), which run on a developer's computer. Both count as "production" only because `expo`
+    # lists them as dependencies. Neither is in the app that ships to phones: the exported iOS bundle contains none of
+    # them (checked by searching it). Do not add anything here that ends up in a shipped bundle or in apps/web.
+    - GHSA-86w9-cpqp-85rv
+    - GHSA-vfj7-8cjw-p6xm

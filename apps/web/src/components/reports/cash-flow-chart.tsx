@@ -1,7 +1,14 @@
 "use client";
 
 import type { RouterOutputs } from "@budget/api";
-import { formatCents, formatCentsCompact, labelledMonths } from "@budget/core";
+import {
+  formatCents,
+  formatCentsCompact,
+  formatMonth,
+  formatMonthShort,
+  formatMonthTick,
+  labelledMonths,
+} from "@budget/core";
 import {
   Bar,
   BarChart,
@@ -13,10 +20,7 @@ import {
   YAxis,
 } from "recharts";
 
-import { formatMonth } from "@/components/budget/month";
-
 import { ClientOnly, DataTable, Legend, TooltipFrame, useLabelCapacity } from "./chart-parts";
-import { formatMonthShort, formatMonthTick } from "./format";
 
 export type CashFlowPoint = RouterOutputs["report"]["cashFlow"]["points"][number];
 

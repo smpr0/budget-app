@@ -1,4 +1,4 @@
-import { addMonths, formatCents, formatDateString, monthOf, toUtcDateString } from "@budget/core";
+import { addMonths, formatCents, formatDateString, formatMonthShort, monthOf, toUtcDateString } from "@budget/core";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -6,7 +6,6 @@ import { Suspense } from "react";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { Money } from "@/components/money";
 import { Delta } from "@/components/reports/delta";
-import { formatMonthShort } from "@/components/reports/format";
 import { NetWorthSparkline } from "@/components/reports/net-worth-chart";
 import { SpendingBars } from "@/components/reports/spending-chart";
 import { Badge } from "@/components/ui/badge";

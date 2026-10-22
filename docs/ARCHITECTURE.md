@@ -8,7 +8,7 @@ A personal finance app (accounts, transactions, budgets, reports). It is a **res
 
 ```
             ┌──────────────┐        ┌────────────────┐
-            │  apps/web    │        │  apps/mobile   │  (planned, Phase 6)
+            │  apps/web    │        │  apps/mobile   │  (Phase 6, in progress)
             │  Next.js UI  │        │  Expo / RN UI  │
             └──────┬───────┘        └───────┬────────┘
                    │  tRPC over HTTP        │
@@ -35,7 +35,7 @@ A personal finance app (accounts, transactions, budgets, reports). It is a **res
 | Path | Package | Responsibility |
 | --- | --- | --- |
 | `apps/web` | `@budget/web` | Next.js 16 App Router UI (React 19, Tailwind v4, shadcn/ui on Base UI). Thin: pages and components only. |
-| `apps/mobile` | `@budget/mobile` | Planned Expo + React Native app. Will reuse `api`, `auth`, `validators`, `core`. |
+| `apps/mobile` | `@budget/mobile` | Expo SDK 58 + React Native iPhone app (Expo Router, NativeWind 4). Reuses `core` and `validators` directly, and will call `api` over HTTP with the Better Auth session cookie. Never imports server code (enforced by ESLint). |
 | `packages/core` | `@budget/core` | **All business logic**: money, dates, accounts/net worth, default categories, CSV parsing and mapping, rules matching, transfers naming, split validation, budget and rollover math, report series. Pure functions, no React, no DB, no browser/Node-only APIs. Vitest tests beside the code. |
 | `packages/db` | `@budget/db` | Drizzle schema (`src/schema/`), generated SQL migrations (`drizzle/`), Postgres client, default-category seeding. |
 | `packages/auth` | `@budget/auth` | Better Auth server config and browser client (email + password). |
@@ -108,7 +108,7 @@ Recharts is used in `apps/web` only (`src/components/reports/`); the mobile app 
 - CI (`.github/workflows/ci.yml`) runs `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm build` on every pull request and on pushes to `main`. A separate `audit` job runs `pnpm audit --prod --audit-level=high` (also every Monday, so new advisories are caught in quiet weeks). It covers only packages that ship with the app: build tools such as ESLint and drizzle-kit are excluded because users can't reach them, and an advisory with no patch yet would otherwise block every pull request. It reads the lockfile, so it needs no install.
 - Dependabot (`.github/dependabot.yml`) opens weekly pull requests for the npm workspaces and the GitHub Actions. Releases wait 7 days before being proposed (security updates don't). `next` + `eslint-config-next` and the React packages are grouped because they must move together; everything else is one pull request per dependency across all workspaces, with major versions kept separate. Merge them like any other pull request: CI must be green first.
 
-Counts at the time of writing: core 118, validators 13, API 76 tests. The charts themselves have no automated tests (they are checked visually); everything that decides *what* they show (series, presets, folding, label spacing) lives in `core` and is tested there.
+Counts at the time of writing: core 139, validators 13, API 76, mobile 20 tests (plus 6 opt-in mobile integration tests that need a running server). Money and date formatting in `core` is plain code (not `Intl`), and `format-parity.test.ts` compares it with `Intl` across tens of thousands of values. The charts themselves have no automated tests (they are checked visually); everything that decides *what* they show (series, presets, folding, label spacing) lives in `core` and is tested there.
 
 ## Known pitfalls (learned the hard way)
 
@@ -116,7 +116,14 @@ Counts at the time of writing: core 118, validators 13, API 76 tests. The charts
 - **Drizzle drops table prefixes** from raw `sql` column references in a *single-table select list*. Use such fragments in `where` clauses (see `hasSplits` in `queries.ts`), not in `select`.
 - **Local PGlite can't serve overlapping queries**, so `.env.local` sets `DATABASE_POOL_MAX=1`. Real Postgres can use a larger pool.
 - **Untyped parameters inside a SQL `CASE`** are sent as text; cast them (`::bigint`) when assigning to a bigint column.
-- pnpm enforces a minimum release age for new packages; never add `minimumReleaseAgeExclude` entries, pick an older version.
+- pnpm enforces a minimum release age for new packages; never add `minimumReleaseAgeExclude` entries, pick an older version. pnpm 12 can add them silently during an install (it did when the Expo app was added, listing 37 packages): restore `pnpm-workspace.yaml` and `pnpm-lock.yaml`, depend on the previous patch, and reinstall.
+- **Hermes (React Native's JavaScript engine) lacks some `Intl` features on iOS**, notably `notation: "compact"`. Code in `core` that the phone uses must not depend on them.
+- **NativeWind with pnpm:** Babel and Metro import `react-native-css-interop` and `babel-preset-expo` by name, so both must be direct dependencies of `apps/mobile` (pnpm's isolated installs hide transitive packages). NativeWind's web runtime throws with the default `darkMode: "media"`; the app uses `"class"`. Metro caches the compiled Tailwind CSS: restart with `--clear` after changing `tailwind.config.js`.
+- **Expo packages are exact-version.** `expo-doctor` reports a patch mismatch when we hold a package one patch back for the release-age rule; that is expected until the newest patch is a day old.
+- **TypeScript 6 includes no `@types` packages by default**, so any tsconfig that reads Node-using code (the mobile app, through its type-only imports from `@budget/api`) must list `"types": ["node"]`. Vitest's tsconfig loader also needs `extends` to name the full file (`expo/tsconfig.base.json`).
+- **Mobile sign-in over the network:** the phone sends `Origin`-like information in an `expo-origin` header, which the server's Expo plugin checks against `trustedOrigins`. Cookies aren't handled by the platform: the client stores the session cookie and the app sends it as a `Cookie` header, with `credentials: "omit"`. A browser can't do this (it forbids setting `Cookie`, and enforces CORS), which is why the browser preview of the mobile app can show the screens but can't complete a sign-in.
+- **The first real-iPhone test did not connect** ("The request timed out", Metro log showed no request arriving). The PC side checked out (Wi-Fi up, VPN adapter down, Windows Firewall allows the `node.exe` on Private and Public networks), so the cause is the phone side: iOS "Local Network" permission for Expo Go, or Wi-Fi client isolation. Not resolved: device testing was skipped by choice. Test with Safari on the phone first: `http://<PC Wi-Fi address>:8081/status` should say `packager-status:running`.
+- **Two network adapters on the dev PC** (Wi-Fi and a VPN). Next.js printed the VPN address as its "Network" URL; a phone can't reach it. Use the Wi-Fi address for Expo (`REACT_NATIVE_PACKAGER_HOSTNAME`) and the API URL.
 
 ## Environments
 
