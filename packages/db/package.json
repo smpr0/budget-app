@@ -8,7 +8,7 @@
     "./schema": "./src/schema/index.ts"
   },
   "scripts": {
-    "dev": "pglite-server --db=../../.data/pglite --port=5433 --max-connections=10",
+    "dev": "tsx src/dev-server.ts",
     "typecheck": "tsc --noEmit",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx src/migrate.ts",
