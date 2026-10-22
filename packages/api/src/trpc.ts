@@ -4,13 +4,16 @@ import { initTRPC, TRPCError } from "@trpc/server";
 import superjson from "superjson";
 import { z, ZodError } from "zod";
 
+import { getPlaidConfig } from "./plaid";
+
 /**
  * Built per request by each adapter (Next.js route handler, RSC caller, later Expo).
  * Auth comes from request headers: cookies on web, a bearer token on mobile.
+ * `plaid` is null when bank sync isn't configured.
  */
 export async function createTRPCContext(opts: { headers: Headers }) {
   const session = await auth.api.getSession({ headers: opts.headers });
-  return { db, session };
+  return { db, session, plaid: getPlaidConfig() };
 }
 
 type Context = Awaited<ReturnType<typeof createTRPCContext>>;

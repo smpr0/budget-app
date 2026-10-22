@@ -1,4 +1,5 @@
 import { accountRouter } from "./routers/account";
+import { bankRouter } from "./routers/bank";
 import { budgetRouter } from "./routers/budget";
 import { categoryRouter } from "./routers/category";
 import { dashboardRouter } from "./routers/dashboard";
@@ -11,6 +12,7 @@ import { createCallerFactory, createTRPCRouter } from "./trpc";
 
 export const appRouter = createTRPCRouter({
   account: accountRouter,
+  bank: bankRouter,
   budget: budgetRouter,
   category: categoryRouter,
   dashboard: dashboardRouter,
