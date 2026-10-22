@@ -2,7 +2,8 @@
 
 import { addMonths, formatCents, formatMonth, monthOf, toUtcDateString } from "@budget/core";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronLeftIcon, ChevronRightIcon, PiggyBankIcon, RepeatIcon } from "lucide-react";
+import { ChevronLeftIcon, ChevronRightIcon, PiggyBankIcon, RepeatIcon, TargetIcon } from "lucide-react";
+import Link from "next/link";
 import { useState, useSyncExternalStore } from "react";
 
 import { PageHeader } from "@/components/app-shell/page-header";
@@ -54,11 +55,35 @@ export function BudgetView() {
         <p className="text-sm text-destructive">Couldn&apos;t load your budget. Try refreshing the page.</p>
       ) : (
         <>
-          <div className="grid grid-cols-3 gap-3">
+          <div className={cn("grid gap-3", data.data.goalsCents > 0 ? "grid-cols-2 sm:grid-cols-4" : "grid-cols-3")}>
             <Summary label="Budgeted" cents={data.data.budgetedCents} />
             <Summary label="Spent" cents={data.data.spentCents} />
-            <Summary label="Left" cents={data.data.remainingCents} tone={data.data.remainingCents < 0 ? "bad" : "good"} />
+            {data.data.goalsCents > 0 && <Summary label="Goals" cents={data.data.goalsCents} />}
+            <Summary label="Left" cents={data.data.leftCents} tone={data.data.leftCents < 0 ? "bad" : "good"} />
           </div>
+          {data.data.goals.length > 0 && (
+            <Card>
+              <CardContent className="flex flex-col gap-1">
+                <h2 className="flex items-center justify-between pb-2 text-sm font-medium text-muted-foreground">
+                  <span>Set aside for goals</span>
+                  <Link href="/goals" className="text-xs underline-offset-4 hover:underline">
+                    Goals
+                  </Link>
+                </h2>
+                <div className="flex flex-col divide-y">
+                  {data.data.goals.map((line) => (
+                    <div key={line.id} className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
+                      <span className="flex min-w-0 items-center gap-1.5 font-medium">
+                        <TargetIcon className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
+                        <span className="truncate">{line.name}</span>
+                      </span>
+                      <span className="shrink-0 text-sm font-medium tabular-nums">{formatCents(line.amountCents)} a month</span>
+                    </div>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+          )}
           {(data.data.unbudgetedSpentCents !== 0 || data.data.incomeCents !== 0) && (
             <p className="text-sm text-muted-foreground">
               {data.data.unbudgetedSpentCents !== 0 && <>Also spent {formatCents(data.data.unbudgetedSpentCents)} in categories without a budget. </>}
