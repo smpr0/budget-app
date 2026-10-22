@@ -58,6 +58,7 @@ Create a package only when a feature needs it. Internal packages export TypeScri
 - In drizzle, raw `sql` fragments that reference columns lose their table prefix in a single-table select list; use them in `where` clauses (see `hasSplits`).
 - **Budgets:** `budgets` has one row per expense category and month (`month` = first day). A row stays in effect until a later row for the category replaces it; `rollover` carries unspent/overspent money into the next month. Logic is `budgetProgress` in core; `budget.month` serves the Budget page. Months are "YYYY-MM" strings and "this month" is the UTC month for now.
 - **Bank sync tables** (`packages/db/src/schema/banking.ts`): `plaid_items` (encrypted access token, sync `cursor`, `status`); `accounts.plaid_item_id` / `plaid_account_id` / `mask` and `transactions.plaid_transaction_id` mark rows that came from a bank. See "Bank sync (Plaid)" below.
+- **Planning tables** (`packages/db/src/schema/planning.ts`): `recurring_items` (bills, subscriptions, paychecks; `status` suggested / confirmed / dismissed), `goals`, `goal_accounts` (a goal's linked accounts with `share_bps`, 10000 = 100%). A goal's progress is never stored. See "Recurring bills and goals" below.
 - Default categories (`DEFAULT_CATEGORY_GROUPS` in core) are seeded when a user signs up and lazily on first `category.list`. Transfers are excluded from spending and income totals.
 - The local PGlite server can't safely serve overlapping queries, so `.env.local` sets `DATABASE_POOL_MAX=1`. Real Postgres can use a larger pool.
 
@@ -65,6 +66,7 @@ Create a package only when a feature needs it. Internal packages export TypeScri
 
 - Server config: `packages/auth/src/index.ts`. Browser client: `@budget/auth/client` (`authClient.signIn.email`, `signUp.email`, `signOut`).
 - In Server Components, use `getSession()` / `requireUser()` from `apps/web/src/lib/session.ts`.
+- Add new protected top-level routes (`/recurring`, `/goals`, ...) to the `proxy.ts` matcher and to `nav-items.ts`.
 - `apps/web/src/proxy.ts` only does optimistic cookie-based redirects (no cookie, no app pages) and never redirects away from `/sign-in` or `/sign-up`, because a cookie can outlive its session; the `(auth)` layout does the real "already signed in" check. Real checks happen server-side. Add new protected top-level routes to its `matcher`.
 - Local test account: `packages/auth/src/dev-user.ts` (local database only).
 
@@ -77,6 +79,16 @@ Create a package only when a feature needs it. Internal packages export TypeScri
 - **Sync rules:** pending transactions are skipped; a bank `modified` updates amount, date and merchant but never the person's category or notes; linked accounts' balances are re-matched to the bank's on every sync (`opening_balance_cents`); US-dollar accounts only; user rules categorise new rows; disconnecting keeps the data.
 - Linking happens on the web (Plaid Link, `react-plaid-link`); the phone lists connections and runs Sync now. Sandbox test bank: `user_good` / `pass_good`. Plaid's Link frame can't be clicked in the in-app browser: mint a sandbox public token from the command line instead (see docs/ARCHITECTURE.md, pitfalls).
 - Real banks, webhooks and scheduled sync wait for the deploy.
+
+## Recurring bills and goals
+
+- **All decisions are pure code in `@budget/core`** (`recurring.ts`, `goals.ts`) with tests; core never reads the clock, callers pass `today`. The API (`packages/api/src/recurring.ts`, `goals.ts`) reads data, calls core and stores results. The status wording (`billStatusLabel`, `priceChangeLabel`, `goalStandingLabel`) lives in core so web and phone say the same thing: don't re-implement it in an app.
+- **No AI.** AI categorisation and the AI assistant were skipped on purpose; don't add them without being asked.
+- **`scanRecurring` must stay idempotent and user-scoped.** It suggests new items, refreshes suggestions, and moves *confirmed* items forward; it never un-dismisses a merchant and never touches another user's rows. Match merchants with `keysMatch(merchantKey(...))`, not string equality (a typed name must find the bank's wording).
+- **Rules to keep:** detection needs 3+ charges at a regular interval with amounts within 10%; "overdue" is 3+ days past the expected date; a payment counts within 5 days early and 20% of the amount (late payments still count); a price change is more than $1 **and** 5%; variable bills use the average of the last 3.
+- **Goals:** progress = saved amount + share of linked balances; an account can't be allocated to active goals for more than 100% (`assertLinksAllowed`); only asset accounts can be linked; `account.delete` folds each linked goal's share into `manual_cents` (after the delete). The budget goal line is the planned monthly amount, else the amount needed, for the months from the goal's creation to its target date; **Left = budgeted − spent − goals**.
+- Tests for these use the real current date, so build dates relative to today; a fixture that looks cancelled (last charge over two intervals ago) is correctly not suggested.
+- Phone: Recurring and Goals open from the More tab (read-mostly: Track, Dismiss and "Got it" work; editing, adding and goal changes are web-only).
 
 ## Next.js 16 rules (Cache Components are on)
 
@@ -161,5 +173,5 @@ Before saying a task is done, run `pnpm lint && pnpm typecheck && pnpm test && p
 5. Dashboard and reports ✅: Reports page (date presets, net worth / cash flow / spending charts with table views), dashboard sparkline and top spending
 6. Mobile app (in progress): Expo app in `apps/mobile` reusing `api`, `auth`, `validators`, `core`; PWA for web. 6.0 spike, 6.1 foundation (sign-in/out, session guard, API connection, formatters that don't use Intl) 6.2 read-only tabs (Home, Accounts, Activity, Budget, More) and 6.3 writes (add/edit/delete transactions and accounts as modal forms; `src/lib/forms.ts` maps typed text to API input) and 6.4 budget editing done; verified by tests, lint, typecheck and an iOS bundle export, **not yet on a real iPhone**: the first device test failed to connect, see docs/ARCHITECTURE.md; polish done (tab icons via `@expo/vector-icons`, haptics, placeholder app icon/splash, web PWA manifest); next the iPhone test, the deploy, then 6.5 release builds
 7. Bank sync (sandbox done): Plaid. Link a bank on the web, accounts and transactions sync, Sync now on web and phone, sign in again, disconnect; checked against the real Plaid sandbox. Next: real banks, webhooks and scheduled sync (after the deploy)
-8. Smart features: recurring detection, goals, AI categorization
+8. Smart features (recurring + goals done, no AI): recurring bill detection with Suggested / Tracked / Dismissed, status, price changes and an upcoming-bills card; savings goals with progress, monthly needed, projection and a budget line; web pages plus read-mostly phone screens. **AI categorisation and the assistant skipped on purpose.** Not built: debt payoff, forecasting, bill calendar, alerts, advice checklists
 9. Polish: households, 2FA, export, security review

@@ -14,7 +14,7 @@ What is built, how it behaves, and which tRPC procedures back it. Architecture i
 | 5 | Dashboard and reports: net worth, cash flow, spending charts | Done: report API, Reports page and dashboard charts (Recharts, web only) |
 | 6 | Mobile app: Expo app in `apps/mobile`, PWA for web | In progress: 6.0 spike, 6.1 foundation, 6.2 read-only screens and 6.3 writes (add / edit / delete transactions and accounts) and 6.4 budget editing done. Verified by tests, lint, typecheck and an iOS bundle export; **not yet tried on a real iPhone**. Polish done: tab icons, haptic feedback, app icon and splash, installable web app (PWA manifest). Still to do: release builds (needs the deploy, an Apple Developer account and an Expo account), mobile charts, offline use |
 | 7 | Bank sync: Plaid sandbox, background sync | Sandbox sync done: link a bank on the web, accounts and transactions arrive, Sync now (web and phone), sign in again, disconnect. Tried against the real Plaid sandbox (the connect-and-sync path, balances and counts checked against Plaid; Plaid's own Link window was not clicked through in the in-app browser). Not yet: real banks, webhooks and scheduled sync (both wait for the deploy) |
-| 8 | Smart features: recurring detection, goals, AI categorisation | Planned |
+| 8 | Smart features: recurring detection, goals, AI categorisation | Recurring bills and savings goals done on the web and (read-mostly) on the phone, with a Goals line in the budget. Checked in the browser against a local Postgres with test data. **AI categorisation and the AI assistant were deliberately skipped.** Not yet: debt payoff plans, forecasting, bill calendar, alerts, advice checklists |
 | 9 | Polish: households, 2FA, export, security review | Planned |
 
 ## Pages
@@ -22,11 +22,13 @@ What is built, how it behaves, and which tRPC procedures back it. Architecture i
 | Route | What it does |
 | --- | --- |
 | `/sign-in`, `/sign-up` | Email + password auth. |
-| `/dashboard` | Net worth with its change and a 12-month sparkline, spent / income / cash flow this month, top spending categories this month, recent transactions. |
+| `/dashboard` | Net worth with its change and a 12-month sparkline, spent / income / cash flow this month, top spending categories this month, recent transactions, and an **Upcoming bills** card (overdue and due within 14 days, plus a link to review newly found recurring charges). |
 | `/accounts` | Add / edit / delete accounts grouped by type, with balances and assets / liabilities / net worth. Liability accounts take "amount owed" as a positive number. Accounts that came from a bank show a "Synced" badge. |
 | `/transactions` | Search and filter, bulk edit, add / edit / delete, add transfer, split, import CSV. |
 | `/transactions/import` | CSV import: pick account and file, map columns, preview with duplicate flags, import. |
-| `/budget` | Month switcher, budgeted / spent / left, per-category progress bars, tap to edit budget and rollover. |
+| `/budget` | Month switcher, budgeted / spent / goals / left, a "Set aside for goals" card, per-category progress bars, tap to edit budget and rollover. |
+| `/recurring` | Bills, subscriptions and paychecks: "Found for you" suggestions (Track / Dismiss), tracked bills and income with a status for today, summary tiles (bills per month, income per month, due in 30 days), add by hand, edit, stop tracking, remove, bring back dismissed ones, price-change notices. Scans when it opens and on "Scan now". |
+| `/goals` | Savings goals with progress, standing, the monthly amount needed and a projected finish, linked accounts with shares, mark completed, archive, reopen, delete. |
 | `/reports` | Date-range presets (3M, 6M, 12M, YTD, 24M) scoping summary tiles and three charts: net worth over time, cash flow by month, spending by category. Each chart has a Chart / Table switch. |
 | `/settings` | Profile, **bank connections** (connect a bank, see each connection's accounts, status and last sync, Sync now, sign in again, disconnect), categories (add / delete), rules (add, reorder, delete, apply to uncategorised), appearance. |
 
@@ -42,8 +44,10 @@ Buttons and filter chips give a light haptic tap (iPhone only; ignored on the we
 | Home (tab) | Net worth with its 12-month change, assets and liabilities, this month's income / spent / cash flow, top 5 spending categories as bars, recent activity. Pull down to refresh. |
 | Accounts (tab) | Net worth summary and accounts grouped like the web app, with balances. "Add account" opens a form; tap an account to edit or delete it (deleting also deletes its transactions, after a confirmation). |
 | Activity (tab) | Transactions newest first with infinite scroll, an account filter, pull to refresh. Transfers and splits are labelled. "Add transaction" opens a form (expense or income, amount, merchant, date as YYYY-MM-DD, account, category, notes); tap a row to edit or delete it. Transfers can't be edited here. |
-| Budget (tab) | Month switcher, budgeted / spent / left, per-category progress bars ("over" in red with the word, never color alone). Every expense category is listed; tap one to set or change its monthly budget and rollover (applies from that month onward), or undo this month's change. |
-| More (tab) | Your name and email, Bank connections (the banks linked on the web, their status and last sync, and a Sync now button; connecting a bank or signing in again to one happens on the web), a note on what lives on the web app, Sign out. |
+| Budget (tab) | Month switcher, budgeted / spent / goals / left, a "Set aside for goals" card linking to Goals, per-category progress bars ("over" in red with the word, never color alone). Every expense category is listed; tap one to set or change its monthly budget and rollover (applies from that month onward), or undo this month's change. |
+| Recurring (from More) | Suggestions with Track and Dismiss, tracked bills and income with a status in words, "possibly cancelled", price-change notices with "Got it". Scans when it opens and on pull to refresh. Editing, adding by hand and bringing back dismissed items are web-only. |
+| Goals (from More) | Read-only: progress, standing, monthly amount needed or planned, projected finish, linked accounts. Creating, editing, completing and archiving are web-only. |
+| More (tab) | Your name and email, Plan (links to Recurring and Goals), Bank connections (the banks linked on the web, their status and last sync, and a Sync now button; connecting a bank or signing in again to one happens on the web), a note on what lives on the web app, Sign out. |
 | Setup needed | Shown instead of the app when `EXPO_PUBLIC_API_URL` isn't set. |
 
 Signing out clears the app's cached data and revokes the session on the server.
@@ -96,6 +100,23 @@ Signing out clears the app's cached data and revokes the session on the server.
 - Off by default: with no Plaid keys the card says "Bank sync isn't set up on this server".
 - Setup, security and limits are in [ARCHITECTURE.md](ARCHITECTURE.md) ("Bank sync (Plaid)").
 
+### Recurring bills
+- **Finding them:** 3 or more transactions from one merchant, in one direction (money out = bill, money in = income), at a regular interval (weekly, every 2 weeks, twice a month, monthly, quarterly, yearly), with amounts within 10% of each other. Transfers are left out. Only the newest run of steady amounts counts, so a fresh price change waits until the new price has repeated. A subscription that stopped long ago (no charge for over two intervals) isn't suggested.
+- **Suggested, tracked, dismissed:** a found item is *suggested* until you *Track* it or *Dismiss* it; a dismissed merchant is never suggested again (it can be brought back). Adding one by hand tracks it straight away and takes over a suggestion for the same merchant. A name typed by hand ("Netflix") finds the bank's wording ("NETFLIX.COM 866-579-7172").
+- **What is expected:** next date = last payment + one interval; amount = the latest amount, or for a variable bill (amounts that differ by more than about 3%) the average of the last 3.
+- **Status today:** *Overdue* 3 or more days after the expected date with no payment; *Due* within a week; *Paid* (further out, with this month's payment in); otherwise *Upcoming*. A payment counts if it is the same merchant and direction, within 5 days early and within 20% of the amount; a late payment still counts, so a paid bill never stays overdue. After two missed intervals a tracked item is flagged *possibly cancelled*.
+- **Price changes:** a new amount more than $1 **and** 5% away from the old one on a tracked, non-variable item updates it and shows "Price up/down: was X, now Y" until you press "Got it". If it changes twice before you look, the earliest unseen price is kept. There are no push or email alerts yet.
+- **When it runs:** a scan runs when the Recurring page or the dashboard opens, on "Scan now", and on pull to refresh on the phone. It needs no bank link: typed, CSV and bank transactions all count. Bank sandbox data repeats monthly, so it produces many suggestions: dismiss them.
+
+### Goals
+- **Progress** = the amount saved separately plus each linked account's share of its current balance (an overdrawn account counts as zero). Only savings, checking and other asset accounts can be linked, not debts.
+- **Sharing an account:** one account can't be promised to active goals for more than 100% in total; the app says how much is left ("Only 40% of Savings is left to allocate"). Archived and completed goals hold no share. Reopening re-checks it.
+- **Monthly needed** = (target − progress) ÷ months left, counting the current month, rounded up: $12,000 in 12 months with $3,000 saved is $750. A date in this month or the past asks for the whole remainder.
+- **Pace and projection:** the average monthly change of the linked balances (times their shares) over the last 3 full months gives a projected finish. If the pace is measured but flat or falling, the goal is *behind*; with nothing linked it says it needs history.
+- **Standing:** target reached, on track (projection meets the date), behind, past its date, no target date, or needs history. *Mark as completed* is offered once the target is reached and keeps the completion date; completed and archived goals stay in history.
+- **In the budget:** each active goal sets aside its planned monthly amount (or the amount needed) in the months it is running, from the month it was created to the month of its target date. The Budget page shows a Goals tile and a card, and **Left = budgeted − spent − goals**.
+- **Deleting a linked account** first moves each goal's share of that balance into the goal's saved amount, so progress doesn't drop (an overdrawn account adds nothing).
+
 ## tRPC API reference
 
 All procedures except sign-in are `protectedProcedure`: they require a session and scope every query to the signed-in user. Routers are in `packages/api/src/routers/`, registered in `src/root.ts`. Inputs are Zod schemas from `@budget/validators`.
@@ -108,9 +129,11 @@ All procedures except sign-in are `protectedProcedure`: they require a session a
 | `transaction` | `list` (filters + paging), `create`, `update`, `delete`, `bulkSetCategory`, `bulkDelete`, `previewImport`, `import`, `getSplits`, `setSplits` |
 | `transfer` | `create`, `update`, `delete` |
 | `rule` | `list`, `create`, `update`, `delete`, `reorder`, `applyToUncategorized` |
-| `budget` | `month`, `set`, `clear` |
+| `budget` | `month` (also returns `goals`, one line per active goal, plus `goalsCents` and `leftCents`), `set`, `clear` |
 | `report` | `netWorth`, `cashFlow`, `spendingByCategory` |
 | `dashboard` | `summary` |
+| `recurring` | `list` (with status for today; dismissed on request), `scan`, `confirm`, `dismiss`, `create`, `update`, `acknowledgePrice`, `delete` |
+| `goal` | `list` (with progress, needed amount, pace, projection and standing; archived on request), `create`, `update` (links replaced as a whole), `complete`, `archive`, `reopen`, `delete` |
 | `bank` | `status` (is it configured), `list` (connections with their accounts; never the token), `linkToken` (new bank, or `itemId` to sign in again), `exchange`, `sync`, `syncAll`, `remove` |
 
 Shared queries used by several routers (list filters, duplicate detection, rules loading, per-category totals, cash flow, net-worth inputs) are in `packages/api/src/queries.ts`.
@@ -119,6 +142,7 @@ Shared queries used by several routers (list filters, duplicate detection, rules
 
 1. **Phase 6 remainder:** run the app on a real iPhone, deploy (Vercel + Neon), then release builds. (Mobile charts will be rebuilt there with a native chart library; the report API, range presets, folding and label helpers in `core` are shared.)
 2. **Phase 7 remainder (after the deploy):** real banks (a Plaid Trial or paid plan, production keys, HTTPS), webhooks and a scheduled sync that call `syncItem`, Plaid Link on the phone (needs a development build).
-3. Later: recurring-transaction detection, goals, AI categorisation, households, 2FA, export, security review.
+3. **Phase 8 remainder (later):** debt payoff plans (avalanche / snowball), forecasting, a bill calendar, alerts (needs a notification system), advice checklists, credit-card statement balances and due dates. **AI categorisation and the AI assistant were skipped on purpose.**
+4. Later: households, 2FA, export, security review (Phase 9).
 
 Ideas not yet scheduled: merging a linked bank with accounts already imported by CSV, showing pending transactions, transfer detection between linked accounts, investment holdings, a custom date range and remembering the chosen range on Reports, an opt-in texture fill for the charts (for color-blind readers, print and forced-colors), a user time-zone setting (so "this month" isn't UTC), collapsing category groups on the Budget page, editing an existing rule in the UI, auto-detecting transfers in imports, handling a deleted account's orphaned transfer leg.
