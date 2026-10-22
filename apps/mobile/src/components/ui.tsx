@@ -1,3 +1,4 @@
+import * as Haptics from "expo-haptics";
 import type { ReactNode } from "react";
 import {
   ActivityIndicator,
@@ -74,7 +75,10 @@ export function PrimaryButton({
       accessibilityLabel={title}
       accessibilityState={{ disabled: pending, busy: pending }}
       disabled={pending}
-      onPress={onPress}
+      onPress={() => {
+        void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+        onPress();
+      }}
       className={`h-12 items-center justify-center rounded-xl ${
         secondary ? "bg-neutral-200 active:bg-neutral-300 dark:bg-neutral-800 dark:active:bg-neutral-700" : "bg-blue-600 active:bg-blue-700"
       } ${pending ? "opacity-60" : ""}`}
@@ -97,7 +101,10 @@ export function Chip({ label, selected, onPress }: { label: string; selected: bo
       accessibilityRole="button"
       accessibilityState={{ selected }}
       accessibilityLabel={label}
-      onPress={onPress}
+      onPress={() => {
+        void Haptics.selectionAsync();
+        onPress();
+      }}
       className={`h-9 justify-center rounded-full px-4 ${selected ? "bg-blue-600" : "bg-neutral-200 dark:bg-neutral-800"}`}
     >
       <Text className={`text-sm font-medium ${selected ? "text-white" : "text-neutral-900 dark:text-neutral-50"}`}>
