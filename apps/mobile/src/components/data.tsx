@@ -1,12 +1,22 @@
 import { formatCents } from "@budget/core";
+import { router } from "expo-router";
 import type { ReactNode } from "react";
-import { ActivityIndicator, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, Text, View } from "react-native";
 
 import { ErrorText, PrimaryButton } from "@/components/ui";
 
 /** Page title used at the top of each tab. */
 export function Title({ children }: { children: ReactNode }) {
   return <Text className="mt-2 text-3xl font-bold text-neutral-900 dark:text-neutral-50">{children}</Text>;
+}
+
+/** A "‹ Back" link for screens that were opened from another one (they have no header of their own). */
+export function BackLink({ label = "Back" }: { label?: string }) {
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={`Back to ${label}`} onPress={() => router.back()} hitSlop={10} className="self-start py-1">
+      <Text className="text-base font-medium text-blue-700 dark:text-blue-400">‹ {label}</Text>
+    </Pressable>
+  );
 }
 
 export function Card({ children }: { children: ReactNode }) {

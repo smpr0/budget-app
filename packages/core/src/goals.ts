@@ -1,4 +1,4 @@
-import { addMonthsToDate, type DateString } from "./dates";
+import { addMonthsToDate, type DateString, formatDateString } from "./dates";
 import { monthOf, monthsBetween } from "./budgets";
 import type { Cents } from "./money";
 
@@ -85,6 +85,22 @@ export function goalStatus(opts: {
   if (opts.today > opts.targetDate) return "overdue";
   if (opts.projected === null) return opts.paceKnown ? "behind" : "needs_history";
   return opts.projected <= opts.targetDate ? "on_track" : "behind";
+}
+
+const STANDING_LABELS: Record<GoalProgressStatus, string> = {
+  complete: "Target reached",
+  on_track: "On track",
+  behind: "Behind",
+  overdue: "Past its date",
+  needs_history: "Needs a few months of history",
+  no_date: "No target date",
+};
+
+/** A goal's state in words, for any screen. Completed and archived goals say so; active ones use where they stand. */
+export function goalStandingLabel(opts: { status: GoalStatus; standing: GoalProgressStatus | null; completedOn: DateString | null }): string | null {
+  if (opts.status === "completed") return opts.completedOn ? `Completed ${formatDateString(opts.completedOn)}` : "Completed";
+  if (opts.status === "archived") return "Archived";
+  return opts.standing ? STANDING_LABELS[opts.standing] : null;
 }
 
 /**

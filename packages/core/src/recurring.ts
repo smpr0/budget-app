@@ -1,5 +1,5 @@
-import { addDays, addMonthsToDate, daysBetween, type DateString } from "./dates";
-import type { Cents } from "./money";
+import { addDays, addMonthsToDate, daysBetween, formatDateString, type DateString } from "./dates";
+import { type Cents, formatCents } from "./money";
 
 // Recurring bills, subscriptions and paychecks: finding them in transaction history, predicting the next one, and
 // telling whether it has been paid. Everything here is pure (no database, no clock: callers pass `today`).
@@ -310,6 +310,33 @@ export function billStatus(item: Pick<RecurringItemState, "lastDate" | "nextDate
 export function isPossiblyCancelled(item: Pick<RecurringItemState, "frequency" | "lastDate" | "nextDate">, today: DateString): boolean {
   const reference = item.lastDate ?? addDays(item.nextDate, -INTERVAL_DAYS[item.frequency]);
   return daysBetween(reference, today) > 2 * INTERVAL_DAYS[item.frequency];
+}
+
+const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
+
+/** A bill's status in words, for any screen: "Overdue by 10 days", "Due in 3 days", "Paid · next Nov 17, 2026". */
+export function billStatusLabel(item: { billStatus: BillStatus | null; daysUntilNext: number; nextDate: DateString }): string | null {
+  const days = item.daysUntilNext;
+  switch (item.billStatus) {
+    case "overdue":
+      return `Overdue by ${plural(-days, "day")}`;
+    case "due":
+      return days === 0 ? "Due today" : days > 0 ? `Due in ${plural(days, "day")}` : `Due ${plural(-days, "day")} ago`;
+    case "paid":
+      return `Paid · next ${formatDateString(item.nextDate)}`;
+    case "upcoming":
+      return `Next ${formatDateString(item.nextDate)}`;
+    default:
+      return null;
+  }
+}
+
+/** "Price up: was $15.49, now $17.99", or null when the item has no price change to show. */
+export function priceChangeLabel(previousAmountCents: Cents | null, expectedAmountCents: Cents): string | null {
+  if (previousAmountCents === null) return null;
+  const before = Math.abs(previousAmountCents);
+  const now = Math.abs(expectedAmountCents);
+  return `${now > before ? "Price up" : "Price down"}: was ${formatCents(before)}, now ${formatCents(now)}`;
 }
 
 export type PriceChange = { direction: "up" | "down"; differenceCents: Cents };
