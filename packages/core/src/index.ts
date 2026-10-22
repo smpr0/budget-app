@@ -11,3 +11,4 @@ export * from "./reports";
 export * from "./plaid";
 export * from "./recurring";
 export * from "./goals";
+export * from "./devices";
