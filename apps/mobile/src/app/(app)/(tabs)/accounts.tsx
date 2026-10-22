@@ -1,9 +1,10 @@
 import { ACCOUNT_GROUPS, ACCOUNT_TYPE_LABELS } from "@budget/core";
 import { useQuery } from "@tanstack/react-query";
-import { Text, View } from "react-native";
+import { router } from "expo-router";
+import { Pressable, Text, View } from "react-native";
 
 import { Card, Money, Muted, QueryState, SectionTitle, Stat, Title } from "@/components/data";
-import { Screen } from "@/components/ui";
+import { PrimaryButton, Screen } from "@/components/ui";
 import { useTRPC } from "@/lib/trpc";
 
 export default function AccountsScreen() {
@@ -14,11 +15,12 @@ export default function AccountsScreen() {
   return (
     <Screen edges={["top"]} onRefresh={() => accounts.refetch()} refreshing={accounts.isRefetching}>
       <Title>Accounts</Title>
+      <PrimaryButton title="Add account" onPress={() => router.push("/account-form")} />
       <QueryState query={accounts} what="your accounts">
         {data ? (
           data.items.length === 0 ? (
             <Card>
-              <Muted>No accounts yet. Add your first one on the web app.</Muted>
+              <Muted>No accounts yet. Add your first one above.</Muted>
             </Card>
           ) : (
             <>
@@ -38,7 +40,24 @@ export default function AccountsScreen() {
                   <Card key={group.label}>
                     <SectionTitle>{group.label}</SectionTitle>
                     {items.map((account) => (
-                      <View key={account.id} className="flex-row items-center justify-between gap-3">
+                      <Pressable
+                        key={account.id}
+                        accessibilityRole="button"
+                        accessibilityLabel={`Edit ${account.name}`}
+                        onPress={() =>
+                          router.push({
+                            pathname: "/account-form",
+                            params: {
+                              id: account.id,
+                              name: account.name,
+                              type: account.type,
+                              institution: account.institution ?? "",
+                              openingBalanceCents: String(account.openingBalanceCents),
+                            },
+                          })
+                        }
+                        className="flex-row items-center justify-between gap-3 active:opacity-60"
+                      >
                         <View className="flex-1">
                           <Text className="text-base text-neutral-900 dark:text-neutral-50" numberOfLines={1}>
                             {account.name}
@@ -46,7 +65,7 @@ export default function AccountsScreen() {
                           <Muted>{ACCOUNT_TYPE_LABELS[account.type]}</Muted>
                         </View>
                         <Money cents={account.balanceCents} className="text-base font-medium" />
-                      </View>
+                      </Pressable>
                     ))}
                   </Card>
                 );
