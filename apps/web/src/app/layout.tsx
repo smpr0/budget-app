@@ -18,6 +18,8 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: { default: "Budget App", template: "%s · Budget App" },
   description: "Personal finance and budgeting",
+  // iPhone "Add to Home Screen": open full screen with this title.
+  appleWebApp: { capable: true, title: "Budget", statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = {

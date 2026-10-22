@@ -11,7 +11,7 @@ A personal finance and budgeting app (accounts, transactions, budgets, reports),
 
 ```
 apps/
-  web/            Next.js 16 web app (responsive, later a PWA)          @budget/web
+  web/            Next.js 16 web app (responsive, installable PWA)        @budget/web
   mobile/         Expo + React Native iPhone app (Phase 6, in progress)  @budget/mobile
 packages/
   core/           Pure TS business logic: money, budgets, rules, CSV     @budget/core
@@ -147,7 +147,7 @@ Before saying a task is done, run `pnpm lint && pnpm typecheck && pnpm test && p
 3. Transactions ✅: search/filters, bulk edit, CSV import, rules, transfers between accounts, splits
 4. Budgeting ✅: monthly category budgets (carried forward until changed), rollover, Budget page
 5. Dashboard and reports ✅: Reports page (date presets, net worth / cash flow / spending charts with table views), dashboard sparkline and top spending
-6. Mobile app (in progress): Expo app in `apps/mobile` reusing `api`, `auth`, `validators`, `core`; PWA for web. 6.0 spike, 6.1 foundation (sign-in/out, session guard, API connection, formatters that don't use Intl) 6.2 read-only tabs (Home, Accounts, Activity, Budget, More) and 6.3 writes (add/edit/delete transactions and accounts as modal forms; `src/lib/forms.ts` maps typed text to API input) and 6.4 budget editing done; verified by tests, lint, typecheck and an iOS bundle export, **not yet on a real iPhone**: the first device test failed to connect, see docs/ARCHITECTURE.md; next polish that needs new native packages (tab icons, haptics, app icon/splash), then 6.5 release (after the deploy)
+6. Mobile app (in progress): Expo app in `apps/mobile` reusing `api`, `auth`, `validators`, `core`; PWA for web. 6.0 spike, 6.1 foundation (sign-in/out, session guard, API connection, formatters that don't use Intl) 6.2 read-only tabs (Home, Accounts, Activity, Budget, More) and 6.3 writes (add/edit/delete transactions and accounts as modal forms; `src/lib/forms.ts` maps typed text to API input) and 6.4 budget editing done; verified by tests, lint, typecheck and an iOS bundle export, **not yet on a real iPhone**: the first device test failed to connect, see docs/ARCHITECTURE.md; polish done (tab icons via `@expo/vector-icons`, haptics, placeholder app icon/splash, web PWA manifest); next the iPhone test, the deploy, then 6.5 release builds
 7. Bank sync: Plaid sandbox, background sync
 8. Smart features: recurring detection, goals, AI categorization
 9. Polish: households, 2FA, export, security review
