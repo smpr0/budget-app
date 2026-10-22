@@ -5,6 +5,7 @@ import superjson from "superjson";
 import { z, ZodError } from "zod";
 
 import { getPlaidConfig } from "./plaid";
+import { apiLimiter } from "./rate-limit";
 
 /**
  * Built per request by each adapter (Next.js route handler, RSC caller, later Expo).
@@ -42,3 +43,16 @@ export const protectedProcedure = t.procedure.use(({ ctx, next }) => {
   }
   return next({ ctx: { ...ctx, session: ctx.session } });
 });
+
+/**
+ * A signed-in procedure that one user can only call `max` times per `windowMs`: for expensive work (scanning,
+ * talking to the bank). `name` keeps the counters of different procedures apart.
+ */
+export const limitedProcedure = (name: string, limit: { max: number; windowMs: number }) =>
+  protectedProcedure.use(({ ctx, next }) => {
+    const { allowed, retryAfterMs } = apiLimiter.check(`${name}:${ctx.session.user.id}`, limit);
+    if (!allowed) {
+      throw new TRPCError({ code: "TOO_MANY_REQUESTS", message: `Too many requests. Try again in ${Math.ceil(retryAfterMs / 1000)} seconds.` });
+    }
+    return next();
+  });
