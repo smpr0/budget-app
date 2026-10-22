@@ -5,8 +5,8 @@ A personal finance and budgeting app for web and (soon) mobile, built as a Turbo
 | Workspace | What it is |
 | --- | --- |
 | `apps/web` | Next.js 16 web app: dashboard, accounts, transactions, budgets, reports (Recharts), settings, auth |
-| `apps/mobile` | Expo (React Native) iPhone app, in progress: sign in / sign up / sign out and Home, Accounts, Activity and Budget tabs, with add / edit / delete for transactions and accounts and budget editing |
-| `packages/api` | tRPC API: the one place app data is read and written (shared with the future mobile app) |
+| `apps/mobile` | Expo (React Native) iPhone app, in progress: sign in / sign up / sign out and Home, Accounts, Activity, Budget and More tabs, with add / edit / delete for transactions and accounts, budget editing, and bank connections with Sync now |
+| `packages/api` | tRPC API: the one place app data is read and written (shared by the web and mobile apps), including the Plaid bank-sync engine |
 | `packages/auth` | Better Auth (email + password) |
 | `packages/db` | Drizzle ORM schema, migrations and Postgres client |
 | `packages/core` | Shared business logic (money, dates, accounts, CSV import, rules, splits, budgets, report series and chart helpers) |
@@ -18,10 +18,11 @@ A personal finance and budgeting app for web and (soon) mobile, built as a Turbo
 - **Accounts** (checking, savings, cards, loans, investments) with balances and net worth.
 - **Transactions**: add / edit / delete, search and filters, bulk edit, CSV import with column mapping and duplicate detection, auto-categorisation rules, transfers between accounts, and splits across categories.
 - **Budgets**: monthly budget per category with progress bars and optional rollover.
+- **Bank sync** (optional): link a bank through Plaid and its accounts and transactions arrive on their own, with your category rules applied and balances matching the bank. Works with Plaid's free sandbox (fake banks) today; see "Bank sync" below.
 - **Dashboard** with net worth and this month's spending, income and cash flow.
 - **Reports**: pick a range (3, 6, 12 or 24 months, or year to date) to see net worth over time, cash flow by month and spending by category, each as a chart with a table view. The dashboard shows a net-worth trend and your top spending categories this month.
 
-Planned: an iOS/Android app, bank sync (Plaid), recurring-transaction detection, goals, households.
+Planned: real-bank sync and scheduled sync (after the deploy), recurring-transaction detection, goals, households, 2FA, export.
 
 ## Documentation
 
@@ -31,7 +32,7 @@ Planned: an iOS/Android app, bank sync (Plaid), recurring-transaction detection,
 | [docs/FEATURES.md](docs/FEATURES.md) | Roadmap status, pages, behaviour of each feature, full tRPC API reference, what's next |
 | [CLAUDE.md](CLAUDE.md) | Working rules and conventions for contributors and AI assistants |
 
-**Stack:** Next.js, React, TypeScript, Tailwind CSS, shadcn/ui, Recharts, tRPC, TanStack Query, Drizzle, PostgreSQL, Better Auth, Zod, Vitest, Turborepo, pnpm.
+**Stack:** Next.js, React, TypeScript, Tailwind CSS, shadcn/ui, Recharts, tRPC, TanStack Query, Drizzle, PostgreSQL, Better Auth, Plaid (bank sync), Zod, Vitest, Turborepo, pnpm; Expo and React Native for the iPhone app.
 
 ## Getting started
 
@@ -71,6 +72,24 @@ All apps and packages read one `.env.local` at the repo root (copy [`.env.exampl
 | `DATABASE_POOL_MAX` | `1` (local PGlite can't handle overlapping queries) | `10` (the default when unset) |
 | `BETTER_AUTH_SECRET` | Any random 32+ character string | A different random 32+ character string |
 | `BETTER_AUTH_URL` | `http://localhost:3000` | The public URL of the deployed app |
+| `PLAID_CLIENT_ID`, `PLAID_SECRET` | Optional: your Plaid **sandbox** keys | Optional: production keys, once you have a Plaid plan for real banks |
+| `PLAID_ENV` | `sandbox` | `production` |
+| `PLAID_TOKEN_ENCRYPTION_KEY` | Optional: 32 random bytes, base64 | A different one. Back it up: changing it makes linked banks unreadable |
+
+The Plaid variables are all optional: with any of them missing, bank sync is simply off.
+
+### Bank sync (optional)
+
+1. Create a free account at [dashboard.plaid.com](https://dashboard.plaid.com) and copy your **sandbox** `client_id` and `secret` (Developers, then Keys) into `.env.local`. Never paste them anywhere else.
+2. Generate the encryption key and put it in `.env.local` as `PLAID_TOKEN_ENCRYPTION_KEY`:
+
+```bash
+node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
+```
+
+3. Run `pnpm db:migrate` (once, for the bank-sync tables), restart `pnpm dev`, open Settings, and press **Connect a bank**. In the sandbox, choose any test bank and sign in with `user_good` / `pass_good`.
+
+Sandbox banks are fake: their data lives only in your local database, and you can delete it (delete the accounts, or reset `.data/pglite`). Real banks need a Plaid plan and the deployed HTTPS site; see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) ("Bank sync").
 
 ### Mobile app (in progress)
 

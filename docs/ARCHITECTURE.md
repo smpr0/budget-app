@@ -71,8 +71,11 @@ All finance tables are in `packages/db/src/schema/finance.ts`; auth tables (`use
 | `transaction_splits` | `transaction_id`, `category_id`, `amount_cents`, `sort_order` | Divides one transaction across categories. Parent keeps the full amount. |
 | `rules` | `merchant_match`, `merchant_value`, `direction`, `min/max_amount_cents`, `category_id`, `sort_order` | Auto-categorisation. Deleted with their category. |
 | `budgets` | `category_id`, `month` (first of month), `amount_cents`, `rollover` | One row per category per month; in effect until a later row replaces it. Unique per (user, category, month). |
+| `plaid_items` (`banking.ts`) | `plaid_item_id` (unique), `access_token_encrypted`, `institution_name`, `cursor`, `status` (`ok` / `login_required` / `error`), `last_synced_at` | One bank connection. The access token is AES-256-GCM ciphertext (`v1:` + base64) and never leaves the server. `cursor` is where the last transaction sync stopped. |
 
-Migrations are in `packages/db/drizzle/` (`0000_init_auth` … `0005_budgets`). Never edit an applied migration; generate a new one.
+Bank sync adds columns to two existing tables: `accounts.plaid_item_id` (set null when the connection is removed), `accounts.plaid_account_id` (unique) and `accounts.mask`; `transactions.plaid_transaction_id` (unique per user; null for typed-in and CSV rows).
+
+Migrations are in `packages/db/drizzle/` (`0000_init_auth` … `0006_bank-sync`). Never edit an applied migration; generate a new one.
 
 ### Conventions
 
@@ -88,6 +91,32 @@ Migrations are in `packages/db/drizzle/` (`0000_init_auth` … `0005_budgets`). 
 - **Budgets are sparse.** A row means "from this month on, until changed", so users only enter a number when it changes. Rollover carries unspent (or overspent) money forward, looking back at most 36 months.
 - **CSV import is browser-parsed.** The file is read client-side, mapped to rows with `@budget/core`, previewed with duplicate flags from the API, and only confirmed rows are sent (max 1000 rows per import). Duplicates match on account + date + amount + normalised merchant, one-to-one.
 - **Business logic lives in `core`, not in apps or routers**, so the mobile app gets identical behaviour.
+
+## Bank sync (Plaid)
+
+Linking a bank brings its accounts and transactions in automatically, through the same tables, rules and budgets as everything else. Plaid is the provider (free in its sandbox with fake banks; real banks need a paid or Trial plan and an HTTPS deploy). The provider-specific code is isolated, so another provider could replace it.
+
+**Flow.** `bank.linkToken` (server asks Plaid for a short-lived link token) → the browser opens Plaid Link (`react-plaid-link`, only after the token is fetched) → Link returns a one-time public token → `bank.exchange` trades it for an access token, stores it **encrypted**, and runs the first sync. The connection is kept even if that first sync fails; **Sync now** (`bank.sync`, `bank.syncAll`) retries. `bank.remove` revokes the token at Plaid and unlinks the accounts but **keeps the accounts and transactions** as ordinary ones. If a bank asks for a new sign-in the item becomes `login_required`; `bank.linkToken` with an `itemId` opens Link in Plaid's update mode for that same connection, after which the app just syncs (no new token). Linking happens on the web: Plaid's phone SDK needs a native build, so the phone only lists connections and runs Sync now.
+
+**Files.**
+- `packages/api/src/plaid.ts`: the `PlaidGateway` interface (plain data, Plaid's decimal dollars) and the real implementation over the SDK. Failures are reduced to a `PlaidApiError` code, because the SDK's own errors carry the request, including the access token and secret. `getPlaidConfig()` returns the gateway plus the encryption key, or null when any of the four env vars is missing (then the whole feature is off). The tRPC context carries it as `ctx.plaid`, so tests inject a fake.
+- `packages/api/src/sync.ts`: `syncItem`, **the one function** that Sync now, and later a webhook or schedule, call.
+- `packages/api/src/crypto.ts`: `encryptToken` / `decryptToken` (random IV per value, tampering or the wrong key throws).
+- `packages/api/src/routers/bank.ts`: `status`, `list`, `linkToken`, `exchange`, `sync`, `syncAll`, `remove`. No response ever contains the token.
+- `packages/core/src/plaid.ts`: pure mapping with tests (sign, cents, account type, balance, merchant).
+
+**What a sync does.**
+- Reads every page of Plaid's cursor-based `transactions/sync` (restarting if the bank's data changes mid-read; "not ready yet" on a brand-new link is not an error), then applies `added` / `modified` / `removed`. Rows are matched on `plaid_transaction_id`, so running it twice changes nothing, and **the cursor is saved last**, so a sync that stops halfway resumes from the same place. There is no database transaction around it (the local PGlite server can't serve overlapping work), which is why idempotence matters.
+- **Signs and cents:** Plaid reports money out as positive; we store it negative. Amounts are converted from Plaid's decimal text without multiplying floats (`plaidAmountToCents`). Credit card and loan balances (Plaid: amount owed, positive) are stored negative (`plaidBalanceToStored`).
+- **Balances match the bank:** after each sync a linked account's `opening_balance_cents` is set to the bank's current balance minus the sum of its transactions (`openingBalanceFor`), so our computed balance equals the bank's. This also absorbs history that falls outside what was imported.
+- **Accounts** are created from Plaid's `accounts/get` (not from the sync response, which only lists accounts that have transactions) and typed by `mapPlaidAccountType`. They keep the name Plaid gave them; the person may rename them. **US dollars only:** accounts in another currency are ignored.
+- **Transactions:** merchant is Plaid's cleaned merchant name, else the raw description. New ones get a category from the person's rules (`categoryFromRules`), else none. A later `modified` event updates amount, date and merchant but **never category or notes**, and clears splits if the amount changed (the same rule as editing by hand).
+- **Pending transactions are skipped.** When one posts, the bank removes the pending id and adds the settled one.
+- **Errors:** `ITEM_LOGIN_REQUIRED` sets the status and returns a plain message; other Plaid errors set `error`; anything else leaves the status. Messages are generic on purpose (no tokens, no account details).
+
+**Security.** Access tokens are encrypted at rest with `PLAID_TOKEN_ENCRYPTION_KEY` (32 random bytes, base64). Losing or changing the key makes linked banks unreadable: they must be linked again. Tokens and transaction data are never logged, and the Plaid secret never reaches a client (the iOS bundle was checked for it). Every query is scoped to the signed-in user, and linking a connection that already belongs to another user is refused.
+
+**Not built (on purpose):** real banks, webhooks and scheduled sync (after the Vercel deploy: a webhook or cron just calls `syncItem`), pending transactions, investment holdings, transfer detection between linked accounts, Plaid Link on the phone, de-duplicating against earlier CSV imports. Linking a bank you already imported by CSV creates a second set of accounts.
 
 ## Charts
 
@@ -105,10 +134,12 @@ Recharts is used in `apps/web` only (`src/components/reports/`); the mobile app 
 
 - `packages/core`, `packages/validators`: Vitest unit tests beside the code.
 - `packages/api/src/api.test.ts`: integration tests through `createCaller` against in-memory PGlite with the real migrations (`test-utils.ts`). **Every router must include a test that a second user cannot read or change the first user's rows.**
+- `packages/api/src/bank.test.ts`: the bank router and sync engine against a **fake Plaid** (`callerFor(db, user, plaidConfig)`): encryption at rest, signs and cents, balances, credit cards, paging, rules, pending, login required and recovery, generic errors, disconnecting, update mode, and the cross-user cases. The fake gives each bank its own account ids, because the database requires Plaid account ids to be unique.
+- `packages/api/src/crypto.test.ts`: encryption round trips, fresh IVs, tampering and wrong-key failures.
 - CI (`.github/workflows/ci.yml`) runs `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm build` on every pull request and on pushes to `main`. A separate `audit` job runs `pnpm audit --prod --audit-level=high` (also every Monday, so new advisories are caught in quiet weeks). It covers only packages that ship with the app: build tools such as ESLint and drizzle-kit are excluded because users can't reach them, and an advisory with no patch yet would otherwise block every pull request. It reads the lockfile, so it needs no install.
 - Dependabot (`.github/dependabot.yml`) opens weekly pull requests for the npm workspaces and the GitHub Actions. Releases wait 7 days before being proposed (security updates don't). `next` + `eslint-config-next` and the React packages are grouped because they must move together; everything else is one pull request per dependency across all workspaces, with major versions kept separate. Merge them like any other pull request: CI must be green first.
 
-Counts at the time of writing: core 139, validators 13, API 76, mobile 20 tests (plus 6 opt-in mobile integration tests that need a running server). Money and date formatting in `core` is plain code (not `Intl`), and `format-parity.test.ts` compares it with `Intl` across tens of thousands of values. The charts themselves have no automated tests (they are checked visually); everything that decides *what* they show (series, presets, folding, label spacing) lives in `core` and is tested there.
+Counts at the time of writing: core 163, validators 13, API 111, mobile 37 tests (plus 6 opt-in mobile integration tests that need a running server). Money and date formatting in `core` is plain code (not `Intl`), and `format-parity.test.ts` compares it with `Intl` across tens of thousands of values. The charts themselves have no automated tests (they are checked visually); everything that decides *what* they show (series, presets, folding, label spacing) lives in `core` and is tested there.
 
 ## Known pitfalls (learned the hard way)
 
@@ -123,6 +154,9 @@ Counts at the time of writing: core 139, validators 13, API 76, mobile 20 tests 
 - **TypeScript 6 includes no `@types` packages by default**, so any tsconfig that reads Node-using code (the mobile app, through its type-only imports from `@budget/api`) must list `"types": ["node"]`. Vitest's tsconfig loader also needs `extends` to name the full file (`expo/tsconfig.base.json`).
 - **Mobile sign-in over the network:** the phone sends `Origin`-like information in an `expo-origin` header, which the server's Expo plugin checks against `trustedOrigins`. Cookies aren't handled by the platform: the client stores the session cookie and the app sends it as a `Cookie` header, with `credentials: "omit"`. A browser can't do this (it forbids setting `Cookie`, and enforces CORS), which is why the browser preview of the mobile app can show the screens but can't complete a sign-in.
 - **The first real-iPhone test did not connect** ("The request timed out", Metro log showed no request arriving). The PC side checked out (Wi-Fi up, VPN adapter down, Windows Firewall allows the `node.exe` on Private and Public networks), so the cause is the phone side: iOS "Local Network" permission for Expo Go, or Wi-Fi client isolation. Not resolved: device testing was skipped by choice. Test with Safari on the phone first: `http://<PC Wi-Fi address>:8081/status` should say `packager-status:running`.
+- **Plaid Link can't be clicked through in the in-app browser pane.** Link opens (a good sign: keys and link token work) but clicks inside its cross-origin frame don't register. To test the rest, mint a sandbox public token from the command line (`POST https://sandbox.plaid.com/sandbox/public_token/create` with your keys, institution `ins_109508`, user `user_good` / `pass_good`) and send it to `bank.exchange` from a signed-in page. Plaid's sandbox history can arrive in stages, so compare counts only after they stop growing.
+- **Plaid account ids are globally unique** and `accounts.plaid_account_id` is unique, so test data that reuses an id across banks (or users) fails on insert. Scope the fake's ids per bank.
+- **Sandbox test data stays in your local database** (14 fake accounts for the test bank). Delete the accounts in the app, or the `.data/pglite` folder, to reset.
 - **Two network adapters on the dev PC** (Wi-Fi and a VPN). Next.js printed the VPN address as its "Network" URL; a phone can't reach it. Use the Wi-Fi address for Expo (`REACT_NATIVE_PACKAGER_HOSTNAME`) and the API URL.
 
 ## Environments
@@ -133,7 +167,10 @@ Counts at the time of writing: core 139, validators 13, API 76, mobile 20 tests 
 | `DATABASE_POOL_MAX` | Connections to open. Must be `1` for local PGlite. |
 | `BETTER_AUTH_SECRET` | 32+ character secret (`openssl rand -base64 32`). |
 | `BETTER_AUTH_URL` | Public URL of the web app. |
+| `PLAID_CLIENT_ID`, `PLAID_SECRET` | Optional. Plaid keys (sandbox keys from dashboard.plaid.com). Server only. |
+| `PLAID_ENV` | Optional. `sandbox` (default, fake banks) or `production`. |
+| `PLAID_TOKEN_ENCRYPTION_KEY` | Optional. 32 random bytes, base64: encrypts bank access tokens. Keep it; changing it forces banks to be linked again. |
 
-Each package validates its own variables with Zod in `src/env.ts`. A new variable must also go in `.env.example`, `turbo.json` `globalPassThroughEnv` and the CI workflow placeholders.
+Each package validates its own variables with Zod in `src/env.ts`. A new variable must also go in `.env.example`, `turbo.json` `globalPassThroughEnv` and the CI workflow placeholders, unless it is optional like the Plaid ones (bank sync is simply off in CI, so no placeholder is needed). Bank sync is on only when all of the Plaid keys and the encryption key are set.
 
 Local development uses **PGlite** (real Postgres in-process, served on `localhost:5433` by `pnpm dev`, data in `.data/pglite`, git-ignored; delete the folder to reset). Production is any Postgres (Neon recommended) via `DATABASE_URL`; the web app deploys to Vercel with root directory `apps/web` (see the README).

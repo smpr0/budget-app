@@ -13,7 +13,7 @@ What is built, how it behaves, and which tRPC procedures back it. Architecture i
 | 4 | Budgeting: monthly category budgets, rollover, Budget page | Done |
 | 5 | Dashboard and reports: net worth, cash flow, spending charts | Done: report API, Reports page and dashboard charts (Recharts, web only) |
 | 6 | Mobile app: Expo app in `apps/mobile`, PWA for web | In progress: 6.0 spike, 6.1 foundation, 6.2 read-only screens and 6.3 writes (add / edit / delete transactions and accounts) and 6.4 budget editing done. Verified by tests, lint, typecheck and an iOS bundle export; **not yet tried on a real iPhone**. Polish done: tab icons, haptic feedback, app icon and splash, installable web app (PWA manifest). Still to do: release builds (needs the deploy, an Apple Developer account and an Expo account), mobile charts, offline use |
-| 7 | Bank sync: Plaid sandbox, background sync | Planned |
+| 7 | Bank sync: Plaid sandbox, background sync | Sandbox sync done: link a bank on the web, accounts and transactions arrive, Sync now (web and phone), sign in again, disconnect. Tried against the real Plaid sandbox (the connect-and-sync path, balances and counts checked against Plaid; Plaid's own Link window was not clicked through in the in-app browser). Not yet: real banks, webhooks and scheduled sync (both wait for the deploy) |
 | 8 | Smart features: recurring detection, goals, AI categorisation | Planned |
 | 9 | Polish: households, 2FA, export, security review | Planned |
 
@@ -23,12 +23,12 @@ What is built, how it behaves, and which tRPC procedures back it. Architecture i
 | --- | --- |
 | `/sign-in`, `/sign-up` | Email + password auth. |
 | `/dashboard` | Net worth with its change and a 12-month sparkline, spent / income / cash flow this month, top spending categories this month, recent transactions. |
-| `/accounts` | Add / edit / delete accounts grouped by type, with balances and assets / liabilities / net worth. Liability accounts take "amount owed" as a positive number. |
+| `/accounts` | Add / edit / delete accounts grouped by type, with balances and assets / liabilities / net worth. Liability accounts take "amount owed" as a positive number. Accounts that came from a bank show a "Synced" badge. |
 | `/transactions` | Search and filter, bulk edit, add / edit / delete, add transfer, split, import CSV. |
 | `/transactions/import` | CSV import: pick account and file, map columns, preview with duplicate flags, import. |
 | `/budget` | Month switcher, budgeted / spent / left, per-category progress bars, tap to edit budget and rollover. |
 | `/reports` | Date-range presets (3M, 6M, 12M, YTD, 24M) scoping summary tiles and three charts: net worth over time, cash flow by month, spending by category. Each chart has a Chart / Table switch. |
-| `/settings` | Profile, categories (add / delete), rules (add, reorder, delete, apply to uncategorised), appearance. |
+| `/settings` | Profile, **bank connections** (connect a bank, see each connection's accounts, status and last sync, Sync now, sign in again, disconnect), categories (add / delete), rules (add, reorder, delete, apply to uncategorised), appearance. |
 
 On phones the sidebar becomes a bottom tab bar. Layouts are designed for ~375px first.
 
@@ -87,6 +87,15 @@ Signing out clears the app's cached data and revokes the session on the server.
   - **Spending by category**: ranked net spending, split parts under their own category, refunds reduce their category, income and transfers excluded. (So a month's "spent" can differ slightly between cash flow and category spending when there are refunds.)
   - The range is an inclusive list of months, at most 60.
 
+### Bank sync
+- **Connect** (web, Settings): Plaid Link opens, you sign in at your bank (the app never sees the password), and the bank's accounts and transactions are brought in. In Plaid's sandbox the test bank login is `user_good` / `pass_good`.
+- **Accounts** keep the name Plaid gives them (rename freely), are typed automatically (checking, savings, credit card, loan, investment), and their **balance always equals the bank's**: it is re-matched on every sync. Only US-dollar accounts are imported.
+- **Transactions** get your rules' categories on arrival. When the bank later changes one, amount, date and merchant update, but your **category and notes are kept**. Pending transactions wait until they post. Removed ones disappear.
+- **Sync now** (web and phone) is safe to press repeatedly. If it reports "sign in again", use **Sign in again** on the web: it reconnects the same bank without duplicating anything.
+- **Disconnect** stops new transactions and keeps everything already imported as ordinary accounts and transactions. Linking a bank you already imported from CSV creates a second set of accounts (no merging yet).
+- Off by default: with no Plaid keys the card says "Bank sync isn't set up on this server".
+- Setup, security and limits are in [ARCHITECTURE.md](ARCHITECTURE.md) ("Bank sync (Plaid)").
+
 ## tRPC API reference
 
 All procedures except sign-in are `protectedProcedure`: they require a session and scope every query to the signed-in user. Routers are in `packages/api/src/routers/`, registered in `src/root.ts`. Inputs are Zod schemas from `@budget/validators`.
@@ -102,12 +111,14 @@ All procedures except sign-in are `protectedProcedure`: they require a session a
 | `budget` | `month`, `set`, `clear` |
 | `report` | `netWorth`, `cashFlow`, `spendingByCategory` |
 | `dashboard` | `summary` |
+| `bank` | `status` (is it configured), `list` (connections with their accounts; never the token), `linkToken` (new bank, or `itemId` to sign in again), `exchange`, `sync`, `syncAll`, `remove` |
 
 Shared queries used by several routers (list filters, duplicate detection, rules loading, per-category totals, cash flow, net-worth inputs) are in `packages/api/src/queries.ts`.
 
 ## What's next
 
 1. **Phase 6 remainder:** run the app on a real iPhone, deploy (Vercel + Neon), then release builds. (Mobile charts will be rebuilt there with a native chart library; the report API, range presets, folding and label helpers in `core` are shared.)
-2. Later: Plaid bank sync, recurring-transaction detection, goals, AI categorisation, households, 2FA, export, security review.
+2. **Phase 7 remainder (after the deploy):** real banks (a Plaid Trial or paid plan, production keys, HTTPS), webhooks and a scheduled sync that call `syncItem`, Plaid Link on the phone (needs a development build).
+3. Later: recurring-transaction detection, goals, AI categorisation, households, 2FA, export, security review.
 
-Ideas not yet scheduled: a custom date range and remembering the chosen range on Reports, an opt-in texture fill for the charts (for color-blind readers, print and forced-colors), a user time-zone setting (so "this month" isn't UTC), collapsing category groups on the Budget page, editing an existing rule in the UI, auto-detecting transfers in imports, handling a deleted account's orphaned transfer leg.
+Ideas not yet scheduled: merging a linked bank with accounts already imported by CSV, showing pending transactions, transfer detection between linked accounts, investment holdings, a custom date range and remembering the chosen range on Reports, an opt-in texture fill for the charts (for color-blind readers, print and forced-colors), a user time-zone setting (so "this month" isn't UTC), collapsing category groups on the Budget page, editing an existing rule in the UI, auto-detecting transfers in imports, handling a deleted account's orphaned transfer leg.
