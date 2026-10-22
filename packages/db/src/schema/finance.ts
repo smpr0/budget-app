@@ -15,6 +15,7 @@ import {
 } from "drizzle-orm/pg-core";
 
 import { user } from "./auth";
+import { plaidItems } from "./banking";
 
 // Money columns are integer cents (bigint, mode "number": safe up to ~90 trillion cents).
 // Every table is scoped by user_id; queries must always filter on it.
@@ -75,9 +76,14 @@ export const accounts = pgTable(
     currency: text("currency").notNull().default("USD"),
     /** Balance before the first transaction. Liabilities are negative. */
     openingBalanceCents: bigint("opening_balance_cents", { mode: "number" }).notNull().default(0),
+    /** Set for accounts that arrive through a bank connection; null for accounts the user typed in. */
+    plaidItemId: text("plaid_item_id").references(() => plaidItems.id, { onDelete: "set null" }),
+    plaidAccountId: text("plaid_account_id").unique(),
+    /** Last four digits of the account number, as the bank reports them. */
+    mask: text("mask"),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   },
-  (table) => [index("accounts_user_idx").on(table.userId)],
+  (table) => [index("accounts_user_idx").on(table.userId), index("accounts_plaid_item_idx").on(table.plaidItemId)],
 );
 
 export const transactions = pgTable(
@@ -97,6 +103,8 @@ export const transactions = pgTable(
     notes: text("notes"),
     /** Both legs of a transfer between accounts share this id; null for ordinary transactions. */
     transferId: text("transfer_id"),
+    /** The bank's id for this transaction; null for ones the user typed in or imported from CSV. */
+    plaidTransactionId: text("plaid_transaction_id"),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp("updated_at", { withTimezone: true })
       .defaultNow()
@@ -104,6 +112,7 @@ export const transactions = pgTable(
       .notNull(),
   },
   (table) => [
+    unique("transactions_user_plaid_transaction_unique").on(table.userId, table.plaidTransactionId),
     index("transactions_user_date_idx").on(table.userId, table.date),
     index("transactions_account_idx").on(table.accountId),
     index("transactions_category_idx").on(table.categoryId),

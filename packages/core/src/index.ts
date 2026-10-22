@@ -8,3 +8,4 @@ export * from "./transfers";
 export * from "./splits";
 export * from "./budgets";
 export * from "./reports";
+export * from "./plaid";
