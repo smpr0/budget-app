@@ -1,6 +1,15 @@
 import { addMonths, monthsBetween, type MonthString } from "./budgets";
 import type { Cents } from "./money";
 
+/**
+ * Width of a progress or comparison bar as a whole percent (0 to 100) of `max`. Negative or missing values give 0,
+ * anything above `max` is capped, and a tiny non-zero value still shows at least 2% so it stays visible.
+ */
+export function barPercent(value: Cents, max: Cents): number {
+  if (!(max > 0) || !(value > 0)) return 0;
+  return Math.min(100, Math.max(2, Math.round((value / max) * 100)));
+}
+
 /** Reports never span more than this many months (five years). */
 export const MAX_REPORT_MONTHS = 60;
 

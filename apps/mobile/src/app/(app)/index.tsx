@@ -1,54 +1,105 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
-import { ActivityIndicator, Text, View } from "react-native";
+import { addMonths, barPercent, formatCents, formatDateString, monthOf, toUtcDateString } from "@budget/core";
+import { useQuery } from "@tanstack/react-query";
+import { Text, View } from "react-native";
 
-import { ErrorText, PrimaryButton, Screen } from "@/components/ui";
-import { authClient } from "@/lib/auth-client";
+import { Bar, Card, Money, Muted, QueryState, SectionTitle, Stat, Title } from "@/components/data";
+import { Screen } from "@/components/ui";
 import { useTRPC } from "@/lib/trpc";
 
-/** Placeholder home: proves the whole chain works (session cookie, API call, database) until the real tabs arrive. */
-export default function HomeScreen() {
-  const trpc = useTRPC();
-  const queryClient = useQueryClient();
-  const me = useQuery(trpc.user.me.queryOptions());
-  const [signingOut, setSigningOut] = useState(false);
+const TOP_CATEGORIES = 5;
 
-  async function signOut() {
-    setSigningOut(true);
-    try {
-      await authClient.signOut();
-    } finally {
-      // Another person may sign in next on this phone: never keep the previous person's data.
-      queryClient.clear();
-    }
-  }
+export default function DashboardScreen() {
+  const trpc = useTRPC();
+  // "This month" is the UTC month, the same as the web dashboard.
+  const month = monthOf(toUtcDateString(new Date()));
+  const me = useQuery(trpc.user.me.queryOptions());
+  const summary = useQuery(trpc.dashboard.summary.queryOptions());
+  const netWorth = useQuery(trpc.report.netWorth.queryOptions({ from: addMonths(month, -11), to: month }));
+  const spending = useQuery(trpc.report.spendingByCategory.queryOptions({ from: month, to: month }));
+
+  const refreshing = summary.isRefetching || netWorth.isRefetching || spending.isRefetching;
+  const refresh = () => Promise.all([summary.refetch(), netWorth.refetch(), spending.refetch()]);
+
+  const firstPoint = netWorth.data?.points[0];
+  const change = summary.data && firstPoint ? summary.data.netWorthCents - firstPoint.netWorthCents : null;
+  const topSpending = spending.data?.items.slice(0, TOP_CATEGORIES) ?? [];
+  const biggest = topSpending[0]?.spentCents ?? 0;
 
   return (
-    <Screen>
-      {me.isPending ? (
-        <View className="items-center py-10">
-          <ActivityIndicator />
-        </View>
-      ) : me.isError ? (
-        <>
-          <ErrorText>Couldn&apos;t load your account. Check that your computer&apos;s server is running.</ErrorText>
-          <PrimaryButton title="Try again" onPress={() => me.refetch()} pending={me.isRefetching} />
-        </>
-      ) : (
-        <>
-          <Text className="mt-4 text-3xl font-bold text-neutral-900 dark:text-neutral-50">
-            Hi, {me.data.name.split(" ")[0]}
-          </Text>
-          <Text className="text-base text-neutral-500 dark:text-neutral-400">{me.data.email}</Text>
-          <View className="rounded-2xl bg-blue-600 p-4">
-            <Text className="text-base font-semibold text-white">Connected</Text>
-            <Text className="text-sm text-blue-100">
-              Signed in, and reading your account from the server. Your accounts and budgets arrive in the next step.
-            </Text>
-          </View>
-        </>
-      )}
-      <PrimaryButton title="Sign out" onPress={signOut} pending={signingOut} secondary />
+    <Screen edges={["top"]} onRefresh={refresh} refreshing={refreshing}>
+      <Title>{me.data ? `Hi, ${me.data.name.split(" ")[0]}` : "Home"}</Title>
+
+      <QueryState query={summary} what="your summary">
+        {summary.data ? (
+          <>
+            <Card>
+              <Muted>Net worth</Muted>
+              <Money cents={summary.data.netWorthCents} className="text-3xl font-bold" />
+              {change !== null && firstPoint ? (
+                <Muted>
+                  {change >= 0 ? "Up " : "Down "}
+                  {formatCents(Math.abs(change))} in the last 12 months
+                </Muted>
+              ) : null}
+              <View className="flex-row gap-4 border-t border-neutral-200 pt-3 dark:border-neutral-800">
+                <Stat label="Assets" cents={summary.data.assetsCents} />
+                <Stat label="Liabilities" cents={summary.data.liabilitiesCents} />
+              </View>
+            </Card>
+
+            <Card>
+              <SectionTitle>This month</SectionTitle>
+              <View className="flex-row gap-4">
+                <Stat label="Income" cents={summary.data.incomeCents} tone />
+                <Stat label="Spent" cents={summary.data.spentCents} />
+                <Stat label="Cash flow" cents={summary.data.cashFlowCents} tone />
+              </View>
+            </Card>
+
+            <Card>
+              <SectionTitle>Top spending</SectionTitle>
+              {spending.isPending ? (
+                <Muted>Loading…</Muted>
+              ) : spending.isError ? (
+                <Muted>Couldn&apos;t load spending.</Muted>
+              ) : topSpending.length === 0 ? (
+                <Muted>No spending yet this month.</Muted>
+              ) : (
+                topSpending.map((item) => (
+                  <View key={item.categoryId ?? "uncategorized"} className="gap-1.5">
+                    <View className="flex-row justify-between gap-3">
+                      <Text className="flex-1 text-base text-neutral-900 dark:text-neutral-50" numberOfLines={1}>
+                        {item.name}
+                      </Text>
+                      <Money cents={item.spentCents} className="text-base font-medium" />
+                    </View>
+                    <Bar percent={barPercent(item.spentCents, biggest)} color="bg-orange-500" />
+                  </View>
+                ))
+              )}
+            </Card>
+
+            <Card>
+              <SectionTitle>Recent activity</SectionTitle>
+              {summary.data.recent.length === 0 ? (
+                <Muted>No transactions yet. Add some on the web app.</Muted>
+              ) : (
+                summary.data.recent.map((tx) => (
+                  <View key={tx.id} className="flex-row items-center justify-between gap-3">
+                    <View className="flex-1">
+                      <Text className="text-base text-neutral-900 dark:text-neutral-50" numberOfLines={1}>
+                        {tx.merchant}
+                      </Text>
+                      <Muted>{formatDateString(tx.date)}</Muted>
+                    </View>
+                    <Money cents={tx.amountCents} tone className="text-base font-medium" />
+                  </View>
+                ))
+              )}
+            </Card>
+          </>
+        ) : null}
+      </QueryState>
     </Screen>
   );
 }

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  barPercent,
   cashFlowSeries,
   foldSpending,
   labelledMonths,
@@ -11,6 +12,29 @@ import {
   rankSpending,
   REPORT_PRESETS,
 } from "./reports";
+
+describe("barPercent", () => {
+  it("scales a value against the maximum", () => {
+    expect(barPercent(50, 200)).toBe(25);
+    expect(barPercent(200, 200)).toBe(100);
+  });
+
+  it("caps values above the maximum", () => {
+    expect(barPercent(500, 200)).toBe(100);
+  });
+
+  it("gives 0 for zero, negative or unusable input", () => {
+    expect(barPercent(0, 200)).toBe(0);
+    expect(barPercent(-5, 200)).toBe(0);
+    expect(barPercent(50, 0)).toBe(0);
+    expect(barPercent(50, -1)).toBe(0);
+    expect(barPercent(Number.NaN, 200)).toBe(0);
+  });
+
+  it("keeps a tiny non-zero value visible", () => {
+    expect(barPercent(1, 1_000_000)).toBe(2);
+  });
+});
 
 describe("presetRange", () => {
   it("ends at the current month and covers the stated number of months", () => {
