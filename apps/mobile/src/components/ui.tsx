@@ -4,20 +4,38 @@ import {
   KeyboardAvoidingView,
   Platform,
   Pressable,
+  RefreshControl,
   ScrollView,
   Text,
   TextInput,
   type TextInputProps,
   View,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { type Edge, SafeAreaView } from "react-native-safe-area-context";
 
-/** A scrolling screen that stays clear of the notch, the home indicator and the keyboard. */
-export function Screen({ children }: { children: ReactNode }) {
+/**
+ * A scrolling screen that stays clear of the notch, the home indicator and the keyboard. Pass `onRefresh` to add
+ * pull to refresh. Screens inside the tab bar use `edges={["top"]}`: the tab bar already clears the bottom.
+ */
+export function Screen({
+  children,
+  edges,
+  onRefresh,
+  refreshing = false,
+}: {
+  children: ReactNode;
+  edges?: Edge[];
+  onRefresh?: () => void;
+  refreshing?: boolean;
+}) {
   return (
-    <SafeAreaView className="flex-1 bg-white dark:bg-neutral-950">
+    <SafeAreaView edges={edges} className="flex-1 bg-white dark:bg-neutral-950">
       <KeyboardAvoidingView className="flex-1" behavior={Platform.OS === "ios" ? "padding" : undefined}>
-        <ScrollView keyboardShouldPersistTaps="handled" contentContainerClassName="grow gap-4 p-5">
+        <ScrollView
+          keyboardShouldPersistTaps="handled"
+          contentContainerClassName="grow gap-4 p-5"
+          refreshControl={onRefresh ? <RefreshControl refreshing={refreshing} onRefresh={onRefresh} /> : undefined}
+        >
           {children}
         </ScrollView>
       </KeyboardAvoidingView>
