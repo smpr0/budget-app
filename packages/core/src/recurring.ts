@@ -85,6 +85,16 @@ export function merchantKey(merchant: string): string {
   return words.slice(0, 3).join(" ");
 }
 
+/**
+ * Whether two merchant keys are the same merchant. Equal keys match, and so does a shorter key that starts the longer
+ * one on a word boundary, because a name typed by hand ("Netflix") has to find the bank's version of it
+ * ("NETFLIX.COM 866-579-7172", key "netflix com"). An empty key matches nothing.
+ */
+export function keysMatch(a: string, b: string): boolean {
+  if (a === "" || b === "") return false;
+  return a === b || a.startsWith(`${b} `) || b.startsWith(`${a} `);
+}
+
 // ---- Dates --------------------------------------------------------------------------------------------------------
 
 /**
@@ -249,7 +259,7 @@ export function findPayment(item: RecurringItemState, candidates: readonly Recur
   const earliest = addDays(item.nextDate, -MATCH_DAYS);
   const matches = candidates.filter(
     (c) =>
-      merchantKey(c.merchant) === item.merchantKey &&
+      keysMatch(merchantKey(c.merchant), item.merchantKey) &&
       sameDirection(c.amountCents, item.expectedAmountCents) &&
       c.date >= earliest &&
       (item.lastDate === null || c.date > item.lastDate) &&

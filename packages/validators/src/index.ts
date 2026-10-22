@@ -1,4 +1,16 @@
-import { ACCOUNT_TYPES, isValidDateString, isValidMonthString, MAX_REPORT_MONTHS, MAX_SPLITS, monthsBetween, RULE_DIRECTIONS, RULE_MATCH_TYPES } from "@budget/core";
+import {
+  ACCOUNT_TYPES,
+  isValidDateString,
+  isValidMonthString,
+  MAX_REPORT_MONTHS,
+  MAX_SPLITS,
+  merchantKey,
+  monthsBetween,
+  RECURRING_FREQUENCIES,
+  RECURRING_KINDS,
+  RULE_DIRECTIONS,
+  RULE_MATCH_TYPES,
+} from "@budget/core";
 import { z } from "zod";
 
 /** Shared by forms (web + mobile) and tRPC input. */
@@ -180,3 +192,30 @@ export const reportRangeInput = z
     message: `Reports can cover at most ${MAX_REPORT_MONTHS} months`,
     path: ["to"],
   });
+
+/**
+ * A recurring bill, subscription or paycheck entered by hand (or edited). The amount is typed without a sign: the kind
+ * decides whether it is money out (expense) or in (income).
+ */
+export const recurringInput = z.object({
+  merchant: z
+    .string()
+    .trim()
+    .min(1, "Enter a name")
+    .max(120)
+    .refine((value) => merchantKey(value) !== "", "Enter a name with some letters"),
+  kind: z.enum(RECURRING_KINDS),
+  frequency: z.enum(RECURRING_FREQUENCIES),
+  amountCents: cents.min(1, "Amount must be more than zero"),
+  /** When the next one is expected. */
+  nextDate: dateString,
+  accountId: id.nullable(),
+  categoryId: id.nullable(),
+  /** A bill whose amount varies (utilities): the amount is treated as an average. */
+  variable: z.boolean(),
+});
+export type RecurringInput = z.infer<typeof recurringInput>;
+
+export const recurringUpdateInput = recurringInput.extend({ id });
+
+export const recurringListInput = z.object({ includeDismissed: z.boolean().default(false) }).optional();
