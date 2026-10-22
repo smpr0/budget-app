@@ -1,11 +1,30 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { router } from "expo-router";
 import { useState } from "react";
+import { Pressable, Text, View } from "react-native";
 
 import { BankConnections } from "@/components/bank-connections";
 import { Card, Muted, SectionTitle, Title } from "@/components/data";
 import { PrimaryButton, Screen } from "@/components/ui";
 import { authClient } from "@/lib/auth-client";
 import { useTRPC } from "@/lib/trpc";
+
+function NavRow({ title, subtitle, onPress }: { title: string; subtitle: string; onPress: () => void }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={title}
+      onPress={onPress}
+      className="flex-row items-center justify-between gap-3 py-1 active:opacity-60"
+    >
+      <View className="flex-1">
+        <Text className="text-base font-medium text-neutral-900 dark:text-neutral-50">{title}</Text>
+        <Muted>{subtitle}</Muted>
+      </View>
+      <Text className="text-xl text-neutral-400">›</Text>
+    </Pressable>
+  );
+}
 
 export default function MoreScreen() {
   const trpc = useTRPC();
@@ -29,6 +48,11 @@ export default function MoreScreen() {
       <Card>
         <SectionTitle>{me.data?.name ?? "Your account"}</SectionTitle>
         <Muted>{me.data?.email ?? " "}</Muted>
+      </Card>
+      <Card>
+        <SectionTitle>Plan</SectionTitle>
+        <NavRow title="Recurring" subtitle="Bills, subscriptions and paychecks" onPress={() => router.push("/recurring")} />
+        <NavRow title="Goals" subtitle="Savings targets and progress" onPress={() => router.push("/goals")} />
       </Card>
       <BankConnections />
       <Card>

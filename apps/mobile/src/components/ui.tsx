@@ -63,30 +63,36 @@ export function PrimaryButton({
   onPress,
   pending = false,
   secondary = false,
+  small = false,
+  label,
 }: {
   title: string;
   onPress: () => void;
   pending?: boolean;
   secondary?: boolean;
+  /** A shorter button for actions inside a list row. */
+  small?: boolean;
+  /** What a screen reader says, when the title alone isn't enough (for example "Track Netflix"). */
+  label?: string;
 }) {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={title}
+      accessibilityLabel={label ?? title}
       accessibilityState={{ disabled: pending, busy: pending }}
       disabled={pending}
       onPress={() => {
         void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
         onPress();
       }}
-      className={`h-12 items-center justify-center rounded-xl ${
+      className={`items-center justify-center rounded-xl ${small ? "h-10 flex-1 px-3" : "h-12"} ${
         secondary ? "bg-neutral-200 active:bg-neutral-300 dark:bg-neutral-800 dark:active:bg-neutral-700" : "bg-blue-600 active:bg-blue-700"
       } ${pending ? "opacity-60" : ""}`}
     >
       {pending ? (
         <ActivityIndicator color={secondary ? undefined : "#ffffff"} />
       ) : (
-        <Text className={`text-base font-semibold ${secondary ? "text-neutral-900 dark:text-neutral-50" : "text-white"}`}>
+        <Text className={`${small ? "text-sm" : "text-base"} font-semibold ${secondary ? "text-neutral-900 dark:text-neutral-50" : "text-white"}`}>
           {title}
         </Text>
       )}

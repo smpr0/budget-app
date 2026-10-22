@@ -4,6 +4,8 @@ import { addDays, addMonthsToDate } from "./dates";
 import {
   advanceAfterPayment,
   billStatus,
+  billStatusLabel,
+  priceChangeLabel,
   classifyGaps,
   detectRecurring,
   findPayment,
@@ -60,6 +62,44 @@ describe("merchantKey", () => {
 
   it("is empty for text with nothing usable", () => {
     expect(merchantKey("#### 1234")).toBe("");
+  });
+});
+
+describe("billStatusLabel", () => {
+  const item = (billStatus: Parameters<typeof billStatusLabel>[0]["billStatus"], daysUntilNext: number) => ({ billStatus, daysUntilNext, nextDate: "2026-11-17" });
+
+  it("says how late an overdue bill is", () => {
+    expect(billStatusLabel(item("overdue", -10))).toBe("Overdue by 10 days");
+    expect(billStatusLabel(item("overdue", -3))).toBe("Overdue by 3 days");
+  });
+
+  it("says when a due bill is due, in singular and plural", () => {
+    expect(billStatusLabel(item("due", 0))).toBe("Due today");
+    expect(billStatusLabel(item("due", 1))).toBe("Due in 1 day");
+    expect(billStatusLabel(item("due", 5))).toBe("Due in 5 days");
+    expect(billStatusLabel(item("due", -1))).toBe("Due 1 day ago");
+    expect(billStatusLabel(item("due", -2))).toBe("Due 2 days ago");
+  });
+
+  it("gives the next date for paid and upcoming bills", () => {
+    expect(billStatusLabel(item("paid", 20))).toBe("Paid · next Nov 17, 2026");
+    expect(billStatusLabel(item("upcoming", 20))).toBe("Next Nov 17, 2026");
+  });
+
+  it("has nothing to say for an item that isn't tracked", () => {
+    expect(billStatusLabel(item(null, 5))).toBeNull();
+  });
+});
+
+describe("priceChangeLabel", () => {
+  it("shows the old and new price, up or down", () => {
+    expect(priceChangeLabel(-1549, -1799)).toBe("Price up: was $15.49, now $17.99");
+    expect(priceChangeLabel(-1799, -1549)).toBe("Price down: was $17.99, now $15.49");
+    expect(priceChangeLabel(300000, 330000)).toBe("Price up: was $3,000.00, now $3,300.00");
+  });
+
+  it("is null without a recorded change", () => {
+    expect(priceChangeLabel(null, -1799)).toBeNull();
   });
 });
 

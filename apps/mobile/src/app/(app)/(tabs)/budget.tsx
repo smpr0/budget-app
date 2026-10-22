@@ -44,12 +44,30 @@ export default function BudgetScreen() {
               <View className="flex-row gap-4">
                 <Stat label="Budgeted" cents={data.budgetedCents} />
                 <Stat label="Spent" cents={data.spentCents} />
-                <Stat label={data.remainingCents < 0 ? "Over" : "Left"} cents={Math.abs(data.remainingCents)} />
+                {data.goalsCents > 0 ? <Stat label="Goals" cents={data.goalsCents} /> : null}
+                <Stat label={data.leftCents < 0 ? "Over" : "Left"} cents={Math.abs(data.leftCents)} />
               </View>
               {data.unbudgetedSpentCents > 0 ? (
                 <Muted>{formatCents(data.unbudgetedSpentCents)} spent in categories without a budget</Muted>
               ) : null}
             </Card>
+
+            {data.goals.length > 0 ? (
+              <Card>
+                <SectionTitle>Set aside for goals</SectionTitle>
+                {data.goals.map((line) => (
+                  <View key={line.id} className="flex-row items-center justify-between gap-3">
+                    <Text className="flex-1 text-base text-neutral-900 dark:text-neutral-50" numberOfLines={1}>
+                      {line.name}
+                    </Text>
+                    <Text className="text-base font-medium text-neutral-900 dark:text-neutral-50">{formatCents(line.amountCents)} a month</Text>
+                  </View>
+                ))}
+                <Pressable accessibilityRole="button" accessibilityLabel="Open goals" onPress={() => router.push("/goals")}>
+                  <Text className="text-sm font-medium text-blue-700 dark:text-blue-400">See your goals</Text>
+                </Pressable>
+              </Card>
+            ) : null}
 
             {data.groups.map((group) => (
               <Card key={group.id}>

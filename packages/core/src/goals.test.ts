@@ -6,6 +6,7 @@ import {
   FULL_SHARE_BPS,
   goalBudgetCents,
   goalProgress,
+  goalStandingLabel,
   goalStatus,
   monthlyNeeded,
   projectedDate,
@@ -125,6 +126,25 @@ describe("goalStatus", () => {
 
   it("has no judgement without a target date", () => {
     expect(goalStatus({ ...base, targetDate: null, projected: null })).toBe("no_date");
+  });
+});
+
+describe("goalStandingLabel", () => {
+  it("describes where an active goal stands", () => {
+    const label = (standing: Parameters<typeof goalStandingLabel>[0]["standing"]) => goalStandingLabel({ status: "active", standing, completedOn: null });
+    expect(label("complete")).toBe("Target reached");
+    expect(label("on_track")).toBe("On track");
+    expect(label("behind")).toBe("Behind");
+    expect(label("overdue")).toBe("Past its date");
+    expect(label("needs_history")).toBe("Needs a few months of history");
+    expect(label("no_date")).toBe("No target date");
+    expect(label(null)).toBeNull();
+  });
+
+  it("says completed with the date, and archived", () => {
+    expect(goalStandingLabel({ status: "completed", standing: null, completedOn: "2026-10-22" })).toBe("Completed Oct 22, 2026");
+    expect(goalStandingLabel({ status: "completed", standing: null, completedOn: null })).toBe("Completed");
+    expect(goalStandingLabel({ status: "archived", standing: null, completedOn: "2026-10-22" })).toBe("Archived");
   });
 });
 
