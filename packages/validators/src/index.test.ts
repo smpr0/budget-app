@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { accountInput, transactionInput, transactionListInput } from "./index";
+import { accountInput, reportRangeInput, transactionInput, transactionListInput } from "./index";
 
 const validTransaction = {
   accountId: "acc_1",
@@ -67,5 +67,18 @@ describe("transactionListInput", () => {
 
   it("ignores the extra `direction` field tRPC infinite queries send", () => {
     expect(transactionListInput.safeParse({ direction: "forward", cursor: 0 }).success).toBe(true);
+  });
+});
+
+describe("reportRangeInput", () => {
+  it("accepts an inclusive month range up to five years", () => {
+    expect(reportRangeInput.safeParse({ from: "2026-03", to: "2026-03" }).success).toBe(true);
+    expect(reportRangeInput.safeParse({ from: "2021-11", to: "2026-10" }).success).toBe(true);
+  });
+  it("rejects reversed, too-long and malformed ranges", () => {
+    expect(reportRangeInput.safeParse({ from: "2026-04", to: "2026-03" }).success).toBe(false);
+    expect(reportRangeInput.safeParse({ from: "2021-10", to: "2026-10" }).success).toBe(false);
+    expect(reportRangeInput.safeParse({ from: "2026-3", to: "2026-04" }).success).toBe(false);
+    expect(reportRangeInput.safeParse({ from: "2026-01", to: "2026-13" }).success).toBe(false);
   });
 });

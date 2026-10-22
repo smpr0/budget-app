@@ -26,6 +26,12 @@ export function monthsBetween(from: MonthString, to: MonthString): number {
   return (ty - fy) * 12 + (tm - fm);
 }
 
+/** Last calendar day of a month: "2026-02" -> "2026-02-28". */
+export function monthEndDate(month: MonthString): string {
+  const [year, m] = month.split("-").map(Number) as [number, number];
+  return `${month}-${String(new Date(Date.UTC(year, m, 0)).getUTCDate()).padStart(2, "0")}`;
+}
+
 /** "2026-03" for any date string "2026-03-17". */
 export function monthOf(date: string): MonthString {
   return date.slice(0, 7);

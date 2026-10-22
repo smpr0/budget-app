@@ -1,4 +1,4 @@
-import { addMonths, budgetProgress, MAX_ROLLOVER_MONTHS, monthOf, type BudgetEntry } from "@budget/core";
+import { addMonths, budgetProgress, MAX_ROLLOVER_MONTHS, monthEndDate, monthOf, type BudgetEntry } from "@budget/core";
 import { and, asc, budgets, categories, categoryGroups, eq, hasCategories, seedDefaultCategories } from "@budget/db";
 import { budgetClearInput, budgetMonthInput, budgetSetInput } from "@budget/validators";
 import { TRPCError } from "@trpc/server";
@@ -8,10 +8,6 @@ import { createTRPCRouter, protectedProcedure } from "../trpc";
 
 /** Budgets are stored against the first day of their month. */
 const monthStart = (month: string) => `${month}-01`;
-const monthEnd = (month: string) => {
-  const [year, m] = month.split("-").map(Number) as [number, number];
-  return `${month}-${String(new Date(Date.UTC(year, m, 0)).getUTCDate()).padStart(2, "0")}`;
-};
 
 export const budgetRouter = createTRPCRouter({
   /**
@@ -40,7 +36,7 @@ export const budgetRouter = createTRPCRouter({
       ctx.db.select().from(budgets).where(eq(budgets.userId, userId)),
       categoryMonthlyTotals(ctx.db, userId, {
         from: monthStart(addMonths(input.month, -MAX_ROLLOVER_MONTHS)),
-        to: monthEnd(input.month),
+        to: monthEndDate(input.month),
       }),
     ]);
 
