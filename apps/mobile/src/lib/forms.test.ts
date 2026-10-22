@@ -1,6 +1,30 @@
 import { describe, expect, it } from "vitest";
 
-import { buildAccountInput, buildTransactionInput } from "./forms";
+import { buildAccountInput, buildBudgetInput, buildTransactionInput } from "./forms";
+
+describe("buildBudgetInput", () => {
+  const budget = { categoryId: "cat1", month: "2026-03", amount: "250", rollover: true };
+
+  it("converts the amount to cents and keeps the rollover choice", () => {
+    expect(buildBudgetInput(budget)).toEqual({
+      ok: true,
+      value: { categoryId: "cat1", month: "2026-03", amountCents: 25000, rollover: true },
+    });
+  });
+
+  it("treats an empty amount as zero", () => {
+    expect(buildBudgetInput({ ...budget, amount: "" })).toMatchObject({ ok: true, value: { amountCents: 0 } });
+  });
+
+  it("rejects unreadable and negative amounts", () => {
+    expect(buildBudgetInput({ ...budget, amount: "lots" })).toMatchObject({ ok: false });
+    expect(buildBudgetInput({ ...budget, amount: "-5" })).toEqual({ ok: false, error: "Budget can't be negative" });
+  });
+
+  it("rejects a malformed month", () => {
+    expect(buildBudgetInput({ ...budget, month: "March" })).toMatchObject({ ok: false });
+  });
+});
 
 const base = {
   accountId: "acc1",

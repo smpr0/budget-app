@@ -7,6 +7,7 @@ export default function AppLayout() {
       <Stack.Screen name="(tabs)" />
       <Stack.Screen name="transaction-form" options={{ presentation: "modal" }} />
       <Stack.Screen name="account-form" options={{ presentation: "modal" }} />
+      <Stack.Screen name="budget-form" options={{ presentation: "modal" }} />
     </Stack>
   );
 }

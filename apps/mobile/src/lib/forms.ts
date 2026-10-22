@@ -3,7 +3,7 @@ import {
   parseAmountToCents,
   startingBalanceToStored,
 } from "@budget/core";
-import { accountInput, transactionInput } from "@budget/validators";
+import { accountInput, budgetSetInput, transactionInput } from "@budget/validators";
 
 export type FormResult<T> = { ok: true; value: T } | { ok: false; error: string };
 
@@ -33,6 +33,25 @@ export function buildTransactionInput(fields: {
     amountCents: fields.kind === "expense" ? -Math.abs(cents) : Math.abs(cents),
     merchant: fields.merchant,
     notes: fields.notes,
+  });
+  return parsed.success ? { ok: true, value: parsed.data } : { ok: false, error: firstMessage(parsed.error.issues) };
+}
+
+/** A monthly budget from `month` onward. An empty amount means zero; a negative amount is rejected. */
+export function buildBudgetInput(fields: {
+  categoryId: string;
+  month: string;
+  amount: string;
+  rollover: boolean;
+}): FormResult<ReturnType<typeof budgetSetInput.parse>> {
+  const cents = fields.amount.trim() === "" ? 0 : parseAmountToCents(fields.amount);
+  if (cents === null) return { ok: false, error: "Enter an amount like 250 or 250.00" };
+
+  const parsed = budgetSetInput.safeParse({
+    categoryId: fields.categoryId,
+    month: fields.month,
+    amountCents: cents,
+    rollover: fields.rollover,
   });
   return parsed.success ? { ok: true, value: parsed.data } : { ok: false, error: firstMessage(parsed.error.issues) };
 }

@@ -5,7 +5,7 @@ A personal finance and budgeting app for web and (soon) mobile, built as a Turbo
 | Workspace | What it is |
 | --- | --- |
 | `apps/web` | Next.js 16 web app: dashboard, accounts, transactions, budgets, reports (Recharts), settings, auth |
-| `apps/mobile` | Expo (React Native) iPhone app, in progress: sign in / sign up / sign out and Home, Accounts, Activity and Budget tabs, with add / edit / delete for transactions and accounts |
+| `apps/mobile` | Expo (React Native) iPhone app, in progress: sign in / sign up / sign out and Home, Accounts, Activity and Budget tabs, with add / edit / delete for transactions and accounts and budget editing |
 | `packages/api` | tRPC API: the one place app data is read and written (shared with the future mobile app) |
 | `packages/auth` | Better Auth (email + password) |
 | `packages/db` | Drizzle ORM schema, migrations and Postgres client |
