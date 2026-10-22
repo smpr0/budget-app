@@ -241,11 +241,15 @@ export async function monthlyCashFlow(db: Database, userId: string, range: { fro
 }
 
 /**
- * What `netWorthSeries` needs for each account: its balance before `range.from` (opening balance plus earlier
- * transactions) and the change in each month of the range. Transfers are included, since they move money between
- * accounts.
+ * Each account's balance before `range.from` (opening balance plus earlier transactions) and the change in each
+ * month of the range, keyed by account. Transfers are included, since they move money between accounts. Net worth
+ * and goal projections both read this.
  */
-export async function netWorthInputs(db: Database, userId: string, range: { from: string; to: string }): Promise<NetWorthAccount[]> {
+export async function accountBalanceHistory(
+  db: Database,
+  userId: string,
+  range: { from: string; to: string },
+): Promise<(NetWorthAccount & { id: string })[]> {
   const month = sql<string>`to_char(${transactions.date}, 'YYYY-MM')`;
   const [accountRows, before, changes] = await Promise.all([
     db
@@ -267,10 +271,20 @@ export async function netWorthInputs(db: Database, userId: string, range: { from
 
   const beforeByAccount = new Map(before.map((row) => [row.accountId, Number(row.totalCents)]));
   return accountRows.map((account) => ({
+    id: account.id,
     isLiability: isLiability(account.type),
     balanceBeforeCents: account.openingBalanceCents + (beforeByAccount.get(account.id) ?? 0),
     changeByMonth: Object.fromEntries(
       changes.filter((row) => row.accountId === account.id).map((row) => [row.month, Number(row.totalCents)]),
     ),
+  }));
+}
+
+/** What `netWorthSeries` needs for each account: the same history without the account ids. */
+export async function netWorthInputs(db: Database, userId: string, range: { from: string; to: string }): Promise<NetWorthAccount[]> {
+  return (await accountBalanceHistory(db, userId, range)).map(({ isLiability, balanceBeforeCents, changeByMonth }) => ({
+    isLiability,
+    balanceBeforeCents,
+    changeByMonth,
   }));
 }
