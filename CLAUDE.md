@@ -2,6 +2,8 @@
 
 # Budget App
 
+See also `docs/ARCHITECTURE.md` (how it fits together, data model, pitfalls) and `docs/FEATURES.md` (feature behaviour, API reference, what's next).
+
 A personal finance and budgeting app (accounts, transactions, budgets, reports), built one feature at a time. It starts as a responsive web app and will gain an iOS/Android app, so **code is organized to be shared across platforms**.
 
 ## Monorepo layout (Turborepo + pnpm workspaces)

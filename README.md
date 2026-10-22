@@ -4,13 +4,31 @@ A personal finance and budgeting app for web and (soon) mobile, built as a Turbo
 
 | Workspace | What it is |
 | --- | --- |
-| `apps/web` | Next.js 16 web app: dashboard, accounts, transactions, categories, auth |
+| `apps/web` | Next.js 16 web app: dashboard, accounts, transactions, budgets, settings, auth |
 | `packages/api` | tRPC API: the one place app data is read and written (shared with the future mobile app) |
 | `packages/auth` | Better Auth (email + password) |
 | `packages/db` | Drizzle ORM schema, migrations and Postgres client |
-| `packages/core` | Shared business logic (money math, accounts, dates, default categories) |
+| `packages/core` | Shared business logic (money, dates, accounts, CSV import, rules, splits, budgets, report series) |
 | `packages/validators` | Zod schemas shared by forms and the API |
 | `tooling/typescript` | Shared TypeScript config |
+
+## What it does
+
+- **Accounts** (checking, savings, cards, loans, investments) with balances and net worth.
+- **Transactions**: add / edit / delete, search and filters, bulk edit, CSV import with column mapping and duplicate detection, auto-categorisation rules, transfers between accounts, and splits across categories.
+- **Budgets**: monthly budget per category with progress bars and optional rollover.
+- **Dashboard** with net worth and this month's spending, income and cash flow.
+- **Reports API** for net worth over time, cash flow and spending by category (the Reports page with charts is next).
+
+Planned: charts, an iOS/Android app, bank sync (Plaid), recurring-transaction detection, goals, households.
+
+## Documentation
+
+| Doc | What's in it |
+| --- | --- |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | How the pieces fit, request flow, data model, design decisions, testing, known pitfalls, environment variables |
+| [docs/FEATURES.md](docs/FEATURES.md) | Roadmap status, pages, behaviour of each feature, full tRPC API reference, what's next |
+| [CLAUDE.md](CLAUDE.md) | Working rules and conventions for contributors and AI assistants |
 
 **Stack:** Next.js, React, TypeScript, Tailwind CSS, shadcn/ui, tRPC, TanStack Query, Drizzle, PostgreSQL, Better Auth, Zod, Vitest, Turborepo, pnpm.
 
@@ -25,7 +43,9 @@ pnpm dev                        # starts the database (port 5433) and the web ap
 pnpm db:migrate                 # in a second terminal, first run only (and after schema changes)
 ```
 
-Open http://localhost:3000 and create an account.
+Open http://localhost:3000 and create an account. The local database starts empty and lives in `.data/pglite` (git-ignored); delete that folder to reset it.
+
+Run `pnpm db:migrate` again whenever you pull changes that add a migration in `packages/db/drizzle/`. If you see database errors after pulling, that is usually why.
 
 To use a regular Postgres instead (Docker, Neon, Supabase), set `DATABASE_URL` in `.env.local`, raise `DATABASE_POOL_MAX` (1 is only for local PGlite) and run `pnpm db:migrate`.
 
@@ -37,7 +57,8 @@ To use a regular Postgres instead (Docker, Neon, Supabase), set `DATABASE_URL` i
 | `pnpm build` | Production build |
 | `pnpm lint` | ESLint |
 | `pnpm typecheck` | TypeScript |
-| `pnpm test` | Unit tests (Vitest) |
+| `pnpm test` | Unit and API integration tests (Vitest; the API tests run against in-memory PGlite, no database needed) |
+| `pnpm --filter @budget/core test` | Tests for one workspace |
 | `pnpm db:generate --name <change>` | Create a migration from schema changes |
 | `pnpm db:migrate` | Apply migrations |
 | `pnpm db:studio` | Browse the database in Drizzle Studio |
@@ -51,4 +72,4 @@ CI runs lint, typecheck, test and build on every pull request.
 3. Import the GitHub repo on [Vercel](https://vercel.com) with **Root Directory** set to `apps/web` (Vercel detects pnpm and Turborepo).
 4. Add environment variables in Vercel: `DATABASE_URL`, `BETTER_AUTH_SECRET` (a new random value), `BETTER_AUTH_URL` (your Vercel URL, e.g. `https://budget-app.vercel.app`).
 
-See [CLAUDE.md](CLAUDE.md) for architecture rules, conventions and the roadmap.
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how it fits together and [CLAUDE.md](CLAUDE.md) for conventions and the roadmap.

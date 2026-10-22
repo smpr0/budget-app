@@ -1,0 +1,119 @@
+# Architecture
+
+How the Budget App is put together and why. For day-to-day rules and conventions (what an AI assistant or a new contributor must follow), see [`CLAUDE.md`](../CLAUDE.md). For what each feature does and the API surface, see [`FEATURES.md`](FEATURES.md).
+
+## The big picture
+
+A personal finance app (accounts, transactions, budgets, reports). It is a **responsive web app today and will gain an iOS/Android app**, so the code is organised so that everything except the UI can be shared between platforms.
+
+```
+            ┌──────────────┐        ┌────────────────┐
+            │  apps/web    │        │  apps/mobile   │  (planned, Phase 6)
+            │  Next.js UI  │        │  Expo / RN UI  │
+            └──────┬───────┘        └───────┬────────┘
+                   │  tRPC over HTTP        │
+                   └───────────┬────────────┘
+                               ▼
+                    ┌─────────────────────┐
+                    │    packages/api     │  tRPC routers: the ONLY place app
+                    │  (session-scoped)   │  data is read or written
+                    └───┬─────────┬───────┘
+          uses          │         │          uses
+   ┌────────────────┐   │         │   ┌─────────────────────┐
+   │ packages/core  │◄──┘         └──►│    packages/db      │
+   │ pure TS logic  │                 │ Drizzle + Postgres  │
+   └────────────────┘                 └─────────────────────┘
+   ┌────────────────┐                 ┌─────────────────────┐
+   │ packages/      │                 │    packages/auth    │
+   │ validators     │                 │ Better Auth (server │
+   │ Zod schemas    │                 │ config + client)    │
+   └────────────────┘                 └─────────────────────┘
+```
+
+## Monorepo layout (Turborepo + pnpm workspaces)
+
+| Path | Package | Responsibility |
+| --- | --- | --- |
+| `apps/web` | `@budget/web` | Next.js 16 App Router UI (React 19, Tailwind v4, shadcn/ui on Base UI). Thin: pages and components only. |
+| `apps/mobile` | `@budget/mobile` | Planned Expo + React Native app. Will reuse `api`, `auth`, `validators`, `core`. |
+| `packages/core` | `@budget/core` | **All business logic**: money, dates, accounts/net worth, default categories, CSV parsing and mapping, rules matching, transfers naming, split validation, budget and rollover math, report series. Pure functions, no React, no DB, no browser/Node-only APIs. Vitest tests beside the code. |
+| `packages/db` | `@budget/db` | Drizzle schema (`src/schema/`), generated SQL migrations (`drizzle/`), Postgres client, default-category seeding. |
+| `packages/auth` | `@budget/auth` | Better Auth server config and browser client (email + password). |
+| `packages/api` | `@budget/api` | tRPC routers (`src/routers/`), shared queries (`src/queries.ts`), the fetch handler. Integration tests run against in-memory PGlite with the real migrations. |
+| `packages/validators` | `@budget/validators` | Zod schemas shared by browser forms and tRPC inputs, so the same rules validate in both places. |
+| `tooling/typescript` | `@budget/tsconfig` | Shared `tsconfig` base. |
+
+Internal packages export TypeScript source directly (`"exports": { ".": "./src/index.ts" }`). Packages never import from `apps/*`. A library dependency lives in the one package that owns it (`@trpc/server` only in `api`, `better-auth` only in `auth`).
+
+## Request flow
+
+1. **Browser → server.** Client Components call `useTRPC()` (TanStack Query + tRPC) and hit `POST/GET /api/trpc/[trpc]`, a thin route handler that forwards to `handleTRPCRequest` in `packages/api`. Auth requests go to `/api/auth/[...all]` → `auth.handler`.
+2. **Auth and context.** The handler builds a context with the DB and the Better Auth session. `protectedProcedure` rejects signed-out callers; `ctx.session.user.id` is the only trusted user id.
+3. **Procedure.** Zod validates input (schemas from `@budget/validators`); the procedure scopes every query by that user id, checks ownership of any ids the client sends, calls `@budget/core` for calculations, and talks to Postgres through Drizzle.
+4. **Server Components** call procedures directly through `getApi()` (`apps/web/src/trpc/server.ts`), inside `<Suspense>`.
+
+Route protection: `apps/web/src/proxy.ts` does only optimistic cookie-based redirects; the real check happens server-side in the API.
+
+### Next.js 16 specifics
+
+Cache Components are on. Anything that reads cookies/headers/session must render inside `<Suspense>`; no `Math.random()`, `Date.now()` or `new Date()` during render of a prerendered component (the Budget page reads the current month with `useSyncExternalStore` for this reason); `params`/`searchParams` are Promises. The Next.js docs for the exact version are in `apps/web/node_modules/next/dist/docs/`.
+
+## Data model
+
+All finance tables are in `packages/db/src/schema/finance.ts`; auth tables (`user`, `session`, `account`, `verification`) in `auth.ts` are generated by Better Auth and not hand-edited. **Every finance row has a `user_id`** (the future household id slots in here), and every query filters on it.
+
+| Table | Key columns | Notes |
+| --- | --- | --- |
+| `accounts` | `type`, `institution`, `opening_balance_cents` | Balance is never stored: `opening_balance_cents` + sum of its transactions. Liabilities (credit card, loan) hold negative balances. |
+| `category_groups` | `kind` (`income` / `expense` / `transfer`), `sort_order` | Seeded per user from `DEFAULT_CATEGORY_GROUPS` at sign-up and lazily on first use. |
+| `categories` | `group_id` | Deleting one sets its transactions' category to null. |
+| `transactions` | `account_id`, `category_id`, `date`, `amount_cents` (signed), `merchant`, `notes`, `transfer_id` | Negative = money out. `date` is a calendar date, not a timestamp. Deleting an account cascades to its transactions. |
+| `transaction_splits` | `transaction_id`, `category_id`, `amount_cents`, `sort_order` | Divides one transaction across categories. Parent keeps the full amount. |
+| `rules` | `merchant_match`, `merchant_value`, `direction`, `min/max_amount_cents`, `category_id`, `sort_order` | Auto-categorisation. Deleted with their category. |
+| `budgets` | `category_id`, `month` (first of month), `amount_cents`, `rollover` | One row per category per month; in effect until a later row replaces it. Unique per (user, category, month). |
+
+Migrations are in `packages/db/drizzle/` (`0000_init_auth` … `0005_budgets`). Never edit an applied migration; generate a new one.
+
+### Conventions
+
+- `snake_case` columns, `text` ids (UUIDs), `timestamp` with time zone for instants (stored UTC), `date` in `"string"` mode (`YYYY-MM-DD`) for calendar dates, `bigint` in `"number"` mode for cents.
+- **Money is never a JS float.** Amounts are integer cents (`Cents` from `@budget/core`). Parse input with `parseAmountToCents`, display with `formatCents`.
+- "This month" is currently the **UTC** month everywhere (dashboard, budgets, reports) until there is a user time-zone setting.
+
+## Key design decisions
+
+- **Transfers are two linked transactions** sharing `transfer_id` (out of one account, into another). This keeps per-account balances a simple sum, handles credit-card payments with no special case, and keeps net worth unchanged. They are edited only through `transfer.*`; ordinary transaction mutations and the bulk actions refuse them. Totals exclude them by `transfer_id` as well as by the Transfer category kind.
+- **Splits keep the parent's full amount** (so balances, duplicate detection and imports are untouched) and add child rows. Parts must share the parent's sign and sum to it exactly. A split transaction has no category of its own. Anything that needs "spending per category" must use `categoryTotals` / `categoryMonthlyTotals`, which count each part under its own category, never a raw sum over `transactions`.
+- **Rules only fill gaps.** They categorise new and imported transactions, or existing uncategorised ones on demand. They never override a category the user chose and skip transfers and split transactions.
+- **Budgets are sparse.** A row means "from this month on, until changed", so users only enter a number when it changes. Rollover carries unspent (or overspent) money forward, looking back at most 36 months.
+- **CSV import is browser-parsed.** The file is read client-side, mapped to rows with `@budget/core`, previewed with duplicate flags from the API, and only confirmed rows are sent (max 1000 rows per import). Duplicates match on account + date + amount + normalised merchant, one-to-one.
+- **Business logic lives in `core`, not in apps or routers**, so the mobile app gets identical behaviour.
+
+## Testing
+
+- `packages/core`, `packages/validators`: Vitest unit tests beside the code.
+- `packages/api/src/api.test.ts`: integration tests through `createCaller` against in-memory PGlite with the real migrations (`test-utils.ts`). **Every router must include a test that a second user cannot read or change the first user's rows.**
+- CI (`.github/workflows/ci.yml`) runs `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm build` on every pull request and on pushes to `main`.
+
+Counts at the time of writing: core 100, validators 13, API 76 tests.
+
+## Known pitfalls (learned the hard way)
+
+- **tRPC infinite queries inject `direction: "forward"`** into the procedure input. Never name a list-input field `direction` (or `cursor`). The transaction list's money in/out filter is called `flow` for this reason.
+- **Drizzle drops table prefixes** from raw `sql` column references in a *single-table select list*. Use such fragments in `where` clauses (see `hasSplits` in `queries.ts`), not in `select`.
+- **Local PGlite can't serve overlapping queries**, so `.env.local` sets `DATABASE_POOL_MAX=1`. Real Postgres can use a larger pool.
+- **Untyped parameters inside a SQL `CASE`** are sent as text; cast them (`::bigint`) when assigning to a bigint column.
+- pnpm enforces a minimum release age for new packages; never add `minimumReleaseAgeExclude` entries, pick an older version.
+
+## Environments
+
+| Variable | Purpose |
+| --- | --- |
+| `DATABASE_URL` | Postgres connection string. Local default points at PGlite on port 5433. |
+| `DATABASE_POOL_MAX` | Connections to open. Must be `1` for local PGlite. |
+| `BETTER_AUTH_SECRET` | 32+ character secret (`openssl rand -base64 32`). |
+| `BETTER_AUTH_URL` | Public URL of the web app. |
+
+Each package validates its own variables with Zod in `src/env.ts`. A new variable must also go in `.env.example`, `turbo.json` `globalPassThroughEnv` and the CI workflow placeholders.
+
+Local development uses **PGlite** (real Postgres in-process, served on `localhost:5433` by `pnpm dev`, data in `.data/pglite`, git-ignored; delete the folder to reset). Production is any Postgres (Neon recommended) via `DATABASE_URL`; the web app deploys to Vercel with root directory `apps/web` (see the README).
