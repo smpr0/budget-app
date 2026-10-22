@@ -9,6 +9,7 @@ import {
   findPayment,
   intervalDays,
   isPossiblyCancelled,
+  keysMatch,
   merchantKey,
   nextOccurrence,
   priceChange,
@@ -58,6 +59,27 @@ describe("merchantKey", () => {
 
   it("is empty for text with nothing usable", () => {
     expect(merchantKey("#### 1234")).toBe("");
+  });
+});
+
+describe("keysMatch", () => {
+  it("matches equal keys", () => {
+    expect(keysMatch("netflix", "netflix")).toBe(true);
+  });
+
+  it("matches a typed name against the bank's longer version, either way round", () => {
+    expect(keysMatch("netflix", merchantKey("NETFLIX.COM 866-579-7172"))).toBe(true);
+    expect(keysMatch("netflix com", "netflix")).toBe(true);
+  });
+
+  it("only matches on a word boundary", () => {
+    expect(keysMatch("net", "netflix")).toBe(false);
+    expect(keysMatch("apple", "applebees")).toBe(false);
+  });
+
+  it("never matches an empty key", () => {
+    expect(keysMatch("", "")).toBe(false);
+    expect(keysMatch("", "netflix")).toBe(false);
   });
 });
 
@@ -238,6 +260,11 @@ describe("findPayment", () => {
 
   it("still finds a late payment, so a paid bill doesn't stay overdue", () => {
     expect(findPayment(rent, [tx("2026-03-20", -150000, "Landlord")])).not.toBeNull();
+  });
+
+  it("finds the bank's wording of a merchant that was typed by hand", () => {
+    const manual = { ...rent, merchantKey: "landlord" };
+    expect(findPayment(manual, [tx("2026-03-01", -150000, "LANDLORD PROPERTY MGMT 4412")])).not.toBeNull();
   });
 
   it("ignores other merchants, the other direction and payments already counted", () => {
