@@ -15,6 +15,13 @@ import { z } from "zod";
 
 /** Shared by forms (web + mobile) and tRPC input. */
 
+/**
+ * The shortest password accepted when creating one or changing it. Signing in has no length rule, so people who made
+ * an 8 or 9 character password earlier can still get in (and are asked for a longer one when they change it). The
+ * server also checks new passwords against known breaches in production.
+ */
+export const MIN_PASSWORD_LENGTH = 10;
+
 const id = z.string().min(1).max(64);
 const optionalText = (max: number) =>
   z

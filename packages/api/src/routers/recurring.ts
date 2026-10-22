@@ -5,7 +5,7 @@ import { TRPCError } from "@trpc/server";
 
 import { assertOwnsAccount, assertOwnsCategory } from "../ownership";
 import { listRecurring, scanRecurring } from "../recurring";
-import { createTRPCRouter, protectedProcedure } from "../trpc";
+import { createTRPCRouter, limitedProcedure, protectedProcedure } from "../trpc";
 
 // "Today" is the UTC date until there is a per-user time zone, like "this month" elsewhere.
 const today = () => toUtcDateString(new Date());
@@ -30,7 +30,7 @@ export const recurringRouter = createTRPCRouter({
   ),
 
   /** Finds new suggestions and moves confirmed items forward. Safe to run any time. */
-  scan: protectedProcedure.mutation(({ ctx }) => scanRecurring({ db: ctx.db, userId: ctx.session.user.id, today: today() })),
+  scan: limitedProcedure("recurring.scan", { max: 30, windowMs: 60_000 }).mutation(({ ctx }) => scanRecurring({ db: ctx.db, userId: ctx.session.user.id, today: today() })),
 
   /** Keeps a suggestion (or brings back a dismissed one) as a tracked item. */
   confirm: protectedProcedure.input(idInput).mutation(async ({ ctx, input }) => setStatus(ctx, input.id, "confirmed")),

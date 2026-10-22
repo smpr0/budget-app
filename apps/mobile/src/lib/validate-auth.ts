@@ -1,7 +1,9 @@
+import { MIN_PASSWORD_LENGTH } from "@budget/validators";
+
 export type AuthMode = "sign-in" | "sign-up";
 
-/** The password length the server requires (see minPasswordLength in packages/auth/src/index.ts). */
-export const MIN_PASSWORD_LENGTH = 8;
+// The length the server requires for a new password: one shared constant (see packages/validators).
+export { MIN_PASSWORD_LENGTH };
 
 /** Checks the form before it is sent. Returns a message for the first problem, or null when it looks fine. */
 export function validateCredentials(input: { mode: AuthMode; name: string; email: string; password: string }): string | null {

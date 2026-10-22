@@ -1,6 +1,7 @@
 "use client";
 
 import { authClient } from "@budget/auth/client";
+import { MIN_PASSWORD_LENGTH } from "@budget/validators";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
@@ -97,9 +98,11 @@ export function AuthForm({ mode }: { mode: Mode }) {
               name="password"
               type="password"
               autoComplete={mode === "sign-up" ? "new-password" : "current-password"}
-              minLength={8}
+              // Only creating a password has a length rule: an older, shorter password must still sign in.
+              minLength={mode === "sign-up" ? MIN_PASSWORD_LENGTH : undefined}
               required
             />
+            {mode === "sign-up" && <p className="text-xs text-muted-foreground">At least {MIN_PASSWORD_LENGTH} characters.</p>}
           </div>
           {error && (
             <p role="alert" className="text-sm text-destructive">

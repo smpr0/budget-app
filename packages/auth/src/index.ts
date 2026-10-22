@@ -1,27 +1,56 @@
 import { expo } from "@better-auth/expo";
 import { db, seedDefaultCategories } from "@budget/db";
+import { MIN_PASSWORD_LENGTH } from "@budget/validators";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
+import { haveIBeenPwned } from "better-auth/plugins";
 
 import { env } from "./env";
 
 /** The deep-link scheme of the phone app. Must match "scheme" in apps/mobile/app.json. */
 const MOBILE_APP_SCHEME = "budgetapp";
 
+const isProduction = process.env.NODE_ENV === "production";
+
+/**
+ * Attempts per minute for each rule. Production is strict. Development is loose on purpose: the tests and the opt-in
+ * integration test create several accounts in a row from one address.
+ */
+const perMinute = (production: number) => ({ window: 60, max: isProduction ? production : 1000 });
+
 export const auth = betterAuth({
   secret: env.BETTER_AUTH_SECRET,
   baseURL: env.BETTER_AUTH_URL,
   database: drizzleAdapter(db, { provider: "pg" }),
-  // Lets the phone app sign in: it keeps the session cookie in secure storage and sends it as a header.
-  plugins: [expo()],
+  plugins: [
+    // Lets the phone app sign in: it keeps the session cookie in secure storage and sends it as a header.
+    expo(),
+    // New passwords are checked against known breaches, without sending the password anywhere (only the first five
+    // characters of its hash). Production only, so local test accounts with predictable passwords still work.
+    ...(isProduction
+      ? [haveIBeenPwned({ customPasswordCompromisedMessage: "That password has appeared in a known data breach. Choose a different one." })]
+      : []),
+  ],
   trustedOrigins: [
     `${MOBILE_APP_SCHEME}://`,
     // Expo Go (development only) identifies itself as exp://<your PC's address>:8081.
-    ...(process.env.NODE_ENV === "production" ? [] : ["exp://**"]),
+    ...(isProduction ? [] : ["exp://**"]),
   ],
   emailAndPassword: {
     enabled: true,
-    minPasswordLength: 8,
+    minPasswordLength: MIN_PASSWORD_LENGTH,
+  },
+  // Throttles guessing. It counts in this server's memory (see rate-limit.ts in packages/api for what that means on
+  // serverless hosting); a shared store is a later step.
+  rateLimit: {
+    enabled: true,
+    ...perMinute(100),
+    customRules: {
+      "/sign-in/email": perMinute(5),
+      "/sign-up/email": perMinute(5),
+      "/change-password": perMinute(5),
+      "/forget-password": perMinute(3),
+    },
   },
   session: {
     expiresIn: 60 * 60 * 24 * 30, // 30 days
