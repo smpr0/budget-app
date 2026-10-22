@@ -22,6 +22,24 @@ import { z } from "zod";
  */
 export const MIN_PASSWORD_LENGTH = 10;
 
+/**
+ * A 6-digit code from an authenticator app, cleaned up: spaces and dashes are removed ("123 456" is fine). Returns the
+ * six digits, or null when what was typed isn't one.
+ */
+export function normalizeTotpCode(input: string): string | null {
+  const digits = input.replace(/[\s-]/g, "");
+  return /^\d{6}$/.test(digits) ? digits : null;
+}
+
+/**
+ * A one-time recovery code as shown when two-factor sign-in was turned on (for example "abcde-fghij"), trimmed.
+ * Returns null when it is clearly too short to be one. Case is kept: the server decides whether it matches.
+ */
+export function normalizeRecoveryCode(input: string): string | null {
+  const code = input.trim();
+  return code.length >= 8 && !/\s/.test(code) ? code : null;
+}
+
 const id = z.string().min(1).max(64);
 const optionalText = (max: number) =>
   z

@@ -35,7 +35,7 @@ export function callerFor(
   const now = new Date();
   const session = user
     ? {
-        user: { ...user, emailVerified: true, image: null, createdAt: now, updatedAt: now },
+        user: { ...user, emailVerified: true, image: null, twoFactorEnabled: false, createdAt: now, updatedAt: now },
         session: {
           id: randomUUID(),
           userId: user.id,

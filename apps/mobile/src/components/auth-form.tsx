@@ -2,6 +2,7 @@ import { Link } from "expo-router";
 import { useState } from "react";
 import { Text } from "react-native";
 
+import { TwoFactorStep } from "@/components/two-factor-step";
 import { ErrorText, PrimaryButton, Screen, TextField } from "@/components/ui";
 import { authClient } from "@/lib/auth-client";
 import { type AuthMode, validateCredentials } from "@/lib/validate-auth";
@@ -32,6 +33,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const [needsCode, setNeedsCode] = useState(false);
 
   async function submit() {
     const problem = validateCredentials({ mode, name, email, password });
@@ -49,11 +51,24 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
           : await authClient.signIn.email({ email: email.trim(), password });
       // On success the session changes and the app moves to the signed-in screens by itself.
       if (result.error) setError(result.error.message ?? "Something went wrong. Please try again.");
+      // The password was right but two-factor is on: there is no session until the code is checked.
+      else if (result.data && "twoFactorRedirect" in result.data && result.data.twoFactorRedirect) setNeedsCode(true);
     } catch {
       setError("Couldn't reach the server. Check your connection and try again.");
     } finally {
       setPending(false);
     }
+  }
+
+  if (needsCode) {
+    return (
+      <TwoFactorStep
+        onBack={() => {
+          setNeedsCode(false);
+          setPassword("");
+        }}
+      />
+    );
   }
 
   return (

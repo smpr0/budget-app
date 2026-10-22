@@ -57,6 +57,13 @@
       "when": 1792695142518,
       "tag": "0007_recurring-goals",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1792699498142,
+      "tag": "0008_two-factor",
+      "breakpoints": true
     }
   ]
 }

@@ -5,6 +5,7 @@ import { BankConnectionsCard } from "@/components/settings/bank-connections-card
 import { CategoriesCard } from "@/components/settings/categories-card";
 import { RulesCard } from "@/components/settings/rules-card";
 import { ProfileCard } from "@/components/settings/profile-card";
+import { SecurityCard } from "@/components/settings/security-card";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
@@ -16,6 +17,7 @@ export default function SettingsPage() {
       <PageHeader title="Settings" description="Your profile and preferences." />
       <div className="grid max-w-2xl gap-4">
         <ProfileCard />
+        <SecurityCard />
         <BankConnectionsCard />
         <CategoriesCard />
         <RulesCard />

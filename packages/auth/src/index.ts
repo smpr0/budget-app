@@ -3,7 +3,7 @@ import { db, seedDefaultCategories } from "@budget/db";
 import { MIN_PASSWORD_LENGTH } from "@budget/validators";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
-import { haveIBeenPwned } from "better-auth/plugins";
+import { haveIBeenPwned, twoFactor } from "better-auth/plugins";
 
 import { env } from "./env";
 
@@ -25,6 +25,14 @@ export const auth = betterAuth({
   plugins: [
     // Lets the phone app sign in: it keeps the session cookie in secure storage and sends it as a header.
     expo(),
+    // Two-factor sign-in with an authenticator app (6-digit codes) and 10 one-time recovery codes. No SMS. After 10
+    // failed second-step attempts in a row the account is locked for 15 minutes (the plugin's default). A device the
+    // person chooses to trust skips the code for 30 days.
+    twoFactor({
+      issuer: "Budget App",
+      backupCodeOptions: { amount: 10 },
+      trustDeviceMaxAge: 60 * 60 * 24 * 30,
+    }),
     // New passwords are checked against known breaches, without sending the password anywhere (only the first five
     // characters of its hash). Production only, so local test accounts with predictable passwords still work.
     ...(isProduction
