@@ -11,7 +11,7 @@ What is built, how it behaves, and which tRPC procedures back it. Architecture i
 | 2 | Core data model: accounts, manual transactions, categories, real dashboard | Done |
 | 3 | Transactions: search/filters, bulk edit, CSV import, rules, transfers, splits | Done |
 | 4 | Budgeting: monthly category budgets, rollover, Budget page | Done |
-| 5 | Dashboard and reports: net worth, cash flow, spending charts | In progress: report API done (PR 1); Reports page and dashboard charts next (PR 2, uses Recharts) |
+| 5 | Dashboard and reports: net worth, cash flow, spending charts | Done: report API, Reports page and dashboard charts (Recharts, web only) |
 | 6 | Mobile app: Expo app in `apps/mobile`, PWA for web | Planned |
 | 7 | Bank sync: Plaid sandbox, background sync | Planned |
 | 8 | Smart features: recurring detection, goals, AI categorisation | Planned |
@@ -22,12 +22,12 @@ What is built, how it behaves, and which tRPC procedures back it. Architecture i
 | Route | What it does |
 | --- | --- |
 | `/sign-in`, `/sign-up` | Email + password auth. |
-| `/dashboard` | Net worth, spent / income / cash flow this month, recent transactions. |
+| `/dashboard` | Net worth with its change and a 12-month sparkline, spent / income / cash flow this month, top spending categories this month, recent transactions. |
 | `/accounts` | Add / edit / delete accounts grouped by type, with balances and assets / liabilities / net worth. Liability accounts take "amount owed" as a positive number. |
 | `/transactions` | Search and filter, bulk edit, add / edit / delete, add transfer, split, import CSV. |
 | `/transactions/import` | CSV import: pick account and file, map columns, preview with duplicate flags, import. |
 | `/budget` | Month switcher, budgeted / spent / left, per-category progress bars, tap to edit budget and rollover. |
-| `/reports` | Placeholder until Phase 5 PR 2. |
+| `/reports` | Date-range presets (3M, 6M, 12M, YTD, 24M) scoping summary tiles and three charts: net worth over time, cash flow by month, spending by category. Each chart has a Chart / Table switch. |
 | `/settings` | Profile, categories (add / delete), rules (add, reorder, delete, apply to uncategorised), appearance. |
 
 On phones the sidebar becomes a bottom tab bar. Layouts are designed for ~375px first.
@@ -59,11 +59,17 @@ On phones the sidebar becomes a bottom tab bar. Layouts are designed for ~375px 
 - Set an amount per expense category from a month onward; it carries forward until changed in a later month. "Undo this month's change" reverts to the earlier amount. Optional rollover carries unspent (or overspent) money into the next month.
 - Spending counts split parts under their own categories, treats refunds as reducing spending, and excludes transfers. Income categories can't be budgeted.
 
-### Reports (API ready, UI next)
-- **Net worth** at each month-end (assets, liabilities, total), including activity before the range; transfers don't change it.
-- **Cash flow** per month: money in and out using the dashboard's sign-based definition (a refund counts as income), transfers excluded.
-- **Spending by category**: ranked net spending, split parts under their own category, refunds reduce their category, income and transfers excluded. (So a month's "spent" can differ slightly between cash flow and category spending when there are refunds.)
-- Range is an inclusive list of months, at most 60.
+### Reports
+- **Range:** one preset row above everything (3 / 6 / 12 months, year to date, 24 months, ending at the current UTC month; default 6 months). Everything below re-renders for that range, and while new data loads the previous charts stay on screen dimmed instead of flashing a skeleton. The choice isn't remembered across reloads.
+- **Summary tiles:** net worth at the end of the range with its change since the end of the first month, plus money in, money out and net cash flow. The change is hidden when there are no balances yet.
+- **Charts** (Recharts, `apps/web` only): net worth as a line over a faint wash with the latest month marked; cash flow as paired columns (money in, money out); spending by category as horizontal bars with the value at the tip. Spending shows the top 7 categories and folds the rest into a gray "Other" bar (the dashboard shows the top 5). Hovering shows every value for that month; the same details appear on keyboard focus.
+- **Table view:** every chart has a Chart / Table switch. The tables list every value (the category table is not folded), so nothing is reachable only through a tooltip.
+- **Colors:** income blue, spending orange, net worth aqua, "Other" gray. Each entity keeps its color on every page, in light and dark mode. See ARCHITECTURE.md ("Charts").
+- **What the report API computes** (the numbers behind the charts):
+  - **Net worth** at each month-end (assets, liabilities, total), including activity before the range; transfers don't change it.
+  - **Cash flow** per month: money in and out using the dashboard's sign-based definition (a refund counts as income), transfers excluded.
+  - **Spending by category**: ranked net spending, split parts under their own category, refunds reduce their category, income and transfers excluded. (So a month's "spent" can differ slightly between cash flow and category spending when there are refunds.)
+  - The range is an inclusive list of months, at most 60.
 
 ## tRPC API reference
 
@@ -85,8 +91,7 @@ Shared queries used by several routers (list filters, duplicate detection, rules
 
 ## What's next
 
-1. **Phase 5, PR 2:** the Reports page (net worth line, cash-flow bars, category spending bars, date-range picker) and dashboard additions (net-worth sparkline, top spending categories), using Recharts in `apps/web` only.
-2. **Phase 6:** Expo mobile app reusing `api`, `auth`, `validators` and `core`; PWA for the web app.
-3. Later: Plaid bank sync, recurring-transaction detection, goals, AI categorisation, households, 2FA, export, security review.
+1. **Phase 6:** Expo mobile app reusing `api`, `auth`, `validators` and `core`; PWA for the web app. (Charts will be rebuilt there with a native chart library; the report API, range presets, folding and label helpers in `core` are shared.)
+2. Later: Plaid bank sync, recurring-transaction detection, goals, AI categorisation, households, 2FA, export, security review.
 
-Ideas not yet scheduled: a user time-zone setting (so "this month" isn't UTC), collapsing category groups on the Budget page, editing an existing rule in the UI, auto-detecting transfers in imports, handling a deleted account's orphaned transfer leg.
+Ideas not yet scheduled: a custom date range and remembering the chosen range on Reports, an opt-in texture fill for the charts (for color-blind readers, print and forced-colors), a user time-zone setting (so "this month" isn't UTC), collapsing category groups on the Budget page, editing an existing rule in the UI, auto-detecting transfers in imports, handling a deleted account's orphaned transfer leg.

@@ -14,6 +14,17 @@ export function formatCents(
   );
 }
 
+/** Short currency for chart axes: $500, $1.2K, $3.5M, -$800. */
+export function formatCentsCompact(cents: Cents, currency = "USD", locale = "en-US"): string {
+  return new Intl.NumberFormat(locale, {
+    style: "currency",
+    currency,
+    notation: "compact",
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 1,
+  }).format(cents / 100);
+}
+
 /** Plain "1234.50" text for an input field (no currency symbol, no grouping, keeps the sign). */
 export function formatCentsForInput(cents: Cents): string {
   const abs = Math.abs(cents);

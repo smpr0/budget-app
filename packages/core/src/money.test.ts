@@ -1,6 +1,19 @@
 import { describe, expect, it } from "vitest";
 
-import { formatCents, formatCentsForInput, parseAmountToCents, sumCents } from "./money";
+import { formatCents, formatCentsCompact, formatCentsForInput, parseAmountToCents, sumCents } from "./money";
+
+describe("formatCentsCompact", () => {
+  it.each([
+    [0, "$0"],
+    [50_000, "$500"],
+    [123_456, "$1.2K"],
+    [250_000_00, "$250K"],
+    [3_500_000_00, "$3.5M"],
+    [-80_000, "-$800"],
+  ])("formats %i as %s", (cents, expected) => {
+    expect(formatCentsCompact(cents)).toBe(expected);
+  });
+});
 
 describe("formatCentsForInput", () => {
   it.each([

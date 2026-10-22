@@ -4,11 +4,11 @@ A personal finance and budgeting app for web and (soon) mobile, built as a Turbo
 
 | Workspace | What it is |
 | --- | --- |
-| `apps/web` | Next.js 16 web app: dashboard, accounts, transactions, budgets, settings, auth |
+| `apps/web` | Next.js 16 web app: dashboard, accounts, transactions, budgets, reports (Recharts), settings, auth |
 | `packages/api` | tRPC API: the one place app data is read and written (shared with the future mobile app) |
 | `packages/auth` | Better Auth (email + password) |
 | `packages/db` | Drizzle ORM schema, migrations and Postgres client |
-| `packages/core` | Shared business logic (money, dates, accounts, CSV import, rules, splits, budgets, report series) |
+| `packages/core` | Shared business logic (money, dates, accounts, CSV import, rules, splits, budgets, report series and chart helpers) |
 | `packages/validators` | Zod schemas shared by forms and the API |
 | `tooling/typescript` | Shared TypeScript config |
 
@@ -18,9 +18,9 @@ A personal finance and budgeting app for web and (soon) mobile, built as a Turbo
 - **Transactions**: add / edit / delete, search and filters, bulk edit, CSV import with column mapping and duplicate detection, auto-categorisation rules, transfers between accounts, and splits across categories.
 - **Budgets**: monthly budget per category with progress bars and optional rollover.
 - **Dashboard** with net worth and this month's spending, income and cash flow.
-- **Reports API** for net worth over time, cash flow and spending by category (the Reports page with charts is next).
+- **Reports**: pick a range (3, 6, 12 or 24 months, or year to date) to see net worth over time, cash flow by month and spending by category, each as a chart with a table view. The dashboard shows a net-worth trend and your top spending categories this month.
 
-Planned: charts, an iOS/Android app, bank sync (Plaid), recurring-transaction detection, goals, households.
+Planned: an iOS/Android app, bank sync (Plaid), recurring-transaction detection, goals, households.
 
 ## Documentation
 
@@ -30,7 +30,7 @@ Planned: charts, an iOS/Android app, bank sync (Plaid), recurring-transaction de
 | [docs/FEATURES.md](docs/FEATURES.md) | Roadmap status, pages, behaviour of each feature, full tRPC API reference, what's next |
 | [CLAUDE.md](CLAUDE.md) | Working rules and conventions for contributors and AI assistants |
 
-**Stack:** Next.js, React, TypeScript, Tailwind CSS, shadcn/ui, tRPC, TanStack Query, Drizzle, PostgreSQL, Better Auth, Zod, Vitest, Turborepo, pnpm.
+**Stack:** Next.js, React, TypeScript, Tailwind CSS, shadcn/ui, Recharts, tRPC, TanStack Query, Drizzle, PostgreSQL, Better Auth, Zod, Vitest, Turborepo, pnpm.
 
 ## Getting started
 

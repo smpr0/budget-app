@@ -23,6 +23,10 @@
   --color-chart-3: var(--chart-3);
   --color-chart-2: var(--chart-2);
   --color-chart-1: var(--chart-1);
+  --color-viz-income: var(--viz-income);
+  --color-viz-spending: var(--viz-spending);
+  --color-viz-networth: var(--viz-networth);
+  --color-viz-muted: var(--viz-muted);
   --color-ring: var(--ring);
   --color-input: var(--input);
   --color-border: var(--border);
@@ -81,6 +85,12 @@
   --sidebar-accent-foreground: oklch(0.205 0 0);
   --sidebar-border: oklch(0.922 0 0);
   --sidebar-ring: oklch(0.708 0 0);
+
+  /* Chart colors, light steps (validated on the white card surface). Each entity keeps its color everywhere. */
+  --viz-income: #2a78d6;
+  --viz-spending: #eb6834;
+  --viz-networth: #1baf7a;
+  --viz-muted: #898781;
 }
 
 .dark {
@@ -115,6 +125,11 @@
   --sidebar-accent-foreground: oklch(0.985 0 0);
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: oklch(0.556 0 0);
+
+  /* Chart colors, dark steps (validated on the dark card surface #171717). */
+  --viz-income: #3987e5;
+  --viz-spending: #d95926;
+  --viz-networth: #199e70;
 }
 
 @layer base {
