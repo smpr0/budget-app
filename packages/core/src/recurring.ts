@@ -7,7 +7,11 @@ import type { Cents } from "./money";
 export const RECURRING_FREQUENCIES = ["weekly", "biweekly", "semimonthly", "monthly", "quarterly", "yearly"] as const;
 export type RecurringFrequency = (typeof RECURRING_FREQUENCIES)[number];
 
-export const RECURRING_STATUSES = ["suggested", "confirmed", "dismissed"] as const;
+/** A recurring item is either a bill (money out) or income (money in). The sign of its expected amount agrees. */
+export const RECURRING_KINDS = ["expense", "income"] as const;
+export type RecurringKind = (typeof RECURRING_KINDS)[number];
+
+export const RECURRING_STATUSES =["suggested", "confirmed", "dismissed"] as const;
 export type RecurringStatus = (typeof RECURRING_STATUSES)[number];
 
 export const RECURRING_SOURCES = ["detected", "manual"] as const;
