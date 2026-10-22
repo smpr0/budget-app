@@ -218,4 +218,29 @@ export type RecurringInput = z.infer<typeof recurringInput>;
 
 export const recurringUpdateInput = recurringInput.extend({ id });
 
-export const recurringListInput = z.object({ includeDismissed: z.boolean().default(false) }).optional();
+/** An account counting toward a goal, and how much of it (basis points: 10000 is the whole balance). */
+export const goalLinkInput = z.object({ accountId: id, shareBps: z.number().int().min(1).max(10_000) });
+
+/** A savings goal. `links` replaces the goal's linked accounts as a whole when updating. */
+export const goalInput = z
+  .object({
+    name: z.string().trim().min(1, "Enter a name").max(80),
+    targetCents: cents.min(1, "Target must be more than zero"),
+    targetDate: dateString.nullable(),
+    /** What to set aside each month. Null means "whatever is needed to hit the date". */
+    plannedMonthlyCents: cents.min(0, "Can't be negative").nullable(),
+    /** Money saved that isn't in a linked account. */
+    manualCents: cents.min(0, "Can't be negative"),
+    links: z.array(goalLinkInput).max(20),
+  })
+  .refine((v) => new Set(v.links.map((link) => link.accountId)).size === v.links.length, {
+    message: "Each account can be linked once",
+    path: ["links"],
+  });
+export type GoalInput = z.infer<typeof goalInput>;
+
+export const goalUpdateInput = goalInput.and(z.object({ id }));
+
+export const goalListInput = z.object({ includeArchived: z.boolean().default(false) }).optional();
+
+export const recurringListInput =z.object({ includeDismissed: z.boolean().default(false) }).optional();

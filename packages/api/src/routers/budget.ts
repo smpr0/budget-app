@@ -1,8 +1,9 @@
-import { addMonths, budgetProgress, MAX_ROLLOVER_MONTHS, monthEndDate, monthOf, type BudgetEntry } from "@budget/core";
+import { addMonths, budgetProgress, MAX_ROLLOVER_MONTHS, monthEndDate, monthOf, toUtcDateString, type BudgetEntry } from "@budget/core";
 import { and, asc, budgets, categories, categoryGroups, eq, hasCategories, seedDefaultCategories } from "@budget/db";
 import { budgetClearInput, budgetMonthInput, budgetSetInput } from "@budget/validators";
 import { TRPCError } from "@trpc/server";
 
+import { computeGoals } from "../goals";
 import { categoryMonthlyTotals } from "../queries";
 import { createTRPCRouter, protectedProcedure } from "../trpc";
 
@@ -89,6 +90,19 @@ export const budgetRouter = createTRPCRouter({
     }
     unbudgetedSpentCents += (spentByCategory.get(null)?.[input.month] ?? 0);
 
+    // Money set aside for goals: each active goal's planned (or needed) monthly amount, for the months it is running
+    // (from the month it was created to the month of its target date).
+    const goalLines = (await computeGoals({ db: ctx.db, userId, today: toUtcDateString(new Date()), includeArchived: false }))
+      .filter(
+        (goal) =>
+          goal.status === "active" &&
+          goal.budgetCents > 0 &&
+          monthOf(toUtcDateString(goal.createdAt)) <= input.month &&
+          (goal.targetDate === null || input.month <= monthOf(goal.targetDate)),
+      )
+      .map((goal) => ({ id: goal.id, name: goal.name, amountCents: goal.budgetCents }));
+    const goalsCents = goalLines.reduce((sum, line) => sum + line.amountCents, 0);
+
     return {
       month: input.month,
       groups: [...groups.values()] as {
@@ -107,6 +121,11 @@ export const budgetRouter = createTRPCRouter({
       /** Spending in budgeted categories. */
       spentCents,
       remainingCents: budgetedCents - spentCents,
+      /** What the goals set aside this month, one line per goal. */
+      goals: goalLines,
+      goalsCents,
+      /** What is left once the budgets' remainder and the goals' share are both taken out (can be negative). */
+      leftCents: budgetedCents - spentCents - goalsCents,
       /** Spending in categories with no budget, including uncategorized. */
       unbudgetedSpentCents,
       incomeCents,
