@@ -3,6 +3,7 @@ import { bankRouter } from "./routers/bank";
 import { budgetRouter } from "./routers/budget";
 import { categoryRouter } from "./routers/category";
 import { dashboardRouter } from "./routers/dashboard";
+import { goalRouter } from "./routers/goal";
 import { recurringRouter } from "./routers/recurring";
 import { reportRouter } from "./routers/report";
 import { ruleRouter } from "./routers/rule";
@@ -17,6 +18,7 @@ export const appRouter = createTRPCRouter({
   budget: budgetRouter,
   category: categoryRouter,
   dashboard: dashboardRouter,
+  goal: goalRouter,
   recurring: recurringRouter,
   report: reportRouter,
   rule: ruleRouter,

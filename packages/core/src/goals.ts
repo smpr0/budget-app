@@ -67,18 +67,23 @@ export function projectedDate(opts: { targetCents: Cents; progressCents: Cents; 
 
 export type GoalProgressStatus = "complete" | "overdue" | "on_track" | "behind" | "no_date" | "needs_history";
 
-/** Where a goal stands (business rule 4): complete, on track when the projection meets the date, otherwise behind. */
+/**
+ * Where a goal stands (business rule 4): complete, on track when the projection meets the date, otherwise behind.
+ * Without a projection it depends on `paceKnown`: if the recent saving pace was measured and it is flat or negative the
+ * goal is behind (it will never get there at this rate); if there is nothing to measure it needs history.
+ */
 export function goalStatus(opts: {
   targetCents: Cents;
   progressCents: Cents;
   targetDate: DateString | null;
   projected: DateString | null;
+  paceKnown?: boolean;
   today: DateString;
 }): GoalProgressStatus {
   if (opts.progressCents >= opts.targetCents) return "complete";
   if (opts.targetDate === null) return "no_date";
   if (opts.today > opts.targetDate) return "overdue";
-  if (opts.projected === null) return "needs_history";
+  if (opts.projected === null) return opts.paceKnown ? "behind" : "needs_history";
   return opts.projected <= opts.targetDate ? "on_track" : "behind";
 }
 

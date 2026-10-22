@@ -114,8 +114,13 @@ describe("goalStatus", () => {
     expect(goalStatus({ ...base, targetDate: "2026-10-22" })).not.toBe("overdue");
   });
 
-  it("asks for history when there is no projection", () => {
+  it("asks for history when there is no projection and no pace to measure", () => {
     expect(goalStatus({ ...base, projected: null })).toBe("needs_history");
+    expect(goalStatus({ ...base, projected: null, paceKnown: false })).toBe("needs_history");
+  });
+
+  it("is behind when the pace was measured but never reaches the target", () => {
+    expect(goalStatus({ ...base, projected: null, paceKnown: true })).toBe("behind");
   });
 
   it("has no judgement without a target date", () => {
