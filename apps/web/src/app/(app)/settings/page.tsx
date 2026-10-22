@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { BankConnectionsCard } from "@/components/settings/bank-connections-card";
 import { CategoriesCard } from "@/components/settings/categories-card";
+import { DataCard } from "@/components/settings/data-card";
 import { RulesCard } from "@/components/settings/rules-card";
 import { ProfileCard } from "@/components/settings/profile-card";
 import { PasswordCard } from "@/components/settings/password-card";
@@ -25,6 +26,7 @@ export default function SettingsPage() {
         <BankConnectionsCard />
         <CategoriesCard />
         <RulesCard />
+        <DataCard />
         <Card>
           <CardHeader className="flex flex-row items-center justify-between">
             <div className="flex flex-col gap-1">
