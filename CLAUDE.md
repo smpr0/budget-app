@@ -57,6 +57,7 @@ Create a package only when a feature needs it. Internal packages export TypeScri
 - Don't name a tRPC list-input field `direction` (or `cursor`): infinite queries inject `direction: "forward"` into the input.
 - In drizzle, raw `sql` fragments that reference columns lose their table prefix in a single-table select list; use them in `where` clauses (see `hasSplits`).
 - **Budgets:** `budgets` has one row per expense category and month (`month` = first day). A row stays in effect until a later row for the category replaces it; `rollover` carries unspent/overspent money into the next month. Logic is `budgetProgress` in core; `budget.month` serves the Budget page. Months are "YYYY-MM" strings and "this month" is the UTC month for now.
+- **Bank sync tables** (`packages/db/src/schema/banking.ts`): `plaid_items` (encrypted access token, sync `cursor`, `status`); `accounts.plaid_item_id` / `plaid_account_id` / `mask` and `transactions.plaid_transaction_id` mark rows that came from a bank. See "Bank sync (Plaid)" below.
 - Default categories (`DEFAULT_CATEGORY_GROUPS` in core) are seeded when a user signs up and lazily on first `category.list`. Transfers are excluded from spending and income totals.
 - The local PGlite server can't safely serve overlapping queries, so `.env.local` sets `DATABASE_POOL_MAX=1`. Real Postgres can use a larger pool.
 
@@ -66,6 +67,16 @@ Create a package only when a feature needs it. Internal packages export TypeScri
 - In Server Components, use `getSession()` / `requireUser()` from `apps/web/src/lib/session.ts`.
 - `apps/web/src/proxy.ts` only does optimistic cookie-based redirects; real checks happen server-side. Add new protected top-level routes to its `matcher`.
 - Local test account: `packages/auth/src/dev-user.ts` (local database only).
+
+## Bank sync (Plaid)
+
+- Everything provider-specific is in `packages/api`: `plaid.ts` (the `PlaidGateway` interface over the SDK; `getPlaidConfig()` is null unless **all** of `PLAID_CLIENT_ID`, `PLAID_SECRET` and `PLAID_TOKEN_ENCRYPTION_KEY` are set), `sync.ts`, `crypto.ts`, `routers/bank.ts`. The gateway is on the tRPC context as `ctx.plaid`; tests inject a fake (`callerFor(db, user, plaidConfig)`). Don't import the `plaid` SDK anywhere else, and never in an app.
+- **`syncItem` is the one sync function.** A button, a webhook or a schedule must call it, never reimplement it. It must stay idempotent (rows are matched on `plaid_transaction_id`) and must save the cursor **last**.
+- **Secrets:** the access token is encrypted (`encryptToken`) before it is stored and is never returned by any procedure, never logged and never sent to a client. Don't log transaction data, account numbers or Plaid responses. Plaid SDK errors carry the request (token and secret), so they are turned into `PlaidApiError` codes at the boundary and user-facing messages stay generic. `PLAID_TOKEN_ENCRYPTION_KEY` must be backed up: changing it makes linked banks unreadable.
+- **Mapping lives in `@budget/core`** (`plaidAmountToCents`, `plaidBalanceToStored`, `mapPlaidAccountType`, `openingBalanceFor`, `plaidMerchant`): Plaid reports money out as positive, so the sign flips; amounts are converted from decimal text, never `Number * 100`; credit card and loan balances are stored negative.
+- **Sync rules:** pending transactions are skipped; a bank `modified` updates amount, date and merchant but never the person's category or notes; linked accounts' balances are re-matched to the bank's on every sync (`opening_balance_cents`); US-dollar accounts only; user rules categorise new rows; disconnecting keeps the data.
+- Linking happens on the web (Plaid Link, `react-plaid-link`); the phone lists connections and runs Sync now. Sandbox test bank: `user_good` / `pass_good`. Plaid's Link frame can't be clicked in the in-app browser: mint a sandbox public token from the command line instead (see docs/ARCHITECTURE.md, pitfalls).
+- Real banks, webhooks and scheduled sync wait for the deploy.
 
 ## Next.js 16 rules (Cache Components are on)
 
@@ -81,6 +92,7 @@ Create a package only when a feature needs it. Internal packages export TypeScri
   - Import alias `@/*` → `apps/web/src/*` (web app only; packages use relative imports).
 - **Data/API:** PostgreSQL, Drizzle ORM, tRPC v11, TanStack Query v5, superjson, Zod v4.
 - **Auth:** Better Auth (email + password).
+- **Bank sync:** Plaid (`plaid` SDK in `packages/api`, `react-plaid-link` in `apps/web`); free sandbox, not open source.
 - **Charts:** Recharts in `apps/web` only (see docs/ARCHITECTURE.md, "Charts").
 - **Mobile:** Expo SDK 58 (React Native 0.88, React 19.3.0, Expo Router, TypeScript 6), NativeWind 4 (Tailwind 3), see "Mobile (Expo)" below.
 - **Planned:** React Hook Form, TanStack Table, Playwright, EAS Build.
@@ -89,7 +101,7 @@ Create a package only when a feature needs it. Internal packages export TypeScri
 ## Environment
 
 - One `.env.local` at the repo root (copy `.env.example`). The web app loads it via `pnpm with-env`; db scripts via `packages/db/src/load-env.ts`.
-- Each package validates its own vars with Zod in `src/env.ts`. When adding a var: add it to that schema, `.env.example`, `turbo.json` `globalPassThroughEnv`, and the CI workflow placeholders.
+- Each package validates its own vars with Zod in `src/env.ts`. When adding a var: add it to that schema, `.env.example`, `turbo.json` `globalPassThroughEnv`, and the CI workflow placeholders (not needed for optional vars such as the `PLAID_*` ones: the feature is simply off in CI).
 
 ## Commands (run from repo root)
 
@@ -148,6 +160,6 @@ Before saying a task is done, run `pnpm lint && pnpm typecheck && pnpm test && p
 4. Budgeting ✅: monthly category budgets (carried forward until changed), rollover, Budget page
 5. Dashboard and reports ✅: Reports page (date presets, net worth / cash flow / spending charts with table views), dashboard sparkline and top spending
 6. Mobile app (in progress): Expo app in `apps/mobile` reusing `api`, `auth`, `validators`, `core`; PWA for web. 6.0 spike, 6.1 foundation (sign-in/out, session guard, API connection, formatters that don't use Intl) 6.2 read-only tabs (Home, Accounts, Activity, Budget, More) and 6.3 writes (add/edit/delete transactions and accounts as modal forms; `src/lib/forms.ts` maps typed text to API input) and 6.4 budget editing done; verified by tests, lint, typecheck and an iOS bundle export, **not yet on a real iPhone**: the first device test failed to connect, see docs/ARCHITECTURE.md; polish done (tab icons via `@expo/vector-icons`, haptics, placeholder app icon/splash, web PWA manifest); next the iPhone test, the deploy, then 6.5 release builds
-7. Bank sync: Plaid sandbox, background sync
+7. Bank sync (sandbox done): Plaid. Link a bank on the web, accounts and transactions sync, Sync now on web and phone, sign in again, disconnect; checked against the real Plaid sandbox. Next: real banks, webhooks and scheduled sync (after the deploy)
 8. Smart features: recurring detection, goals, AI categorization
 9. Polish: households, 2FA, export, security review
