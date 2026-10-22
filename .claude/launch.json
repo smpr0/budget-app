@@ -6,6 +6,12 @@
       "runtimeExecutable": "pnpm",
       "runtimeArgs": ["dev"],
       "port": 3000
+    },
+    {
+      "name": "mobile-web",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["--filter", "@budget/mobile", "exec", "expo", "start", "--web", "--port", "8081"],
+      "port": 8081
     }
   ]
 }

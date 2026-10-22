@@ -12,7 +12,7 @@ What is built, how it behaves, and which tRPC procedures back it. Architecture i
 | 3 | Transactions: search/filters, bulk edit, CSV import, rules, transfers, splits | Done |
 | 4 | Budgeting: monthly category budgets, rollover, Budget page | Done |
 | 5 | Dashboard and reports: net worth, cash flow, spending charts | Done: report API, Reports page and dashboard charts (Recharts, web only) |
-| 6 | Mobile app: Expo app in `apps/mobile`, PWA for web | Planned |
+| 6 | Mobile app: Expo app in `apps/mobile`, PWA for web | In progress: 6.0 spike (Expo SDK 58 + NativeWind 4 in the monorepo; native bundle and web preview verified, iPhone check pending). Next: foundation (auth, tRPC), read-only screens, writes, budgets, release |
 | 7 | Bank sync: Plaid sandbox, background sync | Planned |
 | 8 | Smart features: recurring detection, goals, AI categorisation | Planned |
 | 9 | Polish: households, 2FA, export, security review | Planned |

@@ -1,11 +1,12 @@
 version: 2
 
 updates:
-  # JavaScript dependencies of every workspace (the pnpm lockfile is at the repo root).
+  # JavaScript dependencies of the web app and the shared packages (the pnpm lockfile is at the repo root). The
+  # mobile app has its own entry below because its Expo packages must not be updated one by one.
   - package-ecosystem: "npm"
     directories:
       - "/"
-      - "/apps/*"
+      - "/apps/web"
       - "/packages/*"
       - "/tooling/*"
     schedule:
@@ -45,6 +46,41 @@ updates:
         update-types:
           - "major"
         group-by: dependency-name
+
+  # The mobile app. Expo pins every package to the exact versions its SDK was tested with, so `expo`, `react-native`,
+  # `react` and friends are NOT updated here: a lone bump breaks Expo Go and builds. Upgrade them together with
+  # `npx expo install expo@latest`, then `npx expo install --fix` (see CLAUDE.md). NativeWind 4 needs Tailwind 3 and a
+  # matching react-native-css-interop, so those move by hand too.
+  - package-ecosystem: "npm"
+    directory: "/apps/mobile"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    commit-message:
+      prefix: "chore(deps)"
+    cooldown:
+      default-days: 7
+    ignore:
+      - dependency-name: "expo"
+      - dependency-name: "expo-*"
+      - dependency-name: "@expo/*"
+      - dependency-name: "babel-preset-expo"
+      - dependency-name: "eslint-config-expo"
+      - dependency-name: "react"
+      - dependency-name: "react-dom"
+      - dependency-name: "@types/react"
+      - dependency-name: "react-native"
+      - dependency-name: "react-native-*"
+      - dependency-name: "nativewind"
+      - dependency-name: "tailwindcss"
+      - dependency-name: "typescript"
+    groups:
+      mobile-minor-and-patch:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
 
   # The actions used in .github/workflows (actions/checkout, pnpm/action-setup, ...).
   - package-ecosystem: "github-actions"

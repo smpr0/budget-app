@@ -1,4 +1,5 @@
 @apps/web/AGENTS.md
+@apps/mobile/AGENTS.md
 
 # Budget App
 
@@ -11,7 +12,7 @@ A personal finance and budgeting app (accounts, transactions, budgets, reports),
 ```
 apps/
   web/            Next.js 16 web app (responsive, later a PWA)          @budget/web
-  mobile/         Expo + React Native app (planned, Phase 6)             @budget/mobile
+  mobile/         Expo + React Native iPhone app (Phase 6, in progress)  @budget/mobile
 packages/
   core/           Pure TS business logic: money, budgets, rules, CSV     @budget/core
   db/             Drizzle schema, migrations, Postgres client            @budget/db
@@ -30,7 +31,7 @@ Create a package only when a feature needs it. Internal packages export TypeScri
 - **All app data access goes through tRPC procedures in `packages/api`.** Web and mobile both call it. Do not put business logic in Next.js server actions or route handlers; route handlers are thin adapters only (`/api/trpc/[trpc]` → `handleTRPCRequest`, `/api/auth/[...all]` → `auth.handler`).
 - Library dependencies live in the package that owns them (e.g. `@trpc/server` only in `packages/api`, `better-auth` only in `packages/auth`). Apps import through the workspace package.
 - Zod schemas for domain input go in `packages/validators`: the same schema validates the form in the browser and the tRPC input on the server.
-- UI is per platform: `apps/web` uses shadcn/ui + Tailwind; `apps/mobile` will use React Native + NativeWind. Share logic and hooks, not JSX.
+- UI is per platform: `apps/web` uses shadcn/ui + Tailwind; `apps/mobile` uses React Native + NativeWind. Share logic and hooks, not JSX.
 - Packages must not import from `apps/*`.
 
 ## API (tRPC) conventions
@@ -81,7 +82,8 @@ Create a package only when a feature needs it. Internal packages export TypeScri
 - **Data/API:** PostgreSQL, Drizzle ORM, tRPC v11, TanStack Query v5, superjson, Zod v4.
 - **Auth:** Better Auth (email + password).
 - **Charts:** Recharts in `apps/web` only (see docs/ARCHITECTURE.md, "Charts").
-- **Planned:** React Hook Form, TanStack Table, Playwright, Expo + Expo Router + NativeWind + EAS Build.
+- **Mobile:** Expo SDK 58 (React Native 0.88, React 19.3.0, Expo Router, TypeScript 6), NativeWind 4 (Tailwind 3), see "Mobile (Expo)" below.
+- **Planned:** React Hook Form, TanStack Table, Playwright, EAS Build.
 - **pnpm** only. Never use npm or yarn. Add deps to the right workspace: `pnpm --filter @budget/<name> add <pkg>`; root-only tools use `pnpm add -Dw <pkg>`. pnpm enforces a minimum release age; do not add `minimumReleaseAgeExclude` entries, pick an older version instead. A package that is only used at build time or by a CLI (like `shadcn`) belongs in `devDependencies`, so it stays out of the production audit.
 
 ## Environment
@@ -106,6 +108,18 @@ Before saying a task is done, run `pnpm lint && pnpm typecheck && pnpm test && p
 - Folder layout: routes in `src/app`, shared UI in `src/components`, feature components in `src/components/<feature>`, helpers in `src/lib`.
 - **Charts** (`src/components/reports/`): use the `--viz-*` color tokens (never raw hex), keep each entity's color everywhere (income blue, spending orange, net worth aqua), wrap charts in `ClientOnly`, give every chart a table twin via `ChartCard`, and put anything that decides what a chart shows in `packages/core` with tests. No dual-axis charts and no value on every point.
 
+## Mobile (Expo)
+
+- Run from the repo root: `pnpm --filter @budget/mobile start` (Expo dev server; scan the QR code with Expo Go on the iPhone), `... exec expo start --web` (browser preview). The package has **no `dev` script on purpose**, so `pnpm dev` doesn't launch Expo. `lint`, `typecheck` run in Turborepo and CI like every other workspace.
+- Routes are in `apps/mobile/src/app/` (Expo Router). Expo changes every SDK: read `apps/mobile/AGENTS.md` and the versioned docs (https://docs.expo.dev/versions/v58.0.0/) before touching an Expo or React Native API.
+- **Add Expo packages with `expo install`** (it picks the SDK-compatible version), run from `apps/mobile`. Expo requires exact versions, but pnpm enforces a minimum release age: if a required patch is under a day old, depend on the previous patch and bump it a day later. `npx expo-doctor` will then report a patch mismatch; that is expected. **Never add `minimumReleaseAgeExclude`**, and check `git diff pnpm-workspace.yaml` after every install: pnpm 12 can silently add exemptions.
+- **Never import server code.** `apps/mobile` may only `import type` from `@budget/api`, and must not import `@budget/db` or the `@budget/auth` root (ESLint enforces it). Use `@budget/core` and `@budget/validators` freely: they are plain TypeScript.
+- **Don't use `Intl` options that Hermes lacks on iOS** (`notation: "compact"` is unsupported). Formatting used by the phone lives in `@budget/core` as plain code.
+- **pnpm + NativeWind pitfalls:** `react-native-css-interop` and `babel-preset-expo` are direct dependencies of the app because Babel and Metro import them by name and pnpm's isolated installs hide transitive packages. `tailwind.config.js` sets `darkMode: "class"` (the default `media` crashes NativeWind's web runtime). After changing the Tailwind config, restart Metro with `--clear`: it caches the compiled CSS.
+- **Phone ↔ PC:** the phone must be on the same Wi-Fi. This PC also has a VPN adapter, and Expo/Next may advertise the VPN address, which the phone can't reach: set `REACT_NATIVE_PACKAGER_HOSTNAME` to the Wi-Fi address before `expo start`. The API URL for the phone is `http://<PC Wi-Fi address>:3000`. Plain `http` only works in Expo Go; an installable build needs the HTTPS deploy.
+- **Updating Expo:** Dependabot is told to leave `expo*`, `react-native*`, `react`, `nativewind`, `tailwindcss` and `typescript` alone in `apps/mobile`. Upgrade them together: `npx expo install expo@latest`, then `npx expo install --fix`, then run the checks.
+- Audit: `pnpm-workspace.yaml` ignores two advisories (node-forge, braces) that exist only in Expo's command-line tools and are absent from the shipped bundle. Don't add others without checking the bundle the same way.
+
 ## Financial data rules (non-negotiable)
 
 - **Money is never a JS float.** Amounts are integer cents (`Cents` from `@budget/core`; Postgres `bigint`). Use `parseAmountToCents` for input and `formatCents` for display.
@@ -128,7 +142,7 @@ Before saying a task is done, run `pnpm lint && pnpm typecheck && pnpm test && p
 3. Transactions ✅: search/filters, bulk edit, CSV import, rules, transfers between accounts, splits
 4. Budgeting ✅: monthly category budgets (carried forward until changed), rollover, Budget page
 5. Dashboard and reports ✅: Reports page (date presets, net worth / cash flow / spending charts with table views), dashboard sparkline and top spending
-6. Mobile app: Expo app in `apps/mobile` reusing `api`, `auth`, `validators`, `core`; PWA for web
+6. Mobile app (in progress): Expo app in `apps/mobile` reusing `api`, `auth`, `validators`, `core`; PWA for web. 6.0 spike: native bundle and web preview verified, iPhone check pending; next 6.1 foundation (auth, tRPC, deterministic formatters), 6.2 read-only screens, 6.3 writes, 6.4 budgets + polish, 6.5 release (after the deploy)
 7. Bank sync: Plaid sandbox, background sync
 8. Smart features: recurring detection, goals, AI categorization
 9. Polish: households, 2FA, export, security review

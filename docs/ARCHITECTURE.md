@@ -8,7 +8,7 @@ A personal finance app (accounts, transactions, budgets, reports). It is a **res
 
 ```
             ┌──────────────┐        ┌────────────────┐
-            │  apps/web    │        │  apps/mobile   │  (planned, Phase 6)
+            │  apps/web    │        │  apps/mobile   │  (Phase 6, in progress)
             │  Next.js UI  │        │  Expo / RN UI  │
             └──────┬───────┘        └───────┬────────┘
                    │  tRPC over HTTP        │
@@ -35,7 +35,7 @@ A personal finance app (accounts, transactions, budgets, reports). It is a **res
 | Path | Package | Responsibility |
 | --- | --- | --- |
 | `apps/web` | `@budget/web` | Next.js 16 App Router UI (React 19, Tailwind v4, shadcn/ui on Base UI). Thin: pages and components only. |
-| `apps/mobile` | `@budget/mobile` | Planned Expo + React Native app. Will reuse `api`, `auth`, `validators`, `core`. |
+| `apps/mobile` | `@budget/mobile` | Expo SDK 58 + React Native iPhone app (Expo Router, NativeWind 4). Reuses `core` and `validators` directly, and will call `api` over HTTP with the Better Auth session cookie. Never imports server code (enforced by ESLint). |
 | `packages/core` | `@budget/core` | **All business logic**: money, dates, accounts/net worth, default categories, CSV parsing and mapping, rules matching, transfers naming, split validation, budget and rollover math, report series. Pure functions, no React, no DB, no browser/Node-only APIs. Vitest tests beside the code. |
 | `packages/db` | `@budget/db` | Drizzle schema (`src/schema/`), generated SQL migrations (`drizzle/`), Postgres client, default-category seeding. |
 | `packages/auth` | `@budget/auth` | Better Auth server config and browser client (email + password). |
@@ -116,7 +116,11 @@ Counts at the time of writing: core 118, validators 13, API 76 tests. The charts
 - **Drizzle drops table prefixes** from raw `sql` column references in a *single-table select list*. Use such fragments in `where` clauses (see `hasSplits` in `queries.ts`), not in `select`.
 - **Local PGlite can't serve overlapping queries**, so `.env.local` sets `DATABASE_POOL_MAX=1`. Real Postgres can use a larger pool.
 - **Untyped parameters inside a SQL `CASE`** are sent as text; cast them (`::bigint`) when assigning to a bigint column.
-- pnpm enforces a minimum release age for new packages; never add `minimumReleaseAgeExclude` entries, pick an older version.
+- pnpm enforces a minimum release age for new packages; never add `minimumReleaseAgeExclude` entries, pick an older version. pnpm 12 can add them silently during an install (it did when the Expo app was added, listing 37 packages): restore `pnpm-workspace.yaml` and `pnpm-lock.yaml`, depend on the previous patch, and reinstall.
+- **Hermes (React Native's JavaScript engine) lacks some `Intl` features on iOS**, notably `notation: "compact"`. Code in `core` that the phone uses must not depend on them.
+- **NativeWind with pnpm:** Babel and Metro import `react-native-css-interop` and `babel-preset-expo` by name, so both must be direct dependencies of `apps/mobile` (pnpm's isolated installs hide transitive packages). NativeWind's web runtime throws with the default `darkMode: "media"`; the app uses `"class"`. Metro caches the compiled Tailwind CSS: restart with `--clear` after changing `tailwind.config.js`.
+- **Expo packages are exact-version.** `expo-doctor` reports a patch mismatch when we hold a package one patch back for the release-age rule; that is expected until the newest patch is a day old.
+- **Two network adapters on the dev PC** (Wi-Fi and a VPN). Next.js printed the VPN address as its "Network" URL; a phone can't reach it. Use the Wi-Fi address for Expo (`REACT_NATIVE_PACKAGER_HOSTNAME`) and the API URL.
 
 ## Environments
 

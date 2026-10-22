@@ -5,6 +5,7 @@ A personal finance and budgeting app for web and (soon) mobile, built as a Turbo
 | Workspace | What it is |
 | --- | --- |
 | `apps/web` | Next.js 16 web app: dashboard, accounts, transactions, budgets, reports (Recharts), settings, auth |
+| `apps/mobile` | Expo (React Native) iPhone app, in progress: currently a technical spike that proves the stack |
 | `packages/api` | tRPC API: the one place app data is read and written (shared with the future mobile app) |
 | `packages/auth` | Better Auth (email + password) |
 | `packages/db` | Drizzle ORM schema, migrations and Postgres client |
@@ -70,6 +71,17 @@ All apps and packages read one `.env.local` at the repo root (copy [`.env.exampl
 | `DATABASE_POOL_MAX` | `1` (local PGlite can't handle overlapping queries) | `10` (the default when unset) |
 | `BETTER_AUTH_SECRET` | Any random 32+ character string | A different random 32+ character string |
 | `BETTER_AUTH_URL` | `http://localhost:3000` | The public URL of the deployed app |
+
+### Mobile app (in progress)
+
+`apps/mobile` is an Expo SDK 58 app you can open on an iPhone with the free **Expo Go** app. Your phone and PC must be on the same Wi-Fi.
+
+```bash
+pnpm --filter @budget/mobile start        # shows a QR code; scan it with the iPhone camera
+pnpm --filter @budget/mobile exec expo start --web   # or preview in a browser
+```
+
+If the phone can't connect, your PC probably advertises a VPN address. Set your Wi-Fi address first (PowerShell: `$env:REACT_NATIVE_PACKAGER_HOSTNAME = '192.168.x.x'`). Details and pitfalls are in [CLAUDE.md](CLAUDE.md) ("Mobile (Expo)").
 
 ## Scripts
 
