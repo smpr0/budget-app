@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { PageHeader } from "@/components/app-shell/page-header";
+import { BankConnectionsCard } from "@/components/settings/bank-connections-card";
 import { CategoriesCard } from "@/components/settings/categories-card";
 import { RulesCard } from "@/components/settings/rules-card";
 import { ProfileCard } from "@/components/settings/profile-card";
@@ -15,6 +16,7 @@ export default function SettingsPage() {
       <PageHeader title="Settings" description="Your profile and preferences." />
       <div className="grid max-w-2xl gap-4">
         <ProfileCard />
+        <BankConnectionsCard />
         <CategoriesCard />
         <RulesCard />
         <Card>

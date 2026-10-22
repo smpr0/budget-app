@@ -94,6 +94,7 @@ export function AccountsView() {
                         <span className="truncate font-medium">{account.name}</span>
                         <div className="flex items-center gap-2 text-xs text-muted-foreground">
                           <Badge variant="secondary">{ACCOUNT_TYPE_LABELS[account.type]}</Badge>
+                          {account.plaidItemId && <Badge variant="outline">Synced</Badge>}
                           {account.institution && <span className="truncate">{account.institution}</span>}
                         </div>
                       </div>

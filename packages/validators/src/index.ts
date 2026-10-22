@@ -29,6 +29,9 @@ export const accountUpdateInput = accountInput.extend({ id });
 
 export const idInput = z.object({ id });
 
+/** Leave `itemId` out to connect a new bank; pass it to sign in again to an existing connection. */
+export const bankLinkTokenInput = z.object({ itemId: id.optional() }).optional();
+
 /** What Plaid Link hands back after someone signs in to their bank. */
 export const bankExchangeInput = z.object({ publicToken: z.string().min(1).max(500) });
 

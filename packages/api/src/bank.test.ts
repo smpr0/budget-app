@@ -73,8 +73,8 @@ function createFake() {
   };
 
   const gateway: PlaidGateway = {
-    async createLinkToken(userId) {
-      log.push(`link:${userId}`);
+    async createLinkToken(userId, accessToken) {
+      log.push(accessToken ? `update:${userId}:${accessToken}` : `link:${userId}`);
       return "link-sandbox-token";
     },
     async exchangePublicToken(publicToken) {
@@ -167,6 +167,23 @@ describe("bank sync: access", () => {
     expect(await a.bank.status()).toEqual({ configured: true });
     expect(await a.bank.linkToken()).toEqual({ linkToken: "link-sandbox-token" });
     expect(fake.log).toContain(`link:${alice.id}`);
+  });
+});
+
+describe("bank sync: signing in again", () => {
+  it("makes an update-mode link for the person's own connection", async () => {
+    const { a, alice, fake, publicToken, itemId } = await setup();
+    const { itemId: id } = await a.bank.exchange({ publicToken });
+    expect(await a.bank.linkToken({ itemId: id })).toEqual({ linkToken: "link-sandbox-token" });
+    expect(fake.log).toContain(`update:${alice.id}:${fake.accessTokenFor(itemId)}`);
+  });
+
+  it("won't make an update-mode link for someone else's connection", async () => {
+    const { a, b, fake, publicToken } = await setup();
+    const { itemId: id } = await a.bank.exchange({ publicToken });
+    await expect(b.bank.linkToken({ itemId: id })).rejects.toMatchObject({ code: "NOT_FOUND" });
+    await expect(b.bank.linkToken({ itemId: "no-such-item" })).rejects.toMatchObject({ code: "NOT_FOUND" });
+    expect(fake.log.some((entry) => entry.startsWith("update:"))).toBe(false);
   });
 });
 
