@@ -73,9 +73,13 @@ All finance tables are in `packages/db/src/schema/finance.ts`; auth tables (`use
 | `budgets` | `category_id`, `month` (first of month), `amount_cents`, `rollover` | One row per category per month; in effect until a later row replaces it. Unique per (user, category, month). |
 | `plaid_items` (`banking.ts`) | `plaid_item_id` (unique), `access_token_encrypted`, `institution_name`, `cursor`, `status` (`ok` / `login_required` / `error`), `last_synced_at` | One bank connection. The access token is AES-256-GCM ciphertext (`v1:` + base64) and never leaves the server. `cursor` is where the last transaction sync stopped. |
 
+| `recurring_items` (`planning.ts`) | `merchant_key`, `merchant`, `kind` (expense / income), `frequency`, `expected_amount_cents` (signed; its sign must agree with `kind`), `variable`, `last_date`, `next_date`, `status` (suggested / confirmed / dismissed), `source` (detected / manual), `previous_amount_cents`, optional `account_id` / `category_id` (set null on delete) | Unique per (user, merchant key, kind). A dismissed row stays so the merchant isn't suggested again. `previous_amount_cents` holds the old price while a price-change notice is pending. |
+| `goals` (`planning.ts`) | `name`, `type`, `target_cents` (> 0), `target_date`, `planned_monthly_cents`, `manual_cents`, `status` (active / completed / archived), `completed_on` | Progress is never stored: `manual_cents` plus the linked accounts' shares of their current balances. |
+| `goal_accounts` (`planning.ts`) | `goal_id`, `account_id`, `share_bps` (1 to 10000) | Unique per (goal, account); removed with the goal or the account. The "at most 100% of an account across active goals" rule is enforced by the API. |
+
 Bank sync adds columns to two existing tables: `accounts.plaid_item_id` (set null when the connection is removed), `accounts.plaid_account_id` (unique) and `accounts.mask`; `transactions.plaid_transaction_id` (unique per user; null for typed-in and CSV rows).
 
-Migrations are in `packages/db/drizzle/` (`0000_init_auth` … `0006_bank-sync`). Never edit an applied migration; generate a new one.
+Migrations are in `packages/db/drizzle/` (`0000_init_auth` … `0007_recurring-goals`). Never edit an applied migration; generate a new one.
 
 ### Conventions
 
@@ -118,6 +122,31 @@ Linking a bank brings its accounts and transactions in automatically, through th
 
 **Not built (on purpose):** real banks, webhooks and scheduled sync (after the Vercel deploy: a webhook or cron just calls `syncItem`), pending transactions, investment holdings, transfer detection between linked accounts, Plaid Link on the phone, de-duplicating against earlier CSV imports. Linking a bank you already imported by CSV creates a second set of accounts.
 
+## Recurring bills and goals
+
+Two "plan" features built on the existing data, with **no AI** (AI categorisation and the assistant were skipped on purpose). All the decisions are pure code in `packages/core` with tests; the API reads data, calls them and stores results.
+
+**Core** (`recurring.ts`, `goals.ts`, plus `addDays` / `daysBetween` / `addMonthsToDate` in `dates.ts`):
+- `merchantKey` (lower case, processor prefixes like `SQ *` and numbers removed, first three words), `keysMatch` (equal, or one starts the other on a word boundary, so a typed name finds the bank's wording).
+- `detectRecurring`, `classifyGaps`, `nextOccurrence`, `findPayment`, `advanceAfterPayment`, `billStatus`, `isPossiblyCancelled`, `priceChange`, `monthlyEquivalentCents`.
+- `goalProgress`, `monthlyNeeded`, `averageMonthlyChange`, `projectedDate`, `goalStatus`, `goalBudgetCents`, `freeShareBps`.
+- `billStatusLabel`, `priceChangeLabel`, `goalStandingLabel`: the wording of statuses, shared by the web badges and the phone screens so they always agree.
+- Nothing in core reads the clock: callers pass `today`.
+
+**API** (`packages/api`):
+- `recurring.ts` / `routers/recurring.ts`: `scanRecurring` reads the user's last ~18 months of transactions (transfers left out), suggests new items, refreshes suggestions, and moves confirmed items forward (catching up on several missed cycles, averaging variable bills, recording a price change and keeping the earliest unseen price). It only touches the user's own rows and is safe to run repeatedly. `listRecurring` works out each item's status for today.
+- `goals.ts` / `routers/goal.ts`: `computeGoals` works out progress, monthly needed, the average pace of the linked accounts over the last three full months (via `accountBalanceHistory` in `queries.ts`, which net worth also uses), the projection and the standing. `assertLinksAllowed` checks the accounts are the user's own and not debts, and that shares fit in what other active goals have left.
+- `budget.month` adds the goal lines (`goals`, `goalsCents`, `leftCents`); `account.delete` moves each linked goal's share of the balance into the goal's `manual_cents` *after* the delete, so a failed step could only lose a share, never count it twice.
+- `ownership.ts`: `assertOwnsAccount` / `assertOwnsCategory` for ids that come from the client.
+
+**Behaviours worth knowing:**
+- Detection works on the newest run of steady amounts, so a new price waits until it has repeated; the price change on a *tracked* item is caught by `findPayment` (within 20% of the old amount) instead.
+- A payment late by any amount still clears an overdue bill; the spec's ±5 days is only the early side.
+- Twice-a-month dates are approximate (a 15th/last-day pattern drifts by a day in some months, inside the matching window).
+- A goal counts for the budget only from the month it was created to the month of its target date; completed and archived goals set nothing aside.
+- "Today" and "this month" are UTC until there is a user time zone setting.
+- Linked accounts' balances come from `listAccountsWithBalances`; goals never store balances, so they can't drift from the accounts.
+
 ## Charts
 
 Recharts is used in `apps/web` only (`src/components/reports/`); the mobile app will use a native chart library. Anything that decides *what* a chart shows is in `core` with tests: `presetRange` (the 3M/6M/12M/YTD/24M presets), `foldSpending` (top N plus a gray "Other"), `labelledMonths` (even x-axis labels), `formatCentsCompact` (axis ticks).
@@ -139,7 +168,9 @@ Recharts is used in `apps/web` only (`src/components/reports/`); the mobile app 
 - CI (`.github/workflows/ci.yml`) runs `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm build` on every pull request and on pushes to `main`. A separate `audit` job runs `pnpm audit --prod --audit-level=high` (also every Monday, so new advisories are caught in quiet weeks). It covers only packages that ship with the app: build tools such as ESLint and drizzle-kit are excluded because users can't reach them, and an advisory with no patch yet would otherwise block every pull request. It reads the lockfile, so it needs no install.
 - Dependabot (`.github/dependabot.yml`) opens weekly pull requests for the npm workspaces and the GitHub Actions. Releases wait 7 days before being proposed (security updates don't). `next` + `eslint-config-next` and the React packages are grouped because they must move together; everything else is one pull request per dependency across all workspaces, with major versions kept separate. Merge them like any other pull request: CI must be green first.
 
-Counts at the time of writing: core 163, validators 13, API 111, mobile 37 tests (plus 6 opt-in mobile integration tests that need a running server). Money and date formatting in `core` is plain code (not `Intl`), and `format-parity.test.ts` compares it with `Intl` across tens of thousands of values. The charts themselves have no automated tests (they are checked visually); everything that decides *what* they show (series, presets, folding, label spacing) lives in `core` and is tested there.
+- `packages/api/src/recurring.test.ts`, `goal.test.ts`, `planning-schema.test.ts`: scanning, confirming, following payments, price changes, manual items, goal progress, allocation limits, projections, the budget line, the deleted-account fold-in, the table constraints, and the cross-user cases for every procedure. **They use the real current date** (the API judges "overdue" and "due" against today), so dates in these tests are relative to it, not fixed.
+
+Counts at the time of writing: core 264, validators 13, API 184, mobile 37 tests (plus 6 opt-in mobile integration tests that need a running server). Money and date formatting in `core` is plain code (not `Intl`), and `format-parity.test.ts` compares it with `Intl` across tens of thousands of values. The charts themselves have no automated tests (they are checked visually); everything that decides *what* they show (series, presets, folding, label spacing) lives in `core` and is tested there.
 
 ## Known pitfalls (learned the hard way)
 
@@ -156,6 +187,8 @@ Counts at the time of writing: core 163, validators 13, API 111, mobile 37 tests
 - **The first real-iPhone test did not connect** ("The request timed out", Metro log showed no request arriving). The PC side checked out (Wi-Fi up, VPN adapter down, Windows Firewall allows the `node.exe` on Private and Public networks), so the cause is the phone side: iOS "Local Network" permission for Expo Go, or Wi-Fi client isolation. Not resolved: device testing was skipped by choice. Test with Safari on the phone first: `http://<PC Wi-Fi address>:8081/status` should say `packager-status:running`.
 - **A leftover session cookie must not trap you away from /sign-in.** After the database is reset or switched (or a session is revoked), the browser still holds a cookie whose session no longer exists. The proxy only sees "a cookie exists", so it used to bounce `/sign-in` to `/dashboard`, whose real check sent you back to `/sign-in`: an endless loop ending in "This page couldn't load". The proxy now never redirects away from the sign-in pages; the `(auth)` layout does the real "already signed in" check with `getSession()`.
 - **Plaid Link can't be clicked through in the in-app browser pane.** Link opens (a good sign: keys and link token work) but clicks inside its cross-origin frame don't register. To test the rest, mint a sandbox public token from the command line (`POST https://sandbox.plaid.com/sandbox/public_token/create` with your keys, institution `ins_109508`, user `user_good` / `pass_good`) and send it to `bank.exchange` from a signed-in page. Plaid's sandbox history can arrive in stages, so compare counts only after they stop growing.
+- **Test fixtures must respect the rules they test.** A recurring fixture whose last charge is more than two intervals old is (correctly) not suggested, because it looks cancelled; build such items by hand instead.
+- **Plaid's sandbox makes lots of "recurring" suggestions** (its fake transactions repeat every month, and some payroll lines have odd signs). That is the sandbox, not a bug: dismiss them.
 - **Plaid account ids are globally unique** and `accounts.plaid_account_id` is unique, so test data that reuses an id across banks (or users) fails on insert. Scope the fake's ids per bank.
 - **Sandbox test data stays in your local database** (14 fake accounts for the test bank). Delete the accounts in the app, or the `.data/pglite` folder, to reset.
 - **Two network adapters on the dev PC** (Wi-Fi and a VPN). Next.js printed the VPN address as its "Network" URL; a phone can't reach it. Use the Wi-Fi address for Expo (`REACT_NATIVE_PACKAGER_HOSTNAME`) and the API URL.

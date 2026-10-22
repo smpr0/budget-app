@@ -4,12 +4,12 @@ A personal finance and budgeting app for web and (soon) mobile, built as a Turbo
 
 | Workspace | What it is |
 | --- | --- |
-| `apps/web` | Next.js 16 web app: dashboard, accounts, transactions, budgets, reports (Recharts), settings, auth |
-| `apps/mobile` | Expo (React Native) iPhone app, in progress: sign in / sign up / sign out and Home, Accounts, Activity, Budget and More tabs, with add / edit / delete for transactions and accounts, budget editing, and bank connections with Sync now |
+| `apps/web` | Next.js 16 web app: dashboard, accounts, transactions, budgets, recurring bills, goals, reports (Recharts), settings, auth |
+| `apps/mobile` | Expo (React Native) iPhone app, in progress: sign in / sign up / sign out and Home, Accounts, Activity, Budget and More tabs, with add / edit / delete for transactions and accounts, budget editing, bank connections with Sync now, and read-mostly Recurring and Goals screens |
 | `packages/api` | tRPC API: the one place app data is read and written (shared by the web and mobile apps), including the Plaid bank-sync engine |
 | `packages/auth` | Better Auth (email + password) |
 | `packages/db` | Drizzle ORM schema, migrations and Postgres client |
-| `packages/core` | Shared business logic (money, dates, accounts, CSV import, rules, splits, budgets, report series and chart helpers) |
+| `packages/core` | Shared business logic (money, dates, accounts, CSV import, rules, splits, budgets, report series and chart helpers, Plaid mapping, recurring-bill detection, goals) |
 | `packages/validators` | Zod schemas shared by forms and the API |
 | `tooling/typescript` | Shared TypeScript config |
 
@@ -19,10 +19,12 @@ A personal finance and budgeting app for web and (soon) mobile, built as a Turbo
 - **Transactions**: add / edit / delete, search and filters, bulk edit, CSV import with column mapping and duplicate detection, auto-categorisation rules, transfers between accounts, and splits across categories.
 - **Budgets**: monthly budget per category with progress bars and optional rollover.
 - **Bank sync** (optional): link a bank through Plaid and its accounts and transactions arrive on their own, with your category rules applied and balances matching the bank. Works with Plaid's free sandbox (fake banks) today; see "Bank sync" below.
+- **Recurring bills and subscriptions**: regular charges and paychecks are found for you (3 or more at a regular interval); keep or dismiss each one. Tracked bills show paid, due or overdue, price changes are flagged, and an Upcoming bills card sits on the dashboard.
+- **Savings goals**: a target, an optional date, and the accounts you save in (a share of each, never more than 100% of an account across goals). Each goal shows progress, the monthly amount needed and a projected finish, and sets aside its monthly amount in the Budget.
 - **Dashboard** with net worth and this month's spending, income and cash flow.
 - **Reports**: pick a range (3, 6, 12 or 24 months, or year to date) to see net worth over time, cash flow by month and spending by category, each as a chart with a table view. The dashboard shows a net-worth trend and your top spending categories this month.
 
-Planned: real-bank sync and scheduled sync (after the deploy), recurring-transaction detection, goals, households, 2FA, export.
+Planned: real-bank sync and scheduled sync (after the deploy), debt payoff plans, forecasting, alerts, households, 2FA, export. AI features (categorisation, an assistant) are deliberately not planned.
 
 ## Documentation
 
