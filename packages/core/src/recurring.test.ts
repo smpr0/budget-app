@@ -9,6 +9,7 @@ import {
   findPayment,
   intervalDays,
   isPossiblyCancelled,
+  monthlyEquivalentCents,
   keysMatch,
   merchantKey,
   nextOccurrence,
@@ -59,6 +60,22 @@ describe("merchantKey", () => {
 
   it("is empty for text with nothing usable", () => {
     expect(merchantKey("#### 1234")).toBe("");
+  });
+});
+
+describe("monthlyEquivalentCents", () => {
+  it("converts each frequency to an average month", () => {
+    expect(monthlyEquivalentCents(1200, "monthly")).toBe(1200);
+    expect(monthlyEquivalentCents(1200, "yearly")).toBe(100);
+    expect(monthlyEquivalentCents(3000, "quarterly")).toBe(1000);
+    expect(monthlyEquivalentCents(500, "semimonthly")).toBe(1000);
+    expect(monthlyEquivalentCents(1200, "biweekly")).toBe(2600);
+    expect(monthlyEquivalentCents(1200, "weekly")).toBe(5200);
+  });
+
+  it("rounds to a whole cent and keeps the sign", () => {
+    expect(monthlyEquivalentCents(-1000, "weekly")).toBe(-4333);
+    expect(monthlyEquivalentCents(-1599, "yearly")).toBe(-133);
   });
 });
 
