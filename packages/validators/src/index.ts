@@ -29,6 +29,9 @@ export const accountUpdateInput = accountInput.extend({ id });
 
 export const idInput = z.object({ id });
 
+/** What Plaid Link hands back after someone signs in to their bank. */
+export const bankExchangeInput = z.object({ publicToken: z.string().min(1).max(500) });
+
 export const dateString = z.string().refine(isValidDateString, "Enter a valid date");
 
 export const transactionInput = z.object({

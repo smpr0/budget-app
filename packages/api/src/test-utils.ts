@@ -6,6 +6,7 @@ import { type Database, schema } from "@budget/db";
 import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
 
+import type { PlaidConfig } from "./plaid";
 import { createCaller } from "./root";
 
 /** A fresh in-memory Postgres with every real migration applied. */
@@ -26,7 +27,11 @@ export async function createUser(db: Database, name = "Test User") {
 }
 
 /** A tRPC caller acting as the given user (or signed out when `user` is null). */
-export function callerFor(db: Database, user: { id: string; name: string; email: string } | null) {
+export function callerFor(
+  db: Database,
+  user: { id: string; name: string; email: string } | null,
+  plaid: PlaidConfig | null = null,
+) {
   const now = new Date();
   const session = user
     ? {
@@ -43,5 +48,5 @@ export function callerFor(db: Database, user: { id: string; name: string; email:
         },
       }
     : null;
-  return createCaller({ db, session });
+  return createCaller({ db, session, plaid });
 }
