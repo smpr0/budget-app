@@ -52,7 +52,7 @@ node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
 Then start the app:
 
 ```bash
-pnpm dev                        # starts the database (port 5433) and the web app
+pnpm dev                        # starts the database (PGlite, port 5433, unless DATABASE_URL points elsewhere) and the web app
 pnpm db:migrate                 # in a second terminal, first run only (and after schema changes)
 ```
 
@@ -60,7 +60,16 @@ Open http://localhost:3000 and create an account. The local database starts empt
 
 Run `pnpm db:migrate` again whenever you pull changes that add a migration in `packages/db/drizzle/`. If you see database errors after pulling, that is usually why.
 
-To use a regular Postgres instead (Docker, Neon, Supabase), set `DATABASE_URL` in `.env.local`, raise `DATABASE_POOL_MAX` (1 is only for local PGlite) and run `pnpm db:migrate`.
+To use a regular Postgres instead (one installed on your computer, Docker, Neon, Supabase), set `DATABASE_URL` in `.env.local`, raise `DATABASE_POOL_MAX` (1 is only for local PGlite) and run `pnpm db:migrate`. `pnpm dev` then skips the PGlite server on its own, because `DATABASE_URL` no longer points at port 5433.
+
+**Using a Postgres installed on your computer** (tested with PostgreSQL 18 on Windows): create a login and a database for the app, once, as the Postgres superuser (psql asks for its password):
+
+```sql
+CREATE ROLE budget_app LOGIN PASSWORD 'choose-a-password';
+CREATE DATABASE budget_app OWNER budget_app;
+```
+
+then set `DATABASE_URL="postgres://budget_app:choose-a-password@localhost:5432/budget_app"` and `DATABASE_POOL_MAX=10` in `.env.local` and run `pnpm db:migrate`. The new database is empty: sign up again. To go back to PGlite, restore the commented line `.env.local` keeps (or the values from `.env.example`).
 
 ### Environment variables
 

@@ -4,8 +4,10 @@ import { type NextRequest, NextResponse } from "next/server";
 const AUTH_PAGES = ["/sign-in", "/sign-up"];
 
 /**
- * Optimistic redirects based on cookie presence only. Real authorization
- * happens server-side (requireUser / protectedProcedure).
+ * Optimistic redirect based on cookie presence only: no cookie, no app pages. Real authorization happens
+ * server-side (requireUser / protectedProcedure). The sign-in pages are never redirected away from here: a cookie can
+ * outlive its session (the session was revoked, or the database was reset), and bouncing that person to the app
+ * would send them straight back to sign-in, in a loop. The (auth) layout does the real "already signed in" check.
  */
 export function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
@@ -16,10 +18,6 @@ export function proxy(request: NextRequest) {
     const url = new URL("/sign-in", request.url);
     url.searchParams.set("next", pathname + search);
     return NextResponse.redirect(url);
-  }
-
-  if (hasSession && isAuthPage) {
-    return NextResponse.redirect(new URL("/dashboard", request.url));
   }
 
   return NextResponse.next();
