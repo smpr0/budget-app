@@ -90,6 +90,23 @@ export function PrimaryButton({
   );
 }
 
+/** A pill used for filters and single-choice pickers. */
+export function Chip({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ selected }}
+      accessibilityLabel={label}
+      onPress={onPress}
+      className={`h-9 justify-center rounded-full px-4 ${selected ? "bg-blue-600" : "bg-neutral-200 dark:bg-neutral-800"}`}
+    >
+      <Text className={`text-sm font-medium ${selected ? "text-white" : "text-neutral-900 dark:text-neutral-50"}`}>
+        {label}
+      </Text>
+    </Pressable>
+  );
+}
+
 export function ErrorText({ children }: { children: ReactNode }) {
   return (
     <Text accessibilityRole="alert" className="text-sm text-red-700 dark:text-red-400">

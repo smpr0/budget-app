@@ -1,29 +1,13 @@
 import { formatDateString } from "@budget/core";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { router } from "expo-router";
 import { useState } from "react";
 import { ActivityIndicator, FlatList, Pressable, ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Money, Muted, QueryState, Title } from "@/components/data";
+import { Chip, PrimaryButton } from "@/components/ui";
 import { useTRPC } from "@/lib/trpc";
-
-function Chip({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityState={{ selected }}
-      accessibilityLabel={`Show ${label}`}
-      onPress={onPress}
-      className={`h-9 justify-center rounded-full px-4 ${
-        selected ? "bg-blue-600" : "bg-neutral-200 dark:bg-neutral-800"
-      }`}
-    >
-      <Text className={`text-sm font-medium ${selected ? "text-white" : "text-neutral-900 dark:text-neutral-50"}`}>
-        {label}
-      </Text>
-    </Pressable>
-  );
-}
 
 export default function TransactionsScreen() {
   const trpc = useTRPC();
@@ -41,6 +25,7 @@ export default function TransactionsScreen() {
     <SafeAreaView edges={["top"]} className="flex-1 bg-white dark:bg-neutral-950">
       <View className="gap-3 px-5 pb-2">
         <Title>Activity</Title>
+        <PrimaryButton title="Add transaction" onPress={() => router.push("/transaction-form")} />
         {accounts.data && accounts.data.items.length > 1 ? (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-2">
             <Chip label="All accounts" selected={accountId === undefined} onPress={() => setAccountId(undefined)} />
@@ -70,7 +55,27 @@ export default function TransactionsScreen() {
           ListEmptyComponent={<Muted>No transactions to show.</Muted>}
           ListFooterComponent={list.isFetchingNextPage ? <ActivityIndicator className="py-4" /> : undefined}
           renderItem={({ item: tx }) => (
-            <View className="flex-row items-center justify-between gap-3 border-b border-neutral-200 py-3 dark:border-neutral-800">
+            <Pressable
+              // Transfers are edited on the web app.
+              disabled={Boolean(tx.transferId)}
+              accessibilityRole="button"
+              accessibilityLabel={`Edit ${tx.merchant}`}
+              onPress={() =>
+                router.push({
+                  pathname: "/transaction-form",
+                  params: {
+                    id: tx.id,
+                    accountId: tx.accountId,
+                    categoryId: tx.categoryId ?? "",
+                    date: tx.date,
+                    amountCents: String(tx.amountCents),
+                    merchant: tx.merchant,
+                    notes: tx.notes ?? "",
+                  },
+                })
+              }
+              className="flex-row items-center justify-between gap-3 border-b border-neutral-200 py-3 active:opacity-60 dark:border-neutral-800"
+            >
               <View className="flex-1">
                 <Text className="text-base text-neutral-900 dark:text-neutral-50" numberOfLines={1}>
                   {tx.merchant}
@@ -80,7 +85,7 @@ export default function TransactionsScreen() {
                 </Muted>
               </View>
               <Money cents={tx.amountCents} tone className="text-base font-medium" />
-            </View>
+            </Pressable>
           )}
         />
       </QueryState>
