@@ -80,6 +80,8 @@ export const accounts = pgTable(
     currency: text("currency").notNull().default("USD"),
     /** Balance before the first transaction. Liabilities are negative. */
     openingBalanceCents: bigint("opening_balance_cents", { mode: "number" }).notNull().default(0),
+    /** Credit cards only: the most the card allows, in cents, so utilization can be shown. Null when not set. */
+    creditLimitCents: bigint("credit_limit_cents", { mode: "number" }),
     /** Set for accounts that arrive through a bank connection; null for accounts the user typed in. */
     plaidItemId: text("plaid_item_id").references(() => plaidItems.id, { onDelete: "set null" }),
     plaidAccountId: text("plaid_account_id").unique(),

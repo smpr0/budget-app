@@ -27,6 +27,11 @@
   --color-viz-spending: var(--viz-spending);
   --color-viz-networth: var(--viz-networth);
   --color-viz-muted: var(--viz-muted);
+  --color-viz-cash: var(--viz-cash);
+  --color-viz-investments: var(--viz-investments);
+  --color-viz-real-estate: var(--viz-real-estate);
+  --color-viz-loans: var(--viz-loans);
+  --color-viz-credit-cards: var(--viz-credit-cards);
   --color-ring: var(--ring);
   --color-input: var(--input);
   --color-border: var(--border);
@@ -91,6 +96,12 @@
   --viz-spending: #eb6834;
   --viz-networth: #1baf7a;
   --viz-muted: #898781;
+  /* Account groups (Summary bars on the Accounts page). */
+  --viz-cash: #1baf7a;
+  --viz-investments: #2a9fd6;
+  --viz-real-estate: #7b5cd6;
+  --viz-loans: #d9a21b;
+  --viz-credit-cards: #d6453a;
 }
 
 .dark {
@@ -130,6 +141,11 @@
   --viz-income: #3987e5;
   --viz-spending: #d95926;
   --viz-networth: #199e70;
+  --viz-cash: #199e70;
+  --viz-investments: #3aa8e0;
+  --viz-real-estate: #9378e6;
+  --viz-loans: #e0ae2c;
+  --viz-credit-cards: #e0564b;
 }
 
 @layer base {

@@ -1,19 +1,27 @@
-import { goalProgress } from "@budget/core";
+import { goalProgress, toUtcDateString } from "@budget/core";
 import { accounts, and, eq, goalAccounts, goals, sql } from "@budget/db";
-import { accountInput, accountPrivateInput, accountUpdateInput, idInput } from "@budget/validators";
+import { accountInput, accountPrivateInput, accountUpdateInput, creditLimitInput, idInput } from "@budget/validators";
 import { TRPCError } from "@trpc/server";
 
 import { roleOf } from "../households";
-import { listAccountsWithBalances, visibleAccount } from "../queries";
+import { accountTrends, listAccountsWithBalances, visibleAccount } from "../queries";
 import { createTRPCRouter, protectedProcedure } from "../trpc";
 
 export const accountRouter = createTRPCRouter({
   list: protectedProcedure.query(({ ctx }) => listAccountsWithBalances(ctx.db, ctx.scope)),
 
+  /** Balance every week for 12 weeks plus a month ago, per account: the sparklines and the groups' 1 month change. */
+  trends: protectedProcedure.query(({ ctx }) => accountTrends(ctx.db, ctx.scope, toUtcDateString(new Date()))),
+
   create: protectedProcedure.input(accountInput).mutation(async ({ ctx, input }) => {
     const [account] = await ctx.db
       .insert(accounts)
-      .values({ ...input, userId: ctx.scope.userId, householdId: ctx.scope.householdId })
+      .values({
+        ...input,
+        creditLimitCents: input.type === "credit_card" ? (input.creditLimitCents ?? null) : null,
+        userId: ctx.scope.userId,
+        householdId: ctx.scope.householdId,
+      })
       .returning();
     return account!;
   }),
@@ -22,10 +30,22 @@ export const accountRouter = createTRPCRouter({
     const { id, ...values } = input;
     const [account] = await ctx.db
       .update(accounts)
-      .set(values)
+      // A limit only makes sense on a credit card; omitting it keeps the current one.
+      .set({ ...values, creditLimitCents: values.type === "credit_card" ? values.creditLimitCents : null })
       .where(and(eq(accounts.id, id), visibleAccount(ctx.scope)))
       .returning();
     if (!account) throw new TRPCError({ code: "NOT_FOUND" });
+    return account;
+  }),
+
+  /** Sets or clears a credit card's limit (the "Set credit limit" link). */
+  setCreditLimit: protectedProcedure.input(creditLimitInput).mutation(async ({ ctx, input }) => {
+    const [account] = await ctx.db
+      .update(accounts)
+      .set({ creditLimitCents: input.creditLimitCents })
+      .where(and(eq(accounts.id, input.id), eq(accounts.type, "credit_card"), visibleAccount(ctx.scope)))
+      .returning();
+    if (!account) throw new TRPCError({ code: "NOT_FOUND", message: "Credit card not found" });
     return account;
   }),
 

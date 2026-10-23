@@ -1,15 +1,23 @@
 import {
+  addDays,
+  balanceOn,
+  balanceTrend,
   categoryFromRules,
+  CHANGE_DAYS,
   duplicateKey,
   flagDuplicates,
   isLiability,
   summarizeNetWorth,
+  TREND_DAYS,
   type CategorizationRule,
+  type DatedChange,
   type NetWorthAccount,
 } from "@budget/core";
 import {
   accounts,
   and,
+  gt,
+  plaidItems,
   categories,
   categoryGroups,
   desc,
@@ -64,11 +72,14 @@ export async function listAccountsWithBalances(db: Database, scope: Scope) {
       ...getTableColumns(accounts),
       transactionTotal: sql<string>`coalesce(sum(${transactions.amountCents}), 0)`,
       transactionCount: sql<string>`count(${transactions.id})`,
+      lastTransactionDate: sql<string | null>`max(${transactions.date})`,
+      lastSyncedAt: plaidItems.lastSyncedAt,
     })
     .from(accounts)
     .leftJoin(transactions, eq(transactions.accountId, accounts.id))
+    .leftJoin(plaidItems, eq(plaidItems.id, accounts.plaidItemId))
     .where(visibleAccount(scope))
-    .groupBy(accounts.id)
+    .groupBy(accounts.id, plaidItems.id)
     .orderBy(accounts.createdAt);
 
   const ownerIds = [...new Set(rows.map((row) => row.userId))];
@@ -318,6 +329,42 @@ export async function accountBalanceHistory(
       changes.filter((row) => row.accountId === account.id).map((row) => [row.month, Number(row.totalCents)]),
     ),
   }));
+}
+
+/**
+ * For each visible account, its balance every week for the last 12 weeks and a month ago, for the Accounts page
+ * sparklines and the group "1 month change". Built from the current balance and the transactions since the start of
+ * the period (see `balanceTrend` in core).
+ */
+export async function accountTrends(db: Database, scope: Scope, today: string) {
+  const since = addDays(today, -TREND_DAYS);
+  const [{ items }, rows] = await Promise.all([
+    listAccountsWithBalances(db, scope),
+    db
+      .select({ accountId: transactions.accountId, date: transactions.date, totalCents: sql<string>`sum(${transactions.amountCents})` })
+      .from(transactions)
+      .where(and(eq(transactions.householdId, scope.householdId), inVisibleAccount(scope), gt(transactions.date, since)))
+      .groupBy(transactions.accountId, transactions.date),
+  ]);
+
+  const changesByAccount = new Map<string, DatedChange[]>();
+  for (const row of rows) {
+    const list = changesByAccount.get(row.accountId) ?? [];
+    list.push({ date: row.date, cents: Number(row.totalCents) });
+    changesByAccount.set(row.accountId, list);
+  }
+  const monthAgo = addDays(today, -CHANGE_DAYS);
+  return {
+    today,
+    accounts: items.map((account) => {
+      const changes = changesByAccount.get(account.id) ?? [];
+      return {
+        id: account.id,
+        balanceMonthAgoCents: balanceOn(account.balanceCents, changes, monthAgo),
+        points: balanceTrend(account.balanceCents, changes, today),
+      };
+    }),
+  };
 }
 
 /** What `netWorthSeries` needs for each account: the same history without the account ids. */

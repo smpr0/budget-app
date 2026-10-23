@@ -63,10 +63,17 @@ export const accountInput = z.object({
   institution: optionalText(80),
   /** Signed, as stored: liabilities are negative. */
   openingBalanceCents: cents,
+  /** Credit cards only. Omitted leaves it as it is; null removes it. Ignored (cleared) for other account types. */
+  creditLimitCents: z.number().int().min(1, "Enter a limit above zero").max(1_000_000_000_00).nullable().optional(),
 });
 export type AccountInput = z.infer<typeof accountInput>;
 
 export const accountUpdateInput = accountInput.extend({ id });
+
+export const creditLimitInput = z.object({
+  id,
+  creditLimitCents: z.number().int().min(1, "Enter a limit above zero").max(1_000_000_000_00).nullable(),
+});
 
 export const idInput = z.object({ id });
 

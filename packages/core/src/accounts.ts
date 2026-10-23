@@ -7,6 +7,7 @@ export const ACCOUNT_TYPES = [
   "credit_card",
   "loan",
   "investment",
+  "real_estate",
   "other",
 ] as const;
 
@@ -19,17 +20,30 @@ export const ACCOUNT_TYPE_LABELS: Record<AccountType, string> = {
   credit_card: "Credit card",
   loan: "Loan",
   investment: "Investment",
+  real_estate: "Real estate",
   other: "Other",
 };
 
-/** Display groups for the accounts page, in order. */
-export const ACCOUNT_GROUPS: { label: string; types: readonly AccountType[] }[] = [
-  { label: "Cash", types: ["checking", "savings", "cash"] },
-  { label: "Credit cards", types: ["credit_card"] },
-  { label: "Loans", types: ["loan"] },
-  { label: "Investments", types: ["investment"] },
-  { label: "Other", types: ["other"] },
+export type AccountGroupKey = "credit_cards" | "cash" | "loans" | "investments" | "real_estate" | "other";
+
+/** Display groups for the accounts page, in order. A group is entirely assets or entirely liabilities. */
+export const ACCOUNT_GROUPS: {
+  key: AccountGroupKey;
+  label: string;
+  types: readonly AccountType[];
+  side: "asset" | "liability";
+}[] = [
+  { key: "credit_cards", label: "Credit cards", types: ["credit_card"], side: "liability" },
+  { key: "cash", label: "Cash", types: ["checking", "savings", "cash"], side: "asset" },
+  { key: "loans", label: "Loans", types: ["loan"], side: "liability" },
+  { key: "investments", label: "Investments", types: ["investment"], side: "asset" },
+  { key: "real_estate", label: "Real estate", types: ["real_estate"], side: "asset" },
+  { key: "other", label: "Other", types: ["other"], side: "asset" },
 ];
+
+export function accountGroupOf(type: AccountType) {
+  return ACCOUNT_GROUPS.find((group) => group.types.includes(type))!;
+}
 
 /** Liabilities hold money you owe: their balance is stored as a negative number. */
 export function isLiability(type: AccountType): boolean {

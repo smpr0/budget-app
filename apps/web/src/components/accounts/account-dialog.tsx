@@ -40,10 +40,13 @@ export function AccountDialog({
   open,
   onOpenChange,
   account,
+  defaultType,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   account?: AccountRow;
+  /** The type preselected when creating (the tab the person is on). */
+  defaultType?: AccountType;
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -51,19 +54,19 @@ export function AccountDialog({
         <DialogHeader>
           <DialogTitle>{account ? "Edit account" : "Add account"}</DialogTitle>
           <DialogDescription>
-            {account ? "Update this account's details." : "Add a bank account, card, loan or investment."}
+            {account ? "Update this account's details." : "Add a bank account, card, loan, investment or property."}
           </DialogDescription>
         </DialogHeader>
-        <AccountForm account={account} onDone={() => onOpenChange(false)} />
+        <AccountForm account={account} defaultType={defaultType} onDone={() => onOpenChange(false)} />
       </DialogContent>
     </Dialog>
   );
 }
 
-function AccountForm({ account, onDone }: { account?: AccountRow; onDone: () => void }) {
+function AccountForm({ account, defaultType, onDone }: { account?: AccountRow; defaultType?: AccountType; onDone: () => void }) {
   const trpc = useTRPC();
   const refresh = useRefreshData();
-  const [type, setType] = useState<AccountType>(account?.type ?? "checking");
+  const [type, setType] = useState<AccountType>(account?.type ?? defaultType ?? "checking");
   const [error, setError] = useState<string | null>(null);
 
   const onSuccess = () => {
@@ -89,11 +92,22 @@ function AccountForm({ account, onDone }: { account?: AccountRow; onDone: () => 
       return;
     }
 
+    let creditLimitCents: number | null | undefined;
+    if (type === "credit_card") {
+      const limitText = String(form.get("creditLimit") ?? "").trim();
+      creditLimitCents = limitText === "" ? null : parseAmountToCents(limitText);
+      if (limitText !== "" && creditLimitCents === null) {
+        setError("Enter the credit limit as a number, like 5000");
+        return;
+      }
+    }
+
     const parsed = accountInput.safeParse({
       name: form.get("name"),
       type,
       institution: form.get("institution"),
       openingBalanceCents: startingBalanceToStored(type, entered),
+      creditLimitCents,
     });
     if (!parsed.success) {
       setError(parsed.error.issues[0]?.message ?? "Check the form and try again");
@@ -130,7 +144,9 @@ function AccountForm({ account, onDone }: { account?: AccountRow; onDone: () => 
         <Input id="account-institution" name="institution" defaultValue={account?.institution ?? ""} placeholder="e.g. Chase" />
       </div>
       <div className="flex flex-col gap-2">
-        <Label htmlFor="account-balance">{liability ? "Starting amount owed" : "Starting balance"}</Label>
+        <Label htmlFor="account-balance">
+          {liability ? "Starting amount owed" : type === "real_estate" ? "Estimated value" : "Starting balance"}
+        </Label>
         <Input
           id="account-balance"
           name="balance"
@@ -141,9 +157,24 @@ function AccountForm({ account, onDone }: { account?: AccountRow; onDone: () => 
         <p className="text-xs text-muted-foreground">
           {liability
             ? "What you owed before your first transaction. Enter it as a positive number."
-            : "The balance before your first transaction. Transactions you add change it from here."}
+            : type === "real_estate"
+              ? "What the property is worth today. Adjust it with a transaction when the value changes."
+              : "The balance before your first transaction. Transactions you add change it from here."}
         </p>
       </div>
+      {type === "credit_card" && (
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="account-credit-limit">Credit limit (optional)</Label>
+          <Input
+            id="account-credit-limit"
+            name="creditLimit"
+            inputMode="decimal"
+            defaultValue={account?.creditLimitCents != null ? formatCentsForInput(account.creditLimitCents) : ""}
+            placeholder="e.g. 5000.00"
+          />
+          <p className="text-xs text-muted-foreground">Used to show how much of your limit you use.</p>
+        </div>
+      )}
       {error && (
         <p role="alert" className="text-sm text-destructive">
           {error}
