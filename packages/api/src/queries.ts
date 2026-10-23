@@ -9,6 +9,7 @@ import {
   isLiability,
   summarizeNetWorth,
   TREND_DAYS,
+  type AccountType,
   type CategorizationRule,
   type DatedChange,
   type NetWorthAccount,
@@ -300,35 +301,62 @@ export async function accountBalanceHistory(
   db: Database,
   scope: Scope,
   range: { from: string; to: string },
-): Promise<(NetWorthAccount & { id: string })[]> {
-  const month = sql<string>`to_char(${transactions.date}, 'YYYY-MM')`;
+  opts: { bucket?: "month" | "day"; accountIds?: readonly string[] } = {},
+): Promise<(NetWorthAccount & { id: string; type: AccountType })[]> {
+  // `changeByMonth` is keyed by month ("YYYY-MM") or, for a daily bucket, by date ("YYYY-MM-DD").
+  const month =
+    opts.bucket === "day" ? sql<string>`to_char(${transactions.date}, 'YYYY-MM-DD')` : sql<string>`to_char(${transactions.date}, 'YYYY-MM')`;
+  // An optional list of account ids narrows the result. It only ever intersects with the accounts the caller may see
+  // (`visibleAccount`, `inVisibleAccount`), so an id from another household or another member's private account does nothing.
+  const ids = opts.accountIds && opts.accountIds.length > 0 ? [...opts.accountIds] : null;
+  const accountFilter = ids ? inArray(accounts.id, ids) : undefined;
+  const transactionFilter = ids ? inArray(transactions.accountId, ids) : undefined;
   const [accountRows, before, changes] = await Promise.all([
     db
       .select({ id: accounts.id, type: accounts.type, openingBalanceCents: accounts.openingBalanceCents })
       .from(accounts)
-      .where(visibleAccount(scope))
+      .where(and(visibleAccount(scope), accountFilter))
       .orderBy(accounts.createdAt),
     db
       .select({ accountId: transactions.accountId, totalCents: sql<string>`sum(${transactions.amountCents})` })
       .from(transactions)
-      .where(and(eq(transactions.householdId, scope.householdId), inVisibleAccount(scope), lt(transactions.date, range.from)))
+      .where(and(eq(transactions.householdId, scope.householdId), inVisibleAccount(scope), transactionFilter, lt(transactions.date, range.from)))
       .groupBy(transactions.accountId),
     db
       .select({ accountId: transactions.accountId, month, totalCents: sql<string>`sum(${transactions.amountCents})` })
       .from(transactions)
-      .where(and(eq(transactions.householdId, scope.householdId), inVisibleAccount(scope), gte(transactions.date, range.from), lte(transactions.date, range.to)))
+      .where(and(eq(transactions.householdId, scope.householdId), inVisibleAccount(scope), transactionFilter, gte(transactions.date, range.from), lte(transactions.date, range.to)))
       .groupBy(transactions.accountId, month),
   ]);
 
   const beforeByAccount = new Map(before.map((row) => [row.accountId, Number(row.totalCents)]));
   return accountRows.map((account) => ({
     id: account.id,
+    type: account.type,
     isLiability: isLiability(account.type),
     balanceBeforeCents: account.openingBalanceCents + (beforeByAccount.get(account.id) ?? 0),
     changeByMonth: Object.fromEntries(
       changes.filter((row) => row.accountId === account.id).map((row) => [row.month, Number(row.totalCents)]),
     ),
   }));
+}
+
+/**
+ * The earliest date anything happened in the accounts the caller can see (optionally only `accountIds`): the first
+ * transaction or the day an account was added. Null when there are no accounts. Start of "All time" on the net worth chart.
+ */
+export async function firstActivityDate(db: Database, scope: Scope, accountIds?: readonly string[]): Promise<string | null> {
+  const ids = accountIds && accountIds.length > 0 ? [...accountIds] : null;
+  const [account] = await db
+    .select({ first: sql<string | null>`to_char(min(${accounts.createdAt} at time zone 'UTC'), 'YYYY-MM-DD')` })
+    .from(accounts)
+    .where(and(visibleAccount(scope), ids ? inArray(accounts.id, ids) : undefined));
+  const [transaction] = await db
+    .select({ first: sql<string | null>`min(${transactions.date})` })
+    .from(transactions)
+    .where(and(eq(transactions.householdId, scope.householdId), inVisibleAccount(scope), ids ? inArray(transactions.accountId, ids) : undefined));
+  const dates = [account?.first, transaction?.first].filter((date): date is string => !!date);
+  return dates.length > 0 ? dates.sort()[0]! : null;
 }
 
 /**

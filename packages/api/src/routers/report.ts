@@ -1,17 +1,64 @@
-import { cashFlowSeries, monthEndDate, monthRange, netWorthSeries, rankSpending } from "@budget/core";
+import {
+  accountGroupOf,
+  breakdownFrom,
+  breakdownSeries,
+  cashFlowSeries,
+  groupedSeries,
+  type HistoryAccount,
+  monthEndDate,
+  monthOf,
+  monthRange,
+  netWorthPerformance,
+  netWorthRange,
+  netWorthSeries,
+  rankSpending,
+  toUtcDateString,
+} from "@budget/core";
 import { categories, categoryGroups, eq } from "@budget/db";
-import { reportRangeInput } from "@budget/validators";
+import { netWorthBreakdownInput, netWorthPerformanceInput, reportRangeInput } from "@budget/validators";
 
-import { categoryTotals, countHiddenAccounts, monthlyCashFlow, netWorthInputs } from "../queries";
+import { accountBalanceHistory, categoryTotals, countHiddenAccounts, firstActivityDate, monthlyCashFlow, netWorthInputs } from "../queries";
 import { createTRPCRouter, protectedProcedure } from "../trpc";
 
 const bounds = (input: { from: string; to: string }) => ({ from: `${input.from}-01`, to: monthEndDate(input.to) });
+
+const toHistoryAccounts = (rows: Awaited<ReturnType<typeof accountBalanceHistory>>): HistoryAccount[] =>
+  rows.map((row) => ({ group: accountGroupOf(row.type).key, balanceBeforeCents: row.balanceBeforeCents, changeByKey: row.changeByMonth }));
 
 export const reportRouter = createTRPCRouter({
   /** Net worth (with assets and liabilities) at the end of each month in the range. */
   netWorth: protectedProcedure.input(reportRangeInput).query(async ({ ctx, input }) => {
     const accounts = await netWorthInputs(ctx.db, ctx.scope, bounds(input));
     return { points: netWorthSeries(accounts, monthRange(input.from, input.to)), hiddenAccountCount: await countHiddenAccounts(ctx.db, ctx.scope) };
+  }),
+
+  /**
+   * The Net worth chart's Performance view: net worth over the chosen range (a point per day for short ranges, per
+   * month for long ones), where it started, where it is and the change. `accountIds` narrows it to chosen accounts the
+   * caller can see.
+   */
+  netWorthPerformance: protectedProcedure.input(netWorthPerformanceInput).query(async ({ ctx, input }) => {
+    const today = toUtcDateString(new Date());
+    const first = input.range === "all" ? await firstActivityDate(ctx.db, ctx.scope, input.accountIds) : null;
+    const range = netWorthRange(input.range, today, first);
+    const history = await accountBalanceHistory(ctx.db, ctx.scope, range, { bucket: range.granularity, accountIds: input.accountIds });
+    return {
+      ...range,
+      ...netWorthPerformance(toHistoryAccounts(history), range),
+      hiddenAccountCount: await countHiddenAccounts(ctx.db, ctx.scope),
+    };
+  }),
+
+  /**
+   * The Net worth chart's Breakdown view: each group's balance at the end of each month, quarter or year, with the
+   * current, unfinished period marked partial.
+   */
+  netWorthBreakdown: protectedProcedure.input(netWorthBreakdownInput).query(async ({ ctx, input }) => {
+    const today = toUtcDateString(new Date());
+    const from = breakdownFrom(input.period, today);
+    const history = await accountBalanceHistory(ctx.db, ctx.scope, { from, to: today }, { accountIds: input.accountIds });
+    const monthly = groupedSeries(toHistoryAccounts(history), monthRange(monthOf(from), monthOf(today)));
+    return { points: breakdownSeries(monthly, input.period, today), hiddenAccountCount: await countHiddenAccounts(ctx.db, ctx.scope) };
   }),
 
   /** Money in and money out per month, excluding transfers, plus totals for the range. */

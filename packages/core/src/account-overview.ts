@@ -135,6 +135,27 @@ export function sparklinePoints(values: readonly number[], width: number, height
 
 // ---------- Summary (Assets and Liabilities by group) ----------
 
+/**
+ * Each value's share of the total in tenths of a percent (1000 = 100%), rounded so the shares add up to exactly 1000
+ * (largest remainder). All zeros when there is nothing to share.
+ */
+export function sharesInTenths(values: readonly number[]): number[] {
+  const total = values.reduce((sum, value) => sum + value, 0);
+  if (total <= 0) return values.map(() => 0);
+  const exact = values.map((value) => (value / total) * 1000);
+  const shares = exact.map(Math.floor);
+  let missing = 1000 - shares.reduce((sum, share) => sum + share, 0);
+  const byRemainder = exact.map((value, i) => ({ i, remainder: value - Math.floor(value) })).sort((a, b) => b.remainder - a.remainder || a.i - b.i);
+  for (const { i } of byRemainder) {
+    if (missing <= 0) break;
+    if (values[i]! > 0) {
+      shares[i]! += 1;
+      missing -= 1;
+    }
+  }
+  return shares;
+}
+
 export type SummaryPart = {
   key: AccountGroupKey;
   label: string;
@@ -160,13 +181,10 @@ export function summarizeByGroup(accounts: readonly { type: AccountType; balance
       label: group.label,
       cents: sign * (totals.get(group.key) ?? 0) || 0,
     }));
-    const positive = parts.reduce((sum, part) => sum + Math.max(0, part.cents), 0);
+    const shares = sharesInTenths(parts.map((part) => Math.max(0, part.cents)));
     return {
       totalCents: parts.reduce((sum, part) => sum + part.cents, 0),
-      parts: parts.map((part) => ({
-        ...part,
-        percent: positive === 0 ? 0 : Math.round((Math.max(0, part.cents) / positive) * 1000) / 10,
-      })),
+      parts: parts.map((part, i) => ({ ...part, percent: shares[i]! / 10 })),
     };
   };
   const assets = build("asset");

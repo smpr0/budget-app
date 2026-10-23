@@ -4,12 +4,14 @@ import {
   ACCOUNT_GROUPS,
   ACCOUNT_TYPE_LABELS,
   type AccountType,
+  applyAccountFilter,
   creditUtilization,
   formatCents,
   formatDateString,
   formatTimeAgo,
   groupChange,
   overallUtilization,
+  sortAccounts,
   type AccountGroupKey,
 } from "@budget/core";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -49,7 +51,9 @@ import { useTRPC } from "@/trpc/react";
 import { AccountDialog, type AccountRow } from "./account-dialog";
 import { AccountsSummary } from "./accounts-summary";
 import { BalanceSparkline } from "./balance-sparkline";
+import { FiltersButton, RefreshAllButton, SortMenu, useAccountSort } from "./accounts-toolbar";
 import { CreditLimitDialog, type CreditLimitTarget } from "./credit-limit-dialog";
+import { NetWorthCard } from "./net-worth-card";
 import { UtilizationBar, UtilizationLegend } from "./credit-utilization";
 
 type TabValue = "all" | AccountGroupKey;
@@ -65,6 +69,8 @@ export function AccountsView() {
   const [dialog, setDialog] = useState<{ open: boolean; account?: AccountRow; type?: AccountType }>({ open: false });
   const [deleting, setDeleting] = useState<AccountRow | null>(null);
   const [limitFor, setLimitFor] = useState<CreditLimitTarget | null>(null);
+  const [filter, setFilter] = useState<ReadonlySet<string>>(new Set());
+  const [sort, setSort] = useAccountSort();
 
   const remove = useMutation(
     trpc.account.delete.mutationOptions({
@@ -95,8 +101,17 @@ export function AccountsView() {
     setLimit: setLimitFor,
   };
 
-  const items = data?.items ?? [];
-  const groups = ACCOUNT_GROUPS.map((group) => ({ ...group, rows: items.filter((a) => group.types.includes(a.type)) }));
+  const allItems = data?.items ?? [];
+  // A filter only counts for accounts that still exist; with none left, nothing is filtered.
+  const effectiveFilter = new Set(allItems.filter((a) => filter.has(a.id)).map((a) => a.id));
+  const items = applyAccountFilter(allItems, effectiveFilter);
+  const groups = ACCOUNT_GROUPS.map((group) => ({
+    ...group,
+    rows: sortAccounts(
+      items.filter((a) => group.types.includes(a.type)),
+      sort,
+    ),
+  }));
   // "Other" only gets a tab when something is in it; everything else always has one.
   const tabs = groups.filter((group) => group.key !== "other" || group.rows.length > 0);
   const activeTab: TabValue = tab === "all" || tabs.some((t) => t.key === tab) ? tab : "all";
@@ -104,6 +119,9 @@ export function AccountsView() {
   return (
     <>
       <PageHeader title="Accounts" description="Credit cards, cash, loans, investments and real estate.">
+        <SortMenu value={sort} onChange={setSort} />
+        <FiltersButton accounts={allItems} applied={effectiveFilter} onApply={setFilter} />
+        <RefreshAllButton />
         <Button onClick={() => setDialog({ open: true })}>
           <PlusIcon data-icon="inline-start" />
           Add account
@@ -114,7 +132,7 @@ export function AccountsView() {
         <AccountsSkeleton />
       ) : isError ? (
         <p className="text-sm text-destructive">Couldn&apos;t load your accounts. Try refreshing the page.</p>
-      ) : items.length === 0 ? (
+      ) : allItems.length === 0 ? (
         <Card>
           <CardContent className="flex flex-col items-center gap-3 py-12 text-center">
             <div className="flex size-12 items-center justify-center rounded-full bg-muted">
@@ -127,6 +145,8 @@ export function AccountsView() {
           </CardContent>
         </Card>
       ) : (
+        <>
+        <NetWorthCard accountIds={effectiveFilter.size > 0 ? [...effectiveFilter] : undefined} />
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
           <div className="flex min-w-0 flex-col gap-4">
             <Tabs value={activeTab} onValueChange={(value) => setTab(value as TabValue)}>
@@ -168,6 +188,7 @@ export function AccountsView() {
           </div>
           <AccountsSummary accounts={items} />
         </div>
+        </>
       )}
 
       <AccountDialog

@@ -1,11 +1,13 @@
 import {
   ACCOUNT_TYPES,
+  BREAKDOWN_PERIOD_IDS,
   isValidDateString,
   isValidMonthString,
   MAX_REPORT_MONTHS,
   MAX_SPLITS,
   merchantKey,
   monthsBetween,
+  NET_WORTH_RANGE_IDS,
   RECURRING_FREQUENCIES,
   RECURRING_KINDS,
   RULE_DIRECTIONS,
@@ -228,6 +230,12 @@ export const budgetSetInput = z.object({
 
 /** Removes the change made in `month`, so the category falls back to the earlier budget. */
 export const budgetClearInput = z.object({ categoryId: id, month: monthString });
+
+/** Ids of the accounts to include; omitted or empty means all of them. Only accounts the caller can see count. */
+const accountIdFilter = z.array(id).max(500).optional();
+
+export const netWorthPerformanceInput = z.object({ range: z.enum(NET_WORTH_RANGE_IDS), accountIds: accountIdFilter });
+export const netWorthBreakdownInput = z.object({ period: z.enum(BREAKDOWN_PERIOD_IDS), accountIds: accountIdFilter });
 
 /** An inclusive range of months for reports: `from` <= `to`, at most MAX_REPORT_MONTHS long. */
 export const reportRangeInput = z

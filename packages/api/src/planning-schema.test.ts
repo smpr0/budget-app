@@ -165,7 +165,7 @@ describe("accountBalanceHistory", () => {
     const [card] = await db.insert(accounts).values({ userId: user.id, householdId: user.householdId, name: "Visa", type: "credit_card", openingBalanceCents: -30_000 }).returning();
     const range = { from: "2026-01-01", to: "2026-12-31" };
     const history = await accountBalanceHistory(db, { userId: user.id, householdId: user.householdId }, range);
-    expect(history).toEqual([{ id: card!.id, isLiability: true, balanceBeforeCents: -30_000, changeByMonth: {} }]);
+    expect(history).toEqual([{ id: card!.id, type: "credit_card", isLiability: true, balanceBeforeCents: -30_000, changeByMonth: {} }]);
     expect(await netWorthInputs(db, { userId: user.id, householdId: user.householdId }, range)).toEqual([{ isLiability: true, balanceBeforeCents: -30_000, changeByMonth: {} }]);
   });
 });
