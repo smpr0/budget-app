@@ -184,6 +184,12 @@ describe("toTransactionQuery", () => {
       sort: "amount_desc",
     });
   });
+  it("maps the review filters, and ignores both at once", () => {
+    expect(toTransactionQuery(filters({ other: ["reviewed"] }), "date_desc").reviewed).toBe(true);
+    expect(toTransactionQuery(filters({ other: ["needsReview"] }), "date_desc").reviewed).toBe(false);
+    expect(toTransactionQuery(filters({ other: ["reviewed", "needsReview"] }), "date_desc").reviewed).toBeUndefined();
+    expect(toTransactionQuery(EMPTY_TRANSACTION_FILTERS, "date_desc").reviewed).toBeUndefined();
+  });
   it("ignores bad amounts and inverted ranges", () => {
     expect(toTransactionQuery(filters({ minAmount: "abc", maxAmount: "-3" }), "date_desc")).toMatchObject({ minAmountCents: undefined, maxAmountCents: undefined });
     expect(toTransactionQuery(filters({ minAmount: "10", maxAmount: "5" }), "date_desc")).toMatchObject({ minAmountCents: undefined, maxAmountCents: undefined });

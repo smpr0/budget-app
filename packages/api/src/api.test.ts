@@ -283,7 +283,7 @@ describe("transaction filters and bulk edits", () => {
 
   it("bulk-deletes", async () => {
     const { a, market, payroll } = await seed();
-    expect(await a.transaction.bulkDelete({ ids: [market.id, payroll.id] })).toEqual({ count: 2 });
+    expect(await a.transaction.bulkDelete({ ids: [market.id, payroll.id] })).toEqual({ count: 2, skipped: 0 });
     expect(merchants(await a.transaction.list(base))).toEqual(["100% Discount_Store"]);
   });
 
@@ -291,7 +291,7 @@ describe("transaction filters and bulk edits", () => {
     const { a, b, groceries, market } = await seed();
     const bobCategory = (await b.category.list()).flatMap((group) => group.categories)[0]!;
     expect(await b.transaction.bulkSetCategory({ ids: [market.id], categoryId: bobCategory.id })).toEqual({ count: 0 });
-    expect(await b.transaction.bulkDelete({ ids: [market.id] })).toEqual({ count: 0 });
+    expect(await b.transaction.bulkDelete({ ids: [market.id] })).toEqual({ count: 0, skipped: 1 });
     await expect(b.transaction.bulkSetCategory({ ids: [market.id], categoryId: groceries.id })).rejects.toMatchObject({
       code: "NOT_FOUND",
     });
@@ -541,7 +541,7 @@ describe("transfers", () => {
       a.transaction.update({ ...baseTransaction, id: leg!.id, accountId: aliceAccount.id, amountCents: -1, merchant: "Hacked" }),
     ).rejects.toMatchObject({ code: "NOT_FOUND" });
     await expect(a.transaction.delete({ id: leg!.id })).rejects.toMatchObject({ code: "NOT_FOUND" });
-    expect(await a.transaction.bulkDelete({ ids: [leg!.id] })).toEqual({ count: 0 });
+    expect(await a.transaction.bulkDelete({ ids: [leg!.id] })).toEqual({ count: 0, skipped: 1 });
     expect(await a.transaction.bulkSetCategory({ ids: [leg!.id], categoryId: null })).toEqual({ count: 0 });
     expect((await a.transaction.list({ limit: 10, cursor: 0 })).items).toHaveLength(2);
   });

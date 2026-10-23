@@ -114,6 +114,8 @@ export const transactions = pgTable(
     plaidTransactionId: text("plaid_transaction_id"),
     /** Who last changed it (the creator at first). Cleared if that person leaves the app. */
     updatedBy: text("updated_by").references(() => user.id, { onDelete: "set null" }),
+    /** When someone marked it reviewed; null means "needs review". Typed-in transactions start reviewed, imported and bank ones don't. */
+    reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp("updated_at", { withTimezone: true })
       .defaultNow()

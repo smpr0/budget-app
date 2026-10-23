@@ -2,6 +2,7 @@
 
 import {
   applyTransactionView,
+  bulkDeleteMessage,
   currentTransactionView,
   EMPTY_TRANSACTION_FILTERS,
   formatDateString,
@@ -28,7 +29,6 @@ import {
   MoreHorizontalIcon,
   PlusIcon,
   SearchIcon,
-  Trash2Icon,
   UploadIcon,
   XIcon,
 } from "lucide-react";
@@ -58,7 +58,9 @@ import { useRefreshData } from "@/lib/use-refresh-data";
 import { cn } from "@/lib/utils";
 import { useTRPC } from "@/trpc/react";
 
+import { BulkEditPanel } from "./bulk-edit-panel";
 import { DateRangePopover } from "./date-range-popover";
+import { TransactionDetailPanel } from "./detail-panel";
 import { FiltersPanel } from "./filters-panel";
 import { SplitDialog } from "./split-dialog";
 import { TransactionDialog, type TransactionRow } from "./transaction-dialog";
@@ -66,9 +68,9 @@ import { rowGridTemplate, TransactionListRow } from "./transaction-row";
 import { useDebounced } from "./transaction-filters";
 import { TransferDialog } from "./transfer-dialog";
 import { useTransactionColumns } from "./use-transaction-columns";
+import { useUpdateTransaction } from "./use-update-transaction";
 
-const NO_CATEGORY = "none";
-/** `transaction.bulkSetCategory` and `bulkDelete` accept this many ids at once. */
+/** `transaction.bulkUpdate` and `bulkDelete` accept this many ids at once. */
 const MAX_BULK = 200;
 
 export function TransactionsView() {
@@ -81,6 +83,10 @@ export function TransactionsView() {
   const [selectMode, setSelectMode] = useState(false);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [bulkDeleting, setBulkDeleting] = useState(false);
+  const [bulkPanel, setBulkPanel] = useState(false);
+  const [panelId, setPanelId] = useState<string | null>(null);
+  const [lastPanelRow, setLastPanelRow] = useState<TransactionRow | null>(null);
+  const { update: updateTransaction } = useUpdateTransaction();
   const { columns, toggle: toggleColumn, reset: resetColumns, isDefault: columnsAreDefault } = useTransactionColumns();
   const debouncedSearch = useDebounced(filters.search);
   const listInput = toTransactionQuery({ ...filters, search: debouncedSearch }, sort);
@@ -90,8 +96,7 @@ export function TransactionsView() {
   const [transferDialog, setTransferDialog] = useState<{ open: boolean; transfer?: TransactionRow }>({ open: false });
 
   const accounts = useQuery(trpc.account.list.queryOptions());
-  const categories = useQuery(trpc.category.list.queryOptions());
-  const list = useInfiniteQuery(
+  const list =useInfiniteQuery(
     trpc.transaction.list.infiniteQueryOptions(listInput, { getNextPageParam: (lastPage) => lastPage.nextCursor }),
   );
 
@@ -100,6 +105,7 @@ export function TransactionsView() {
       onSuccess: () => {
         refresh();
         toast.success("Transfer deleted");
+        afterDelete(deleting);
         setDeleting(null);
       },
       onError: (error) => toast.error(error.message),
@@ -110,38 +116,38 @@ export function TransactionsView() {
       onSuccess: () => {
         refresh();
         toast.success("Transaction deleted");
+        afterDelete(deleting);
         setDeleting(null);
-      },
-      onError: (error) => toast.error(error.message),
-    }),
-  );
-  const bulkCategory = useMutation(
-    trpc.transaction.bulkSetCategory.mutationOptions({
-      onSuccess: ({ count }) => {
-        refresh();
-        toast.success(`Updated ${count} transaction${count === 1 ? "" : "s"}`);
-        setSelected(new Set());
       },
       onError: (error) => toast.error(error.message),
     }),
   );
   const bulkRemove = useMutation(
     trpc.transaction.bulkDelete.mutationOptions({
-      onSuccess: ({ count }) => {
+      onSuccess: (result) => {
         refresh();
-        toast.success(`Deleted ${count} transaction${count === 1 ? "" : "s"}`);
+        toast.success(bulkDeleteMessage(result));
         setSelected(new Set());
         setBulkDeleting(false);
+        setBulkPanel(false);
       },
       onError: (error) => toast.error(error.message),
     }),
   );
 
-  const categoryItems = [
-    { value: NO_CATEGORY, label: "Uncategorized" },
-    ...(categories.data ?? []).flatMap((group) => group.categories.map((c) => ({ value: c.id, label: c.name }))),
-  ];
   const rows = list.data?.pages.flatMap((page) => page.items) ?? [];
+  const found = panelId ? rows.find((row) => row.id === panelId) : undefined;
+  // Keep the last known copy so the panel stays open when an edit moves the row out of the current filters.
+  if (found && found !== lastPanelRow) setLastPanelRow(found);
+  const panelRow = panelId ? (found ?? (lastPanelRow?.id === panelId ? lastPanelRow : null)) : null;
+  const panelIndex = panelId ? rows.findIndex((row) => row.id === panelId) : -1;
+  const prevRow = panelIndex > 0 ? rows[panelIndex - 1] : undefined;
+  const nextRow = panelIndex >= 0 ? rows[panelIndex + 1] : undefined;
+  const selectedRows = rows.filter((row) => selected.has(row.id));
+  /** After a delete from the panel: step to the neighbouring row, or close if there is none. */
+  function afterDelete(row: TransactionRow | null) {
+    if (row && row.id === panelId) setPanelId((nextRow ?? prevRow)?.id ?? null);
+  }
   const dayTotals = Object.assign({}, ...(list.data?.pages.map((page) => page.dayTotals) ?? []));
   const grouped = isDateSort(sort);
   // Without date headings, every row needs its own date.
@@ -178,6 +184,10 @@ export function TransactionsView() {
   const setSearch = (search: string) => setFilters((current) => ({ ...current, search }));
   const editRow = (row: TransactionRow) =>
     row.transferId ? setTransferDialog({ open: true, transfer: row }) : setDialog({ open: true, transaction: row });
+  const closeSearch = () => {
+    setSearch("");
+    setSearchOpen(false);
+  };
   const exitSelectMode = () => {
     setSelectMode(false);
     setSelected(new Set());
@@ -193,10 +203,7 @@ export function TransactionsView() {
           aria-label="Search"
           aria-pressed={searchOpen}
           className={cn(filters.search.trim() && "border-primary/60")}
-          onClick={() => {
-            if (searchOpen) setSearch("");
-            setSearchOpen(!searchOpen);
-          }}
+          onClick={() => (searchOpen ? closeSearch() : setSearchOpen(true))}
         >
           <SearchIcon data-icon="inline-start" />
           <span className="hidden sm:inline">Search</span>
@@ -240,13 +247,21 @@ export function TransactionsView() {
               <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
               <Input
                 autoFocus
-                type="search"
                 value={filters.search}
                 onChange={(event) => setSearch(event.target.value)}
+                onKeyDown={(event) => event.key === "Escape" && closeSearch()}
                 placeholder="Search merchant or notes"
                 aria-label="Search transactions"
-                className="pl-8"
+                className="px-8"
               />
+              <button
+                type="button"
+                aria-label="Clear search"
+                className="absolute top-1/2 right-2 -translate-y-1/2 rounded p-0.5 text-muted-foreground hover:text-foreground"
+                onClick={closeSearch}
+              >
+                <XIcon className="size-4" />
+              </button>
             </div>
           )}
 
@@ -268,15 +283,21 @@ export function TransactionsView() {
               </SelectContent>
             </Select>
             <div className="ml-auto flex items-center gap-2">
-              <Button
-                variant={selectMode ? "secondary" : "outline"}
-                aria-pressed={selectMode}
-                aria-label="Edit multiple"
-                onClick={() => (selectMode ? exitSelectMode() : setSelectMode(true))}
-              >
-                <CheckIcon data-icon="inline-start" />
-                <span className="hidden sm:inline">Edit multiple</span>
-              </Button>
+              {selectMode ? (
+                <>
+                  <Button variant="outline" onClick={exitSelectMode}>
+                    Cancel
+                  </Button>
+                  <Button disabled={selected.size === 0} onClick={() => setBulkPanel(true)}>
+                    Edit {selected.size}
+                  </Button>
+                </>
+              ) : (
+                <Button variant="outline" aria-label="Edit multiple" onClick={() => setSelectMode(true)}>
+                  <CheckIcon data-icon="inline-start" />
+                  <span className="hidden sm:inline">Edit multiple</span>
+                </Button>
+              )}
               <DropdownMenu>
                 <DropdownMenuTrigger render={<Button variant="outline" aria-label="Sort" />}>
                   <ArrowUpDownIcon data-icon="inline-start" />
@@ -285,7 +306,7 @@ export function TransactionsView() {
                 <DropdownMenuContent align="end" className="w-52">
                   <DropdownMenuRadioGroup value={sort} onValueChange={(value) => setSort(value as TransactionSort)}>
                     {TRANSACTION_SORTS.map((option) => (
-                      <DropdownMenuRadioItem key={option.id} value={option.id}>
+                      <DropdownMenuRadioItem key={option.id} value={option.id} title={option.id.startsWith("amount") ? "By size: money in and out are compared by amount" : undefined}>
                         {option.label}
                       </DropdownMenuRadioItem>
                     ))}
@@ -322,37 +343,6 @@ export function TransactionsView() {
                 <input type="checkbox" className="size-4 accent-primary" checked={allSelected} onChange={toggleAllRows} />
                 {selected.size > 0 ? `${selected.size} selected` : "Select all"}
               </label>
-              {selected.size > 0 && (
-                <div className="ml-auto flex items-center gap-2">
-                  <Select
-                    items={categoryItems}
-                    value={null}
-                    onValueChange={(value) =>
-                      value &&
-                      bulkCategory.mutate({ ids: [...selected], categoryId: value === NO_CATEGORY ? null : value })
-                    }
-                  >
-                    <SelectTrigger className="w-44" aria-label="Set category for selected" disabled={bulkCategory.isPending}>
-                      <SelectValue placeholder="Set category…" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {categoryItems.map((item) => (
-                        <SelectItem key={item.value} value={item.value}>
-                          {item.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <Button variant="destructive" size="sm" onClick={() => setBulkDeleting(true)}>
-                    <Trash2Icon data-icon="inline-start" />
-                    Delete
-                  </Button>
-                </div>
-              )}
-              <Button variant="ghost" size="sm" className={cn(selected.size === 0 && "ml-auto")} onClick={exitSelectMode}>
-                <XIcon data-icon="inline-start" />
-                Done
-              </Button>
             </div>
           )}
 
@@ -416,7 +406,8 @@ export function TransactionsView() {
                         selectMode={selectMode}
                         selected={selected.has(row.id)}
                         onToggleSelected={() => toggleRow(row.id)}
-                        onEdit={() => editRow(row)}
+                        onOpen={() => setPanelId(row.id)}
+                        onCategory={(categoryId) => updateTransaction(row, { categoryId })}
                         onSplit={() => setSplitting(row)}
                         onDelete={() => setDeleting(row)}
                       />
@@ -459,11 +450,34 @@ export function TransactionsView() {
         onOpenChange={(open) => setTransferDialog((current) => ({ ...current, open }))}
         transfer={transferDialog.transfer}
       />
+      <TransactionDetailPanel
+        row={panelRow}
+        onClose={() => setPanelId(null)}
+        onPrev={prevRow ? () => setPanelId(prevRow.id) : undefined}
+        onNext={nextRow ? () => setPanelId(nextRow.id) : undefined}
+        onEditFull={editRow}
+        onSplit={setSplitting}
+        onDelete={setDeleting}
+        onViewMerchant={(merchant) => {
+          setPanelId(null);
+          changeFilters({ ...filters, merchants: [merchant] });
+        }}
+      />
+      <BulkEditPanel
+        open={bulkPanel}
+        onOpenChange={setBulkPanel}
+        rows={selectedRows}
+        onSaved={() => {
+          setBulkPanel(false);
+          setSelected(new Set());
+        }}
+        onDelete={() => setBulkDeleting(true)}
+      />
       <ConfirmDialog
         open={bulkDeleting}
         onOpenChange={setBulkDeleting}
         title={`Delete ${selected.size} transaction${selected.size === 1 ? "" : "s"}?`}
-        description="This can't be undone."
+        description="Transfers in the selection are skipped (delete a transfer on its own). This can't be undone."
         pending={bulkRemove.isPending}
         onConfirm={() => bulkRemove.mutate({ ids: [...selected] })}
       />
@@ -475,7 +489,7 @@ export function TransactionsView() {
           deleting
             ? deleting.transferId
               ? `${deleting.merchant} on ${formatDateString(deleting.date)}. Both sides of the transfer are removed. This can't be undone.`
-              : `${deleting.merchant} on ${formatDateString(deleting.date)}. This can't be undone.`
+              : `${deleting.merchant} on ${formatDateString(deleting.date)}.${deleting.splitCount > 0 ? ` Its ${deleting.splitCount} split parts are deleted with it.` : ""} This can't be undone.`
             : ""
         }
         pending={remove.isPending || removeTransfer.isPending}

@@ -315,8 +315,8 @@ function FiltersBody({
       <div className="flex items-center justify-between gap-2 border-t p-2">
         <Button
           variant="outline"
-          disabled={selectedCount === 0}
-          onClick={() => setDraft({ ...EMPTY_TRANSACTION_FILTERS, search: draft.search, dateFrom: draft.dateFrom, dateTo: draft.dateTo })}
+          disabled={selectedCount === 0 && !draft.search.trim()}
+          onClick={() => setDraft({ ...EMPTY_TRANSACTION_FILTERS, dateFrom: draft.dateFrom, dateTo: draft.dateTo })}
         >
           Clear all
         </Button>

@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 
+import { CategoryPicker } from "./category-picker";
 import type { TransactionRow } from "./transaction-dialog";
 
 /** Grid track for each column on wide screens. */
@@ -64,18 +65,37 @@ function Initial({ name }: { name: string }) {
   );
 }
 
-function Cell({ column, row }: { column: TransactionColumn; row: TransactionRow }) {
+function Cell({ column, row, onCategory }: { column: TransactionColumn; row: TransactionRow; onCategory: (categoryId: string | null) => void }) {
   switch (column) {
     case "merchant":
       return (
         <div className="flex min-w-0 items-center gap-3">
           <Initial name={row.merchant} />
           <span className="truncate font-medium">{row.merchant}</span>
+          {row.reviewedAt === null && !row.transferId && (
+            <span role="img" aria-label="Needs review" title="Needs review" className="size-2 shrink-0 rounded-full bg-primary" />
+          )}
         </div>
       );
     case "category": {
       const text = categoryText(row);
-      return <span className={cn("truncate", !text && "text-muted-foreground")}>{text ?? "Uncategorized"}</span>;
+      const label = <span className={cn("truncate", !text && "text-muted-foreground")}>{text ?? "Uncategorized"}</span>;
+      // Transfers and split transactions get their category from elsewhere, so they are not edited inline.
+      if (row.transferId || row.splitCount > 0) return label;
+      return (
+        <span className="min-w-0" onClick={(event) => event.stopPropagation()}>
+        <CategoryPicker
+          value={row.categoryId}
+          merchant={row.merchant}
+          triggerLabel={`Category for ${row.merchant}`}
+          triggerClassName="-mx-1.5 flex min-w-0 items-center rounded px-1.5 py-1 hover:bg-muted"
+          extra={[{ value: "none", label: "Uncategorized" }]}
+          onSelect={(value) => onCategory(value === "none" ? null : value)}
+        >
+          {label}
+        </CategoryPicker>
+        </span>
+      );
     }
     case "account":
       return <span className="truncate">{row.accountName}</span>;
@@ -96,7 +116,8 @@ export function TransactionListRow({
   selectMode,
   selected,
   onToggleSelected,
-  onEdit,
+  onOpen,
+  onCategory,
   onSplit,
   onDelete,
 }: {
@@ -105,7 +126,8 @@ export function TransactionListRow({
   selectMode: boolean;
   selected: boolean;
   onToggleSelected: () => void;
-  onEdit: () => void;
+  onOpen: () => void;
+  onCategory: (categoryId: string | null) => void;
   onSplit: () => void;
   onDelete: () => void;
 }) {
@@ -125,7 +147,7 @@ export function TransactionListRow({
         <MoreHorizontalIcon />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-40">
-        <DropdownMenuItem onClick={onEdit}>
+        <DropdownMenuItem onClick={onOpen}>
           <PencilIcon />
           Edit
         </DropdownMenuItem>
@@ -153,23 +175,37 @@ export function TransactionListRow({
     <div className="group border-b last:border-b-0">
       {/* Wide screens: one grid row with a column per choice */}
       <div
-        className="hidden items-center gap-x-3 px-4 py-2.5 sm:grid"
+        className="hidden cursor-pointer items-center gap-x-3 px-4 py-2.5 hover:bg-muted/40 sm:grid"
+        onClick={onOpen}
         style={{ gridTemplateColumns: rowGridTemplate(columns, selectMode) }}
       >
-        {selectMode && checkbox}
+        {selectMode && <span onClick={(event) => event.stopPropagation()}>{checkbox}</span>}
         {columns.map((column) => (
-          <Cell key={column} column={column} row={row} />
+          <Cell key={column} column={column} row={row} onCategory={onCategory} />
         ))}
-        <button type="button" onClick={onEdit} aria-label={`Edit ${row.merchant}`} className="rounded text-muted-foreground hover:text-foreground">
+        <button
+          type="button"
+          onClick={(event) => {
+            event.stopPropagation();
+            onOpen();
+          }}
+          aria-label={`Open ${row.merchant}`}
+          className="rounded text-muted-foreground hover:text-foreground"
+        >
           <ChevronRightIcon className="size-4" />
         </button>
-        <div className="opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100">{actions}</div>
+        <div
+          className="opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100"
+          onClick={(event) => event.stopPropagation()}
+        >
+          {actions}
+        </div>
       </div>
 
       {/* Phones: merchant and amount, with the other columns in small text underneath */}
       <div className="flex items-start gap-3 px-3 py-3 sm:hidden">
         {selectMode && <div className="pt-1.5">{checkbox}</div>}
-        <button type="button" onClick={onEdit} aria-label={`Edit ${row.merchant}`} className="flex min-w-0 flex-1 items-start gap-3 text-left">
+        <button type="button" onClick={onOpen} aria-label={`Open ${row.merchant}`} className="flex min-w-0 flex-1 items-start gap-3 text-left">
           <Initial name={row.merchant} />
           <span className="flex min-w-0 flex-1 flex-col gap-0.5">
             {columns.includes("merchant") ? (

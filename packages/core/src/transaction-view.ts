@@ -4,8 +4,8 @@ import { formatCents, parseAmountToCents, type Cents } from "./money";
 // ---- Sorting -------------------------------------------------------------------------------------------------------
 
 export const TRANSACTION_SORTS = [
-  { id: "date_desc", label: "Date (newest first)" },
-  { id: "date_asc", label: "Date (oldest first)" },
+  { id: "date_desc", label: "Date (new to old)" },
+  { id: "date_asc", label: "Date (old to new)" },
   { id: "amount_desc", label: "Amount (high to low)" },
   { id: "amount_asc", label: "Amount (low to high)" },
   { id: "merchant_asc", label: "Merchant (A to Z)" },
@@ -169,6 +169,8 @@ export const OTHER_FILTERS = [
   { id: "isSplit", label: "Is split" },
   { id: "isTransfer", label: "Is a transfer" },
   { id: "fromBank", label: "Came from a bank" },
+  { id: "reviewed", label: "Reviewed" },
+  { id: "needsReview", label: "Needs review" },
 ] as const;
 export type OtherFilter = (typeof OTHER_FILTERS)[number]["id"];
 
@@ -279,6 +281,8 @@ export type TransactionQuery = {
   isSplit?: true;
   isTransfer?: true;
   fromBank?: true;
+  /** true: reviewed only; false: needs review only. */
+  reviewed?: boolean;
   sort?: TransactionSort;
 };
 
@@ -305,6 +309,8 @@ export function toTransactionQuery(filters: TransactionFilterState, sort: Transa
     isSplit: flagged("isSplit"),
     isTransfer: flagged("isTransfer"),
     fromBank: flagged("fromBank"),
+    // Picking both reviewed and needs review would match nothing, so it means no review filter.
+    reviewed: filters.other.includes("reviewed") === filters.other.includes("needsReview") ? undefined : filters.other.includes("reviewed"),
     sort: sort === DEFAULT_TRANSACTION_SORT ? undefined : sort,
   };
 }

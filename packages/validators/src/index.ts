@@ -121,6 +121,8 @@ export const transactionListInput = z
     isSplit: z.boolean().optional(),
     isTransfer: z.boolean().optional(),
     fromBank: z.boolean().optional(),
+    /** true: only reviewed; false: only those that still need review. */
+    reviewed: z.boolean().optional(),
     sort: z.enum(TRANSACTION_SORT_IDS).default(DEFAULT_TRANSACTION_SORT),
     search: z.string().trim().max(120).optional(),
     dateFrom: dateString.optional(),
@@ -150,7 +152,30 @@ export const transactionMerchantsInput = z.object({
 
 export const transactionBulkIdsInput = z.object({ ids: z.array(id).min(1).max(200) });
 
-export const transactionBulkCategoryInput = transactionBulkIdsInput.extend({ categoryId: id.nullable() });
+/** Edit multiple: only the fields present change. `categoryId: null` clears the category, `notes: null` clears the notes. */
+export const transactionBulkUpdateInput = transactionBulkIdsInput
+  .extend({
+    merchant: transactionInput.shape.merchant.optional(),
+    categoryId: id.nullable().optional(),
+    date: dateString.optional(),
+    notes: z
+      .string()
+      .trim()
+      .max(500)
+      .nullable()
+      .optional()
+      .transform((value) => (value === "" ? null : value)),
+    reviewed: z.boolean().optional(),
+  })
+  .refine(
+    (v) => v.merchant !== undefined || v.categoryId !== undefined || v.date !== undefined || v.notes !== undefined || v.reviewed !== undefined,
+    { message: "Choose at least one change", path: ["ids"] },
+  );
+
+/** Categories this merchant's transactions use (case-insensitive), for the "Recommended" group. */
+export const transactionCategoryUsageInput = z.object({ merchant: z.string().trim().max(120).default("") });
+
+export const transactionBulkCategoryInput =transactionBulkIdsInput.extend({ categoryId: id.nullable() });
 
 export const MAX_IMPORT_ROWS = 1000;
 
