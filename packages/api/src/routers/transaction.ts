@@ -9,12 +9,13 @@ import {
   transactionInput,
   type TransactionInput,
   transactionListInput,
+  transactionMerchantsInput,
   transactionUpdateInput,
 } from "@budget/validators";
 import { validateSplitAmounts } from "@budget/core";
 import { TRPCError } from "@trpc/server";
 
-import { categoryFromRules, flagExistingDuplicates, hasSplits, inVisibleAccount, listTransactions, loadRules, visibleAccount } from "../queries";
+import { categoryFromRules, flagExistingDuplicates, hasSplits, inVisibleAccount, listMerchants, listTransactions, loadRules, visibleAccount } from "../queries";
 import { createTRPCRouter, protectedProcedure } from "../trpc";
 
 /** The account and category must both belong to the signed-in user's household. */
@@ -42,6 +43,10 @@ export const transactionRouter = createTRPCRouter({
   list: protectedProcedure
     .input(transactionListInput)
     .query(({ ctx, input }) => listTransactions(ctx.db, ctx.scope, input)),
+
+  merchants: protectedProcedure
+    .input(transactionMerchantsInput)
+    .query(({ ctx, input }) => listMerchants(ctx.db, ctx.scope, input)),
 
   create: protectedProcedure.input(transactionInput).mutation(async ({ ctx, input }) => {
     const { userId, householdId } = ctx.scope;

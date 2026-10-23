@@ -26,7 +26,7 @@ What is built, how it behaves, and which tRPC procedures back it. Architecture i
 | `/join/<token>` | An invite link: who invited you, what joining means, and a Join button (needs a fresh account). Signed-out visitors go through sign-in or sign-up and come back. |
 | `/dashboard` | A customizable set of widgets (see "Dashboard" below): **Customize** in the header opens a dialog to show or hide each widget and drag them into order; the choice is saved per person. |
 | `/accounts` | Add / edit / delete accounts grouped by type, with balances and assets / liabilities / net worth. Liability accounts take "amount owed" as a positive number. Accounts that came from a bank show a "Synced" badge. In a shared household each shows its owner, a **Private** badge, a menu item to make your own account private or shared, and "N private accounts hidden" under the totals. |
-| `/transactions` | Search and filter, bulk edit, add / edit / delete, add transfer, split, import CSV. |
+| `/transactions` | Monarch-style list: header with Search / Date / Filters / Add (a menu has Add transfer and Import CSV), a view dropdown, Edit multiple, Sort and Columns; rows grouped by day with the day's net. Add / edit / delete, split, bulk edit. |
 | `/transactions/import` | CSV import: pick account and file, map columns, preview with duplicate flags, import. |
 | `/budget` | Month switcher, budgeted / spent / goals / left, a "Set aside for goals" card, per-category progress bars, tap to edit budget and rollover. |
 | `/recurring` | Bills, subscriptions and paychecks: "Found for you" suggestions (Track / Dismiss), tracked bills and income with a status for today, summary tiles (bills per month, income per month, due in 30 days), add by hand, edit, stop tracking, remove, bring back dismissed ones, price-change notices. Scans when it opens and on "Scan now". |
@@ -60,6 +60,11 @@ Signing out clears the app's cached data and revokes the session on the server.
 - Amounts are signed cents (negative = money out). Dates are calendar dates.
 - **Filters:** free-text search (merchant or notes, `%` and `_` treated literally), account, category (including "Uncategorized"; a split transaction matches if any part does), date range, money in or out (`flow`), and amount range (compared on absolute value). Inverted ranges are rejected.
 - **Bulk edit:** change category or delete up to 200 selected rows. Transfer legs are skipped; split transactions are skipped for category changes.
+- **Page layout (web):** the header has `Search` (opens an inline box), `Date`, `Filters` and `Add` (the new-transaction dialog; a `...` menu holds Add transfer and Import CSV). On phones these are icon buttons. The toolbar has a view dropdown (All transactions, Uncategorized, Transfers, Spending, Income: shortcuts that set the category, transfer and money in/out filters), `Edit multiple` (the bulk mode above), `Sort` (date newest/oldest, amount high/low by size, merchant A to Z) and `Columns`.
+- **Date panel:** presets (Last 7 / 14 / 30 days, This month, Last month, This year, Last year) fill Start and End; nothing applies until Apply. "Last N days" end today; month and year presets cover the whole period.
+- **Filters panel:** sections Categories (tree with Select all, group boxes with an indeterminate state), Merchants, Accounts (grouped like the Accounts page; other members' private accounts never appear), Amount (min, max, money in/out) and Other (has notes, is split, is a transfer, came from a bank). A summary with removable chips shows "N filters selected"; Clear all, Cancel, Apply. A full-screen dialog on phones. Values within one list match any of them; different filters combine. **Tags and Goals** sections are not built: the app has no transaction tags and no transaction-to-goal links.
+- **Columns:** Merchant, Category, Account, Date, Notes, Edited by, Amount (default: merchant, category, account, amount; at least one stays on). Saved in this browser (`localStorage`), with Reset to default. When sorted by something other than date the rows have no date headings, so a Date column is shown.
+- **Day headings:** "October 22, 2026" with the day's net on the right (money in minus money out, transfers left out; money out shows without a sign, money in as "+$13.26"). The totals come from the API (`dayTotals`) so a day continued on the next page is exact.
 - **Rules** categorise new and imported transactions (see Settings); a category chosen in the form always wins.
 
 ### CSV import
@@ -151,7 +156,7 @@ All procedures except sign-in are `protectedProcedure`: they require a session, 
 | `household` | `get` (members; invite links for the owner), `rename`, `createInvite` (optional `email`: also emails the link; returns `emailed`), `revokeInvite`, `previewInvite`, `join`, `leave`, `removeMember`, `transferOwnership` |
 | `data` | `export` (ZIP of CSVs as base64) and `deleteAccount`, both re-checking the password (and code) |
 | `category` | `list` (grouped; seeds defaults on first use), `create`, `delete` |
-| `transaction` | `list` (filters + paging), `create`, `update`, `delete`, `bulkSetCategory`, `bulkDelete`, `previewImport`, `import`, `getSplits`, `setSplits` |
+| `transaction` | `list` (filters, multi-select lists `accountIds` / `categoryIds` / `merchants`, flags `hasNotes` / `isSplit` / `isTransfer` / `fromBank`, `sort`, paging; returns `dayTotals` for date sorts), `merchants` (distinct names with counts), `create`, `update`, `delete`, `bulkSetCategory`, `bulkDelete`, `previewImport`, `import`, `getSplits`, `setSplits` |
 | `transfer` | `create`, `update`, `delete` |
 | `rule` | `list`, `create`, `update`, `delete`, `reorder`, `applyToUncategorized` |
 | `budget` | `month` (also returns `hiddenAccountCount`, `goals`, one line per active goal, plus `goalsCents` and `leftCents`), `set`, `clear` |

@@ -1,7 +1,10 @@
 import {
   ACCOUNT_TYPES,
   DASHBOARD_WIDGET_IDS,
+  DEFAULT_TRANSACTION_SORT,
   NET_WORTH_RANGES,
+  TRANSACTION_SORT_IDS,
+  UNCATEGORIZED_CATEGORY_ID,
   isValidDateString,
   isValidMonthString,
   MAX_REPORT_MONTHS,
@@ -103,12 +106,22 @@ export type TransactionInput = z.infer<typeof transactionInput>;
 export const transactionUpdateInput = transactionInput.extend({ id });
 
 /** Pass `UNCATEGORIZED` as `categoryId` to match transactions without a category. */
-export const UNCATEGORIZED = "none";
+export const UNCATEGORIZED = UNCATEGORIZED_CATEGORY_ID;
 
 export const transactionListInput = z
   .object({
     accountId: id.optional(),
     categoryId: id.optional(),
+    /** Lists match any of their values (OR); different filters combine with AND. `categoryIds` may include `UNCATEGORIZED`. */
+    accountIds: z.array(id).max(200).optional(),
+    categoryIds: z.array(id).max(500).optional(),
+    merchants: z.array(z.string().trim().min(1).max(120)).max(200).optional(),
+    /** Flags: true keeps only matching transactions, false leaves them out, omitted doesn't filter. */
+    hasNotes: z.boolean().optional(),
+    isSplit: z.boolean().optional(),
+    isTransfer: z.boolean().optional(),
+    fromBank: z.boolean().optional(),
+    sort: z.enum(TRANSACTION_SORT_IDS).default(DEFAULT_TRANSACTION_SORT),
     search: z.string().trim().max(120).optional(),
     dateFrom: dateString.optional(),
     dateTo: dateString.optional(),
@@ -129,6 +142,11 @@ export const transactionListInput = z
     { message: "Minimum can't be above the maximum", path: ["maxAmountCents"] },
   );
 export type TransactionListInput = z.infer<typeof transactionListInput>;
+
+export const transactionMerchantsInput = z.object({
+  search: z.string().trim().max(120).optional(),
+  limit: z.number().int().min(1).max(1000).default(500),
+});
 
 export const transactionBulkIdsInput = z.object({ ids: z.array(id).min(1).max(200) });
 

@@ -93,6 +93,13 @@ export function formatDateString(date: DateString): string {
   return `${monthAbbreviation(Number(match[2]) - 1)} ${Number(match[3])}, ${Number(match[1])}`;
 }
 
+/** Formats "2026-10-22" as "October 22, 2026". Returns the input if it isn't a date. */
+export function formatDateLong(date: DateString): string {
+  const match = DATE_RE.exec(date);
+  if (!match) return date;
+  return `${MONTH_NAMES[Number(match[2]) - 1]} ${Number(match[3])}, ${Number(match[1])}`;
+}
+
 const MONTH_RE = /^(\d{4})-(\d{2})$/;
 
 function parseMonth(month: string): { year: number; index: number } | null {
