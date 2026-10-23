@@ -61,7 +61,7 @@ describe("data export", () => {
     await caller.budget.set({ categoryId: groceries.id, month: "2026-03", amountCents: 50_000, rollover: true });
     await caller.rule.create({ merchantMatch: "contains", merchantValue: "market", direction: null, minAmountCents: null, maxAmountCents: null, categoryId: groceries.id });
     await caller.goal.create({ name: "Trip", targetCents: 300_000, targetDate: null, plannedMonthlyCents: null, manualCents: 1_000, links: [{ accountId: savings.id, shareBps: 5_000 }] });
-    await db.insert(transactionSplits).values({ userId: tx.userId, transactionId: tx.id, categoryId: groceries.id, amountCents: -4_550, sortOrder: 0 });
+    await db.insert(transactionSplits).values({ userId: tx.userId, householdId: tx.householdId, transactionId: tx.id, categoryId: groceries.id, amountCents: -4_550, sortOrder: 0 });
 
     const result = await caller.data.export({ password: TEST_PASSWORD });
     expect(result.filename).toMatch(/^budget-export-\d{4}-\d{2}-\d{2}\.zip$/);
@@ -121,6 +121,7 @@ describe("data export", () => {
     });
     await db.insert(recurringItems).values({
       userId: owner.id,
+      householdId: owner.householdId,
       merchantKey: "netflix",
       merchant: "Netflix",
       kind: "expense",

@@ -12,7 +12,7 @@ import {
   type RecurringCandidate,
   type RecurringItemState,
 } from "@budget/core";
-import { and, eq, gte, isNull, recurringItems, transactions, type Database } from "@budget/db";
+import { and, eq, gte, isNull, recurringItems, transactions, type Database, type Scope } from "@budget/db";
 
 /** How far back a scan reads: about 18 months, enough for a yearly charge to show up three times only after years. */
 const SCAN_DAYS = 548;
@@ -40,13 +40,14 @@ export type ScanResult = { suggested: number; refreshed: number; followed: numbe
  * - confirmed items follow their payments: the last and next date move forward, and a price change is recorded.
  * It only ever changes the user's own rows, and it is safe to run repeatedly.
  */
-export async function scanRecurring(opts: { db: Database; userId: string; today: string }): Promise<ScanResult> {
-  const { db, userId, today } = opts;
+export async function scanRecurring(opts: { db: Database; scope: Scope; today: string }): Promise<ScanResult> {
+  const { db, scope, today } = opts;
+  const { householdId } = scope;
   const candidates: RecurringCandidate[] = await db
     .select({ date: transactions.date, amountCents: transactions.amountCents, merchant: transactions.merchant })
     .from(transactions)
-    .where(and(eq(transactions.userId, userId), isNull(transactions.transferId), gte(transactions.date, addDays(today, -SCAN_DAYS))));
-  const items = await db.select().from(recurringItems).where(eq(recurringItems.userId, userId));
+    .where(and(eq(transactions.householdId, householdId), isNull(transactions.transferId), gte(transactions.date, addDays(today, -SCAN_DAYS))));
+  const items = await db.select().from(recurringItems).where(eq(recurringItems.householdId, householdId));
 
   const result: ScanResult = { suggested: 0, refreshed: 0, followed: 0 };
 
@@ -59,7 +60,8 @@ export async function scanRecurring(opts: { db: Database; userId: string; today:
       const [created] = await db
         .insert(recurringItems)
         .values({
-          userId,
+          userId: scope.userId,
+          householdId,
           merchantKey: found.merchantKey,
           merchant: found.merchant,
           kind,
@@ -83,7 +85,7 @@ export async function scanRecurring(opts: { db: Database; userId: string; today:
           lastDate: found.lastDate,
           nextDate: found.nextDate,
         })
-        .where(and(eq(recurringItems.id, existing.id), eq(recurringItems.userId, userId)));
+        .where(and(eq(recurringItems.id, existing.id), eq(recurringItems.householdId, householdId)));
       result.refreshed++;
     }
     // Confirmed items follow their payments below; dismissed ones are left alone for good.
@@ -126,7 +128,7 @@ export async function scanRecurring(opts: { db: Database; userId: string; today:
           nextDate: state.nextDate,
           previousAmountCents,
         })
-        .where(and(eq(recurringItems.id, item.id), eq(recurringItems.userId, userId)));
+        .where(and(eq(recurringItems.id, item.id), eq(recurringItems.householdId, householdId)));
       result.followed++;
     }
   }
@@ -146,8 +148,8 @@ const DAY_MS = 86_400_000;
 const daysUntil = (today: string, date: string) => Math.round((Date.parse(date) - Date.parse(today)) / DAY_MS);
 
 /** The user's recurring items with their status worked out for `today`: overdue first, then by the next date. */
-export async function listRecurring(opts: { db: Database; userId: string; today: string; includeDismissed: boolean }): Promise<ListedRecurring[]> {
-  const rows = await opts.db.select().from(recurringItems).where(eq(recurringItems.userId, opts.userId));
+export async function listRecurring(opts: { db: Database; householdId: string; today: string; includeDismissed: boolean }): Promise<ListedRecurring[]> {
+  const rows = await opts.db.select().from(recurringItems).where(eq(recurringItems.householdId, opts.householdId));
   const rank: Record<string, number> = { overdue: 0, due: 1, upcoming: 2, paid: 3 };
   const group: Record<string, number> = { confirmed: 0, suggested: 1, dismissed: 2 };
 

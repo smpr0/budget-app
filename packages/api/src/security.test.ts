@@ -38,7 +38,7 @@ describe("every API procedure requires a signed-in user", () => {
   });
 });
 
-describe("every table of user data is scoped to a user", () => {
+describe("every table of user data is scoped to a user and a household", () => {
   // Better Auth's own tables (users, sessions, linked sign-in accounts, one-time tokens).
   const AUTH_TABLES = new Set(["user", "session", "account", "verification"]);
   // The package's table objects come from the db package's copy of drizzle, so the types don't line up exactly.
@@ -55,18 +55,59 @@ describe("every table of user data is scoped to a user", () => {
     expect(tables.length).toBeGreaterThan(10);
   });
 
-  it.each(tables.map((table) => configOf(table).name).filter((name) => !AUTH_TABLES.has(name)))(
-    "%s has a user_id that is removed with the user",
+  // Tables about households themselves: the column that ties each to a user, and (for invites) to the household.
+  const HOUSEHOLD_TABLES: Record<string, string> = { households: "owner_id", household_members: "user_id", household_invites: "created_by" };
+  // Owned by the person (the bank they linked, their authenticator secret), not by a household.
+  const USER_ONLY_TABLES = new Set(["plaid_items", "two_factor"]);
+
+  /** `column` is not null and its foreign key to `target` is removed together with the parent. */
+  const expectCascading = (name: string, column: string) => {
+    const config = configOf(tables.find((table) => configOf(table).name === name));
+    const found = config.columns.find((c) => c.name === column);
+    expect(found, `${name} has no ${column} column`).toBeDefined();
+    expect(found!.notNull).toBe(true);
+    const foreignKey = config.foreignKeys.find((fk) => fk.reference().columns.some((c) => c.name === column));
+    expect(foreignKey, `${name}.${column} has no foreign key`).toBeDefined();
+    expect(foreignKey!.onDelete).toBe("cascade");
+  };
+  const names = tables.map((table) => configOf(table).name).filter((name) => !AUTH_TABLES.has(name));
+
+  it.each(names.filter((name) => !(name in HOUSEHOLD_TABLES)))("%s has a user_id that is removed with the user", (name) => {
+    expectCascading(name, "user_id");
+  });
+
+  it.each(names.filter((name) => !(name in HOUSEHOLD_TABLES) && !USER_ONLY_TABLES.has(name)))(
+    "%s has a household_id that is removed with the household (queries filter on it)",
     (name) => {
-      const config = configOf(tables.find((table) => configOf(table).name === name));
-      const userColumn = config.columns.find((column) => column.name === "user_id");
-      expect(userColumn, `${name} has no user_id column`).toBeDefined();
-      expect(userColumn!.notNull).toBe(true);
-      const foreignKey = config.foreignKeys.find((fk) => fk.reference().columns.some((column) => column.name === "user_id"));
-      expect(foreignKey, `${name}.user_id has no foreign key`).toBeDefined();
-      expect(foreignKey!.onDelete).toBe("cascade");
+      expectCascading(name, "household_id");
     },
   );
+
+  it.each(Object.entries(HOUSEHOLD_TABLES))("%s is tied to its user through %s", (name, column) => {
+    expectCascading(name, column);
+  });
+
+  it("household_members and household_invites are removed with their household", () => {
+    expectCascading("household_members", "household_id");
+    expectCascading("household_invites", "household_id");
+  });
+});
+
+describe("shared data is filtered by household, never by user", () => {
+  const sources = (dir: string): string[] =>
+    readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>
+      entry.isDirectory() ? sources(`${dir}/${entry.name}`) : entry.name.endsWith(".ts") && !entry.name.endsWith(".test.ts") ? [`${dir}/${entry.name}`] : [],
+    );
+  const apiSrc = fileURLToPath(new URL("./", import.meta.url));
+
+  it("no query in the api filters a shared table by user_id (only bank connections are per person)", () => {
+    const offenders = sources(apiSrc).flatMap((file) =>
+      readFileSync(file, "utf8")
+        .split("\n")
+        .flatMap((line, i) => (/\b(?!plaidItems\b)\w+\.userId\b\s*,/.test(line) && /\b(eq|and|inArray)\(/.test(line) ? [`${file.slice(apiSrc.length)}:${i + 1}: ${line.trim()}`] : [])),
+    );
+    expect(offenders).toEqual([]);
+  });
 });
 
 describe("source code never logs what it shouldn't", () => {

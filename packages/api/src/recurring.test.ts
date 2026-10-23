@@ -88,7 +88,7 @@ describe("recurring: finding suggestions", () => {
     await charge(a, account.id, ago(9), -450, "Cafe");
     await charge(a, account.id, ago(40), -450, "Cafe");
     for (const date of monthlyDates(5, 4)) {
-      await db.insert(transactions).values({ userId: alice.id, accountId: account.id, date, amountCents: -10_000, merchant: "Move to savings", transferId: "t-1" });
+      await db.insert(transactions).values({ userId: alice.id, householdId: alice.householdId, accountId: account.id, date, amountCents: -10_000, merchant: "Move to savings", transferId: "t-1" });
     }
     expect(await a.recurring.scan()).toEqual({ suggested: 0, refreshed: 0, followed: 0 });
   });

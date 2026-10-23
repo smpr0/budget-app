@@ -13,9 +13,10 @@ import { bigint, boolean, check, date, index, integer, pgEnum, pgTable, text, ti
 
 import { user } from "./auth";
 import { accounts, categories } from "./finance";
+import { householdId } from "./households";
 
-// Planning: recurring bills and income, and savings goals. Amounts are integer cents; every table is scoped by user_id
-// and queries must always filter on it.
+// Planning: recurring bills and income, and savings goals. Amounts are integer cents; every row has household_id (what
+// queries filter on) and user_id (who created it).
 
 const id = () =>
   text("id")
@@ -44,6 +45,7 @@ export const recurringItems = pgTable(
   {
     id: id(),
     userId: userId(),
+    householdId: householdId(),
     merchantKey: text("merchant_key").notNull(),
     /** What to show. The person can rename it (for example an "Apple" charge). */
     merchant: text("merchant").notNull(),
@@ -68,8 +70,8 @@ export const recurringItems = pgTable(
       .notNull(),
   },
   (table) => [
-    unique("recurring_items_user_merchant_kind_unique").on(table.userId, table.merchantKey, table.kind),
-    index("recurring_items_user_idx").on(table.userId, table.status),
+    unique("recurring_items_household_merchant_kind_unique").on(table.householdId, table.merchantKey, table.kind),
+    index("recurring_items_household_idx").on(table.householdId, table.status),
     check("recurring_items_amount_sign", sql`(${table.kind} = 'expense' and ${table.expectedAmountCents} < 0) or (${table.kind} = 'income' and ${table.expectedAmountCents} > 0)`),
   ],
 );
@@ -83,6 +85,7 @@ export const goals = pgTable(
   {
     id: id(),
     userId: userId(),
+    householdId: householdId(),
     name: text("name").notNull(),
     type: goalTypeEnum("type").notNull().default("savings"),
     targetCents: bigint("target_cents", { mode: "number" }).notNull(),
@@ -100,7 +103,7 @@ export const goals = pgTable(
       .notNull(),
   },
   (table) => [
-    index("goals_user_idx").on(table.userId, table.status),
+    index("goals_household_idx").on(table.householdId, table.status),
     check("goals_target_positive", sql`${table.targetCents} > 0`),
     check("goals_planned_not_negative", sql`${table.plannedMonthlyCents} is null or ${table.plannedMonthlyCents} >= 0`),
     check("goals_manual_not_negative", sql`${table.manualCents} >= 0`),
@@ -116,6 +119,7 @@ export const goalAccounts = pgTable(
   {
     id: id(),
     userId: userId(),
+    householdId: householdId(),
     goalId: text("goal_id")
       .notNull()
       .references(() => goals.id, { onDelete: "cascade" }),

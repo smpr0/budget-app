@@ -31,7 +31,7 @@ import {
 import { UNCATEGORIZED, type TransactionListInput } from "@budget/validators";
 
 /** Accounts with current balances (opening balance + sum of transactions). */
-export async function listAccountsWithBalances(db: Database, userId: string) {
+export async function listAccountsWithBalances(db: Database, householdId: string) {
   const rows = await db
     .select({
       ...getTableColumns(accounts),
@@ -40,7 +40,7 @@ export async function listAccountsWithBalances(db: Database, userId: string) {
     })
     .from(accounts)
     .leftJoin(transactions, eq(transactions.accountId, accounts.id))
-    .where(eq(accounts.userId, userId))
+    .where(eq(accounts.householdId, householdId))
     .groupBy(accounts.id)
     .orderBy(accounts.createdAt);
 
@@ -61,11 +61,11 @@ export const hasSplits = sql`exists (select 1 from ${transactionSplits} where ${
 const hasSplitIn = (categoryCondition: ReturnType<typeof sql>) =>
   sql`exists (select 1 from ${transactionSplits} where ${transactionSplits.transactionId} = ${transactions.id} and ${categoryCondition})`;
 
-function filterConditions(userId: string, opts: TransactionListInput) {
+function filterConditions(householdId: string, opts: TransactionListInput) {
   const amount = sql`abs(${transactions.amountCents})`;
   const pattern = opts.search ? `%${opts.search.replace(/[\\%_]/g, "\\$&")}%` : null;
   return [
-    eq(transactions.userId, userId),
+    eq(transactions.householdId, householdId),
     opts.accountId ? eq(transactions.accountId, opts.accountId) : undefined,
     // A split transaction matches a category if any of its parts does.
     opts.categoryId === UNCATEGORIZED
@@ -84,7 +84,7 @@ function filterConditions(userId: string, opts: TransactionListInput) {
 }
 
 /** Newest first, paged by offset. */
-export async function listTransactions(db: Database, userId: string, opts: TransactionListInput) {
+export async function listTransactions(db: Database, householdId: string, opts: TransactionListInput) {
   const rows = await db
     .select({
       id: transactions.id,
@@ -104,7 +104,7 @@ export async function listTransactions(db: Database, userId: string, opts: Trans
     .innerJoin(accounts, eq(accounts.id, transactions.accountId))
     .leftJoin(categories, eq(categories.id, transactions.categoryId))
     .leftJoin(categoryGroups, eq(categoryGroups.id, categories.groupId))
-    .where(and(...filterConditions(userId, opts)))
+    .where(and(...filterConditions(householdId, opts)))
     .orderBy(desc(transactions.date), desc(transactions.createdAt), desc(transactions.id))
     .limit(opts.limit + 1)
     .offset(opts.cursor);
@@ -122,7 +122,7 @@ export async function listTransactions(db: Database, userId: string, opts: Trans
  */
 export async function flagExistingDuplicates(
   db: Database,
-  userId: string,
+  householdId: string,
   accountId: string,
   rows: readonly { date: string; amountCents: number; merchant: string }[],
 ): Promise<boolean[]> {
@@ -132,7 +132,7 @@ export async function flagExistingDuplicates(
     .from(transactions)
     .where(
       and(
-        eq(transactions.userId, userId),
+        eq(transactions.householdId, householdId),
         eq(transactions.accountId, accountId),
         gte(transactions.date, dates[0]!),
         lte(transactions.date, dates[dates.length - 1]!),
@@ -142,7 +142,7 @@ export async function flagExistingDuplicates(
 }
 
 /** The user's rules in priority order, shaped for `categoryFromRules`. */
-export async function loadRules(db: Database, userId: string): Promise<CategorizationRule[]> {
+export async function loadRules(db: Database, householdId: string): Promise<CategorizationRule[]> {
   return db
     .select({
       merchantMatch: rules.merchantMatch,
@@ -153,7 +153,7 @@ export async function loadRules(db: Database, userId: string): Promise<Categoriz
       categoryId: rules.categoryId,
     })
     .from(rules)
-    .where(eq(rules.userId, userId))
+    .where(eq(rules.householdId, householdId))
     .orderBy(asc(rules.sortOrder), asc(rules.createdAt), asc(rules.id));
 }
 
@@ -164,10 +164,10 @@ export { categoryFromRules };
  * transaction under its own category and leaving out transfers. `categoryId` is null for uncategorized amounts and
  * `month` is "YYYY-MM". Amounts are signed: spending is negative.
  */
-export async function categoryMonthlyTotals(db: Database, userId: string, range: { from: string; to: string }) {
+export async function categoryMonthlyTotals(db: Database, householdId: string, range: { from: string; to: string }) {
   const notTransfer = sql`${categoryGroups.kind} is distinct from 'transfer'`;
   const inRange = and(
-    eq(transactions.userId, userId),
+    eq(transactions.householdId, householdId),
     gte(transactions.date, range.from),
     lte(transactions.date, range.to),
     isNull(transactions.transferId),
@@ -203,9 +203,9 @@ export async function categoryMonthlyTotals(db: Database, userId: string, range:
 }
 
 /** Money in and out per category between two dates: `categoryMonthlyTotals` summed over the months. */
-export async function categoryTotals(db: Database, userId: string, range: { from: string; to: string }) {
+export async function categoryTotals(db: Database, householdId: string, range: { from: string; to: string }) {
   const totals = new Map<string | null, number>();
-  for (const row of await categoryMonthlyTotals(db, userId, range)) {
+  for (const row of await categoryMonthlyTotals(db, householdId, range)) {
     totals.set(row.categoryId, (totals.get(row.categoryId) ?? 0) + row.totalCents);
   }
   return [...totals].map(([categoryId, totalCents]) => ({ categoryId, totalCents }));
@@ -216,7 +216,7 @@ export async function categoryTotals(db: Database, userId: string, range: { from
  * is the sum of positive amounts and spending the sum of negative ones (as a positive number), so a refund counts as
  * income here rather than reducing spending. Months with no transactions are absent.
  */
-export async function monthlyCashFlow(db: Database, userId: string, range: { from: string; to: string }) {
+export async function monthlyCashFlow(db: Database, householdId: string, range: { from: string; to: string }) {
   const month = sql<string>`to_char(${transactions.date}, 'YYYY-MM')`;
   const rows = await db
     .select({
@@ -229,7 +229,7 @@ export async function monthlyCashFlow(db: Database, userId: string, range: { fro
     .leftJoin(categoryGroups, eq(categoryGroups.id, categories.groupId))
     .where(
       and(
-        eq(transactions.userId, userId),
+        eq(transactions.householdId, householdId),
         gte(transactions.date, range.from),
         lte(transactions.date, range.to),
         isNull(transactions.transferId),
@@ -247,7 +247,7 @@ export async function monthlyCashFlow(db: Database, userId: string, range: { fro
  */
 export async function accountBalanceHistory(
   db: Database,
-  userId: string,
+  householdId: string,
   range: { from: string; to: string },
 ): Promise<(NetWorthAccount & { id: string })[]> {
   const month = sql<string>`to_char(${transactions.date}, 'YYYY-MM')`;
@@ -255,17 +255,17 @@ export async function accountBalanceHistory(
     db
       .select({ id: accounts.id, type: accounts.type, openingBalanceCents: accounts.openingBalanceCents })
       .from(accounts)
-      .where(eq(accounts.userId, userId))
+      .where(eq(accounts.householdId, householdId))
       .orderBy(accounts.createdAt),
     db
       .select({ accountId: transactions.accountId, totalCents: sql<string>`sum(${transactions.amountCents})` })
       .from(transactions)
-      .where(and(eq(transactions.userId, userId), lt(transactions.date, range.from)))
+      .where(and(eq(transactions.householdId, householdId), lt(transactions.date, range.from)))
       .groupBy(transactions.accountId),
     db
       .select({ accountId: transactions.accountId, month, totalCents: sql<string>`sum(${transactions.amountCents})` })
       .from(transactions)
-      .where(and(eq(transactions.userId, userId), gte(transactions.date, range.from), lte(transactions.date, range.to)))
+      .where(and(eq(transactions.householdId, householdId), gte(transactions.date, range.from), lte(transactions.date, range.to)))
       .groupBy(transactions.accountId, month),
   ]);
 
@@ -281,8 +281,8 @@ export async function accountBalanceHistory(
 }
 
 /** What `netWorthSeries` needs for each account: the same history without the account ids. */
-export async function netWorthInputs(db: Database, userId: string, range: { from: string; to: string }): Promise<NetWorthAccount[]> {
-  return (await accountBalanceHistory(db, userId, range)).map(({ isLiability, balanceBeforeCents, changeByMonth }) => ({
+export async function netWorthInputs(db: Database, householdId: string, range: { from: string; to: string }): Promise<NetWorthAccount[]> {
+  return (await accountBalanceHistory(db, householdId, range)).map(({ isLiability, balanceBeforeCents, changeByMonth }) => ({
     isLiability,
     balanceBeforeCents,
     changeByMonth,

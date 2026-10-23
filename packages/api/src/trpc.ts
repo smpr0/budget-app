@@ -1,5 +1,5 @@
 import { auth } from "@budget/auth";
-import { db } from "@budget/db";
+import { db, getScope } from "@budget/db";
 import { initTRPC, TRPCError } from "@trpc/server";
 import superjson from "superjson";
 import { z, ZodError } from "zod";
@@ -38,12 +38,16 @@ export const createCallerFactory = t.createCallerFactory;
 
 export const publicProcedure = t.procedure;
 
-/** Requires a signed-in user; `ctx.session` is non-null inside. */
-export const protectedProcedure = t.procedure.use(({ ctx, next }) => {
+/**
+ * Requires a signed-in user; `ctx.session` is non-null inside. `ctx.scope` says whose data this is: shared rows are
+ * filtered by `scope.householdId`, and rows are created with both ids. Both come from the session, never from input.
+ */
+export const protectedProcedure = t.procedure.use(async ({ ctx, next }) => {
   if (!ctx.session) {
     throw new TRPCError({ code: "UNAUTHORIZED" });
   }
-  return next({ ctx: { ...ctx, session: ctx.session } });
+  const scope = await getScope(ctx.db, ctx.session.user.id);
+  return next({ ctx: { ...ctx, session: ctx.session, scope } });
 });
 
 /**
