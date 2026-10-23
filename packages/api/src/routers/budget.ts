@@ -35,7 +35,7 @@ export const budgetRouter = createTRPCRouter({
         .where(eq(categories.householdId, householdId))
         .orderBy(asc(categoryGroups.sortOrder), asc(categoryGroups.name), asc(categories.name)),
       ctx.db.select().from(budgets).where(eq(budgets.householdId, householdId)),
-      categoryMonthlyTotals(ctx.db, householdId, {
+      categoryMonthlyTotals(ctx.db, ctx.scope, {
         from: monthStart(addMonths(input.month, -MAX_ROLLOVER_MONTHS)),
         to: monthEndDate(input.month),
       }),
@@ -92,7 +92,7 @@ export const budgetRouter = createTRPCRouter({
 
     // Money set aside for goals: each active goal's planned (or needed) monthly amount, for the months it is running
     // (from the month it was created to the month of its target date).
-    const goalLines = (await computeGoals({ db: ctx.db, householdId, today: toUtcDateString(new Date()), includeArchived: false }))
+    const goalLines = (await computeGoals({ db: ctx.db, scope: ctx.scope, today: toUtcDateString(new Date()), includeArchived: false }))
       .filter(
         (goal) =>
           goal.status === "active" &&

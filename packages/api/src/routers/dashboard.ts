@@ -1,7 +1,7 @@
 import { monthBounds, toUtcDateString } from "@budget/core";
 import { and, categories, categoryGroups, eq, gte, isNull, lt, sql, transactions } from "@budget/db";
 
-import { listAccountsWithBalances, listTransactions } from "../queries";
+import { inVisibleAccount, listAccountsWithBalances, listTransactions } from "../queries";
 import { createTRPCRouter, protectedProcedure } from "../trpc";
 
 export const dashboardRouter = createTRPCRouter({
@@ -14,7 +14,7 @@ export const dashboardRouter = createTRPCRouter({
     const { start, end } = monthBounds(toUtcDateString(new Date()));
 
     const [accounts, totals, recent] = await Promise.all([
-      listAccountsWithBalances(ctx.db, householdId),
+      listAccountsWithBalances(ctx.db, ctx.scope),
       ctx.db
         .select({
           incomeCents: sql<string>`coalesce(sum(case when ${transactions.amountCents} > 0 then ${transactions.amountCents} else 0 end), 0)`,
@@ -26,13 +26,14 @@ export const dashboardRouter = createTRPCRouter({
         .where(
           and(
             eq(transactions.householdId, householdId),
+            inVisibleAccount(ctx.scope),
             gte(transactions.date, start),
             lt(transactions.date, end),
             sql`${categoryGroups.kind} is distinct from 'transfer'`,
             isNull(transactions.transferId),
           ),
         ),
-      listTransactions(ctx.db, householdId, { limit: 5, cursor: 0 }),
+      listTransactions(ctx.db, ctx.scope, { limit: 5, cursor: 0 }),
     ]);
 
     const incomeCents = Number(totals[0]?.incomeCents ?? 0);
@@ -41,6 +42,7 @@ export const dashboardRouter = createTRPCRouter({
     return {
       ...accounts.summary,
       accountCount: accounts.items.length,
+      hiddenAccountCount: accounts.hiddenAccountCount,
       incomeCents,
       spentCents,
       cashFlowCents: incomeCents - spentCents,

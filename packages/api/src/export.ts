@@ -1,6 +1,7 @@
 import { monthRange, money, monthEndBalances, toCsv, toUtcDateString, type Cell } from "@budget/core";
 import {
   accounts,
+  and,
   asc,
   budgets,
   categories,
@@ -19,7 +20,7 @@ import {
 } from "@budget/db";
 import { strToU8, zipSync } from "fflate";
 
-import { accountBalanceHistory, listAccountsWithBalances } from "./queries";
+import { accountBalanceHistory, inVisibleAccount, listAccountsWithBalances } from "./queries";
 
 const README = `Your Budget App data
 
@@ -43,8 +44,8 @@ export async function buildExportFiles(db: Database, scope: Scope, now: Date): P
 
   const [accountList, transactionRows, splitRows, groupRows, categoryRows, ruleRows, budgetRows, goalRows, goalLinkRows, recurringRows, bankRows] =
     await Promise.all([
-      listAccountsWithBalances(db, scope.householdId),
-      db.select().from(transactions).where(eq(transactions.householdId, scope.householdId)).orderBy(desc(transactions.date), desc(transactions.createdAt)),
+      listAccountsWithBalances(db, scope),
+      db.select().from(transactions).where(and(eq(transactions.householdId, scope.householdId), inVisibleAccount(scope))).orderBy(desc(transactions.date), desc(transactions.createdAt)),
       db.select().from(transactionSplits).where(eq(transactionSplits.householdId, scope.householdId)).orderBy(asc(transactionSplits.sortOrder)),
       db.select().from(categoryGroups).where(eq(categoryGroups.householdId, scope.householdId)),
       db.select().from(categories).where(eq(categories.householdId, scope.householdId)),
@@ -71,13 +72,17 @@ export async function buildExportFiles(db: Database, scope: Scope, now: Date): P
   const categoryName = new Map(categoryRows.map((category) => [category.id, category.name]));
   const goalName = new Map(goalRows.map((goal) => [goal.id, goal.name]));
   const nameOf = (id: string | null, names: Map<string, string>) => (id ? (names.get(id) ?? null) : null);
-  const splitParents = new Set(splitRows.map((split) => split.transactionId));
   const transactionById = new Map(transactionRows.map((transaction) => [transaction.id, transaction]));
+  // Other people's private accounts are left out of everything: their transactions, splits, goal links and bills.
+  const visibleSplits = splitRows.filter((split) => transactionById.has(split.transactionId));
+  const splitParents = new Set(visibleSplits.map((split) => split.transactionId));
+  const visibleLinks = goalLinkRows.filter((link) => accountName.has(link.accountId));
+  const visibleRecurring = recurringRows.filter((item) => item.accountId === null || accountName.has(item.accountId));
 
   // Month-end balances from the first transaction to today.
   const earliest = transactionRows.reduce<string>((min, transaction) => (transaction.date < min ? transaction.date : min), today);
   const months = monthRange(earliest.slice(0, 7), today.slice(0, 7));
-  const history = await accountBalanceHistory(db, scope.householdId, { from: `${earliest.slice(0, 7)}-01`, to: today });
+  const history = await accountBalanceHistory(db, scope, { from: `${earliest.slice(0, 7)}-01`, to: today });
   const balanceRows: Cell[][] = history.flatMap((account) => {
     const balances = monthEndBalances(account.balanceBeforeCents, account.changeByMonth, months);
     return months.map((month, i) => [month, nameOf(account.id, accountName), money(balances[i]!)]);
@@ -118,7 +123,7 @@ export async function buildExportFiles(db: Database, scope: Scope, now: Date): P
     {
       name: "splits.csv",
       header: ["Date", "Account", "Merchant", "Category", "Amount", "Notes"],
-      rows: splitRows.map((s) => {
+      rows: visibleSplits.map((s) => {
         const parent = transactionById.get(s.transactionId);
         return [parent?.date, parent ? nameOf(parent.accountId, accountName) : null, parent?.merchant, nameOf(s.categoryId, categoryName), money(s.amountCents), s.notes];
       }),
@@ -164,12 +169,12 @@ export async function buildExportFiles(db: Database, scope: Scope, now: Date): P
     {
       name: "goal-accounts.csv",
       header: ["Goal", "Account", "Share of balance (%)"],
-      rows: goalLinkRows.map((link) => [nameOf(link.goalId, goalName), nameOf(link.accountId, accountName), link.shareBps / 100]),
+      rows: visibleLinks.map((link) => [nameOf(link.goalId, goalName), nameOf(link.accountId, accountName), link.shareBps / 100]),
     },
     {
       name: "recurring.csv",
       header: ["Merchant", "Kind", "How often", "Expected amount", "Varies", "Last date", "Next date", "Account", "Category", "Status", "Found by"],
-      rows: recurringRows.map((r) => [
+      rows: visibleRecurring.map((r) => [
         r.merchant,
         r.kind,
         r.frequency,

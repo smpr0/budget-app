@@ -26,7 +26,7 @@ const valuesOf = (input: RecurringInput) => ({
 export const recurringRouter = createTRPCRouter({
   /** Every item with its status for today: confirmed first (overdue, due, upcoming, paid), then suggestions. */
   list: protectedProcedure.input(recurringListInput).query(({ ctx, input }) =>
-    listRecurring({ db: ctx.db, householdId: ctx.scope.householdId, today: today(), includeDismissed: input?.includeDismissed ?? false }),
+    listRecurring({ db: ctx.db, scope: ctx.scope, today: today(), includeDismissed: input?.includeDismissed ?? false }),
   ),
 
   /** Finds new suggestions and moves confirmed items forward. Safe to run any time. */
@@ -41,7 +41,7 @@ export const recurringRouter = createTRPCRouter({
   /** Adds one by hand (a yearly bill, say). It is tracked straight away. */
   create: protectedProcedure.input(recurringInput).mutation(async ({ ctx, input }) => {
     const { userId, householdId } = ctx.scope;
-    await assertOwnsAccount(ctx.db, householdId, input.accountId);
+    await assertOwnsAccount(ctx.db, ctx.scope, input.accountId);
     await assertOwnsCategory(ctx.db, householdId, input.categoryId);
 
     const values = valuesOf(input);
@@ -70,7 +70,7 @@ export const recurringRouter = createTRPCRouter({
   update: protectedProcedure.input(recurringUpdateInput).mutation(async ({ ctx, input }) => {
     const { householdId } = ctx.scope;
     const { id, ...fields } = input;
-    await assertOwnsAccount(ctx.db, householdId, fields.accountId);
+    await assertOwnsAccount(ctx.db, ctx.scope, fields.accountId);
     await assertOwnsCategory(ctx.db, householdId, fields.categoryId);
 
     const items = await ctx.db.select().from(recurringItems).where(eq(recurringItems.householdId, householdId));

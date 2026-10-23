@@ -12,7 +12,7 @@ import {
   type RecurringCandidate,
   type RecurringItemState,
 } from "@budget/core";
-import { and, eq, gte, isNull, recurringItems, transactions, type Database, type Scope } from "@budget/db";
+import { accounts, and, eq, gte, isNull, ne, recurringItems, sql, transactions, type Database, type Scope } from "@budget/db";
 
 /** How far back a scan reads: about 18 months, enough for a yearly charge to show up three times only after years. */
 const SCAN_DAYS = 548;
@@ -20,6 +20,13 @@ const SCAN_DAYS = 548;
 const MAX_CATCH_UP = 24;
 
 type Item = typeof recurringItems.$inferSelect;
+
+/**
+ * SQL: the transaction is in an account that isn't private. Detection ignores private accounts for everyone, so a
+ * suggestion can never reveal what is bought there. WHERE clauses only.
+ */
+const inSharedAccount = (householdId: string) =>
+  sql`${transactions.accountId} in (select ${accounts.id} from ${accounts} where ${accounts.householdId} = ${householdId} and ${accounts.isPrivate} = false)`;
 
 const stateOf = (item: Item): RecurringItemState => ({
   merchantKey: item.merchantKey,
@@ -46,7 +53,7 @@ export async function scanRecurring(opts: { db: Database; scope: Scope; today: s
   const candidates: RecurringCandidate[] = await db
     .select({ date: transactions.date, amountCents: transactions.amountCents, merchant: transactions.merchant })
     .from(transactions)
-    .where(and(eq(transactions.householdId, householdId), isNull(transactions.transferId), gte(transactions.date, addDays(today, -SCAN_DAYS))));
+    .where(and(eq(transactions.householdId, householdId), inSharedAccount(householdId), isNull(transactions.transferId), gte(transactions.date, addDays(today, -SCAN_DAYS))));
   const items = await db.select().from(recurringItems).where(eq(recurringItems.householdId, householdId));
 
   const result: ScanResult = { suggested: 0, refreshed: 0, followed: 0 };
@@ -148,8 +155,18 @@ const DAY_MS = 86_400_000;
 const daysUntil = (today: string, date: string) => Math.round((Date.parse(date) - Date.parse(today)) / DAY_MS);
 
 /** The user's recurring items with their status worked out for `today`: overdue first, then by the next date. */
-export async function listRecurring(opts: { db: Database; householdId: string; today: string; includeDismissed: boolean }): Promise<ListedRecurring[]> {
-  const rows = await opts.db.select().from(recurringItems).where(eq(recurringItems.householdId, opts.householdId));
+export async function listRecurring(opts: { db: Database; scope: Scope; today: string; includeDismissed: boolean }): Promise<ListedRecurring[]> {
+  const all = await opts.db.select().from(recurringItems).where(eq(recurringItems.householdId, opts.scope.householdId));
+  // A bill tied to someone else's private account is not shown.
+  const hidden = new Set(
+    (
+      await opts.db
+        .select({ id: accounts.id })
+        .from(accounts)
+        .where(and(eq(accounts.householdId, opts.scope.householdId), eq(accounts.isPrivate, true), ne(accounts.userId, opts.scope.userId)))
+    ).map((account) => account.id),
+  );
+  const rows = all.filter((item) => item.accountId === null || !hidden.has(item.accountId));
   const rank: Record<string, number> = { overdue: 0, due: 1, upcoming: 2, paid: 3 };
   const group: Record<string, number> = { confirmed: 0, suggested: 1, dismissed: 2 };
 

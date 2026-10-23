@@ -1,10 +1,11 @@
 import { toUtcDateString } from "@budget/core";
-import { eq, householdMembers, households, plaidItems, user } from "@budget/db";
+import { eq, households, plaidItems, user } from "@budget/db";
 import { deleteAccountInput, reauthInput } from "@budget/validators";
 import { TRPCError } from "@trpc/server";
 
 import { decryptToken } from "../crypto";
 import { buildExportZip } from "../export";
+import { memberCount, moveMemberOut, roleOf } from "../households";
 import { PlaidApiError } from "../plaid";
 import { createTRPCRouter, limitedProcedure } from "../trpc";
 
@@ -32,6 +33,12 @@ export const dataRouter = createTRPCRouter({
     }
     await ctx.reauth(input);
 
+    // An owner can't take a shared household down with them. A member leaves it first, taking what is theirs.
+    const shared = (await memberCount(ctx.db, ctx.scope.householdId)) > 1;
+    if (shared && (await roleOf(ctx.db, userId)) === "owner") {
+      throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Hand the household over to someone else, or remove the other people, before deleting your account." });
+    }
+
     const items = await ctx.db.select().from(plaidItems).where(eq(plaidItems.userId, userId));
     if (items.length > 0 && !ctx.plaid) {
       throw new TRPCError({
@@ -52,11 +59,11 @@ export const dataRouter = createTRPCRouter({
       }
     }
 
-    // A household that nobody else is in goes with them; the rest of their rows cascade from the user. (Leaving a
-    // shared household is handled with the household features.)
-    const members = await ctx.db.select({ id: householdMembers.id }).from(householdMembers).where(eq(householdMembers.householdId, ctx.scope.householdId));
+    // A member of a shared household takes their own accounts and transactions out first, so nothing of the other
+    // people's is deleted with them. Their own household then goes with them.
+    const householdId = shared ? await moveMemberOut(ctx.db, userId, ctx.scope.householdId, ctx.session.user.name) : ctx.scope.householdId;
     await ctx.db.delete(user).where(eq(user.id, userId));
-    if (members.length <= 1) await ctx.db.delete(households).where(eq(households.id, ctx.scope.householdId));
+    await ctx.db.delete(households).where(eq(households.id, householdId));
     return { deleted: true };
   }),
 });

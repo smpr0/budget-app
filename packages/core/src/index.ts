@@ -13,3 +13,4 @@ export * from "./recurring";
 export * from "./goals";
 export * from "./devices";
 export * from "./csv-write";
+export * from "./households";

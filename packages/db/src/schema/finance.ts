@@ -85,6 +85,8 @@ export const accounts = pgTable(
     plaidAccountId: text("plaid_account_id").unique(),
     /** Last four digits of the account number, as the bank reports them. */
     mask: text("mask"),
+    /** Hidden from the other members of the household: only the person who owns the account (`user_id`) sees it. */
+    isPrivate: boolean("is_private").notNull().default(false),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   },
   (table) => [index("accounts_household_idx").on(table.householdId), index("accounts_plaid_item_idx").on(table.plaidItemId)],
@@ -110,6 +112,8 @@ export const transactions = pgTable(
     transferId: text("transfer_id"),
     /** The bank's id for this transaction; null for ones the user typed in or imported from CSV. */
     plaidTransactionId: text("plaid_transaction_id"),
+    /** Who last changed it (the creator at first). Cleared if that person leaves the app. */
+    updatedBy: text("updated_by").references(() => user.id, { onDelete: "set null" }),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp("updated_at", { withTimezone: true })
       .defaultNow()

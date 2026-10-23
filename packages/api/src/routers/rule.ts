@@ -2,7 +2,7 @@ import { categories, and, eq, inArray, rules, transactions, isNull, sql, type Da
 import { idInput, ruleInput, ruleReorderInput, ruleUpdateInput, type RuleInput } from "@budget/validators";
 import { TRPCError } from "@trpc/server";
 
-import { categoryFromRules, hasSplits, loadRules } from "../queries";
+import { categoryFromRules, hasSplits, inVisibleAccount, loadRules } from "../queries";
 import { createTRPCRouter, protectedProcedure } from "../trpc";
 
 async function assertCategoryOwned(db: Database, householdId: string, categoryId: string) {
@@ -106,7 +106,7 @@ export const ruleRouter = createTRPCRouter({
       .select({ id: transactions.id, merchant: transactions.merchant, amountCents: transactions.amountCents })
       .from(transactions)
       .where(
-        and(eq(transactions.householdId, householdId), isNull(transactions.categoryId), isNull(transactions.transferId), sql`not ${hasSplits}`),
+        and(eq(transactions.householdId, householdId), inVisibleAccount(ctx.scope), isNull(transactions.categoryId), isNull(transactions.transferId), sql`not ${hasSplits}`),
       );
 
     const byCategory = new Map<string, string[]>();
@@ -124,6 +124,7 @@ export const ruleRouter = createTRPCRouter({
           .where(
             and(
               eq(transactions.householdId, householdId),
+              inVisibleAccount(ctx.scope),
               isNull(transactions.categoryId),
               inArray(transactions.id, ids.slice(i, i + 500)),
             ),

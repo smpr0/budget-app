@@ -1,13 +1,18 @@
-import { accounts, and, categories, eq, type Database } from "@budget/db";
+import { accounts, and, categories, eq, type Database, type Scope } from "@budget/db";
 import { TRPCError } from "@trpc/server";
 
-/** An account id from the client is only usable if the signed-in user owns it. Null means "no account". */
-export async function assertOwnsAccount(db: Database, householdId: string, accountId: string | null) {
+import { visibleAccount } from "./queries";
+
+/**
+ * An account id from the client is only usable if it is in the signed-in user's household and they may see it (another
+ * member's private account counts as not found). Null means "no account".
+ */
+export async function assertOwnsAccount(db: Database, scope: Scope, accountId: string | null) {
   if (accountId === null) return;
   const [row] = await db
     .select({ id: accounts.id })
     .from(accounts)
-    .where(and(eq(accounts.id, accountId), eq(accounts.householdId, householdId)));
+    .where(and(eq(accounts.id, accountId), visibleAccount(scope)));
   if (!row) throw new TRPCError({ code: "NOT_FOUND", message: "Account not found" });
 }
 

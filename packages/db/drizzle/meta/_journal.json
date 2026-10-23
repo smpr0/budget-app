@@ -71,6 +71,13 @@
       "when": 1792713585991,
       "tag": "0009_households",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1792714512092,
+      "tag": "0010_private-accounts-edited-by",
+      "breakpoints": true
     }
   ]
 }

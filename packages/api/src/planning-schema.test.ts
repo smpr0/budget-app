@@ -145,7 +145,7 @@ describe("accountBalanceHistory", () => {
       tx(savings.id, "2026-11-01", 99_999), // after the range
     ]);
 
-    const history = await accountBalanceHistory(db, user.householdId, { from: "2026-08-01", to: "2026-10-31" });
+    const history = await accountBalanceHistory(db, { userId: user.id, householdId: user.householdId }, { from: "2026-08-01", to: "2026-10-31" });
     const byId = new Map(history.map((h) => [h.id, h]));
     expect(byId.get(checking.id)).toMatchObject({ isLiability: false, balanceBeforeCents: 98_000, changeByMonth: { "2026-08": 35_000, "2026-10": -1_000 } });
     expect(byId.get(savings.id)).toMatchObject({ balanceBeforeCents: 500_000, changeByMonth: { "2026-09": 25_000 } });
@@ -156,7 +156,7 @@ describe("accountBalanceHistory", () => {
     const bob = await createUser(db, "Bob");
     await makeAccount(alice, 1);
     const own = await makeAccount(bob, 2);
-    const history = await accountBalanceHistory(db, bob.householdId, { from: "2026-01-01", to: "2026-12-31" });
+    const history = await accountBalanceHistory(db, { userId: bob.id, householdId: bob.householdId }, { from: "2026-01-01", to: "2026-12-31" });
     expect(history.map((h) => h.id)).toEqual([own.id]);
   });
 
@@ -164,8 +164,8 @@ describe("accountBalanceHistory", () => {
     const user = await createUser(db);
     const [card] = await db.insert(accounts).values({ userId: user.id, householdId: user.householdId, name: "Visa", type: "credit_card", openingBalanceCents: -30_000 }).returning();
     const range = { from: "2026-01-01", to: "2026-12-31" };
-    const history = await accountBalanceHistory(db, user.householdId, range);
+    const history = await accountBalanceHistory(db, { userId: user.id, householdId: user.householdId }, range);
     expect(history).toEqual([{ id: card!.id, isLiability: true, balanceBeforeCents: -30_000, changeByMonth: {} }]);
-    expect(await netWorthInputs(db, user.householdId, range)).toEqual([{ isLiability: true, balanceBeforeCents: -30_000, changeByMonth: {} }]);
+    expect(await netWorthInputs(db, { userId: user.id, householdId: user.householdId }, range)).toEqual([{ isLiability: true, balanceBeforeCents: -30_000, changeByMonth: {} }]);
   });
 });

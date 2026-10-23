@@ -696,7 +696,7 @@ describe("split transactions", () => {
     await add(-50_000, "Outside range", groceries.id, "2026-04-20");
     await add(-9_999, "Categorized as transfer", transferCat.id);
 
-    const totals = await categoryTotals(db, alice.householdId, { from: "2026-03-01", to: "2026-03-31" });
+    const totals = await categoryTotals(db, { userId: alice.id, householdId: alice.householdId }, { from: "2026-03-01", to: "2026-03-31" });
     const byCategory = Object.fromEntries(totals.map((row) => [row.categoryId ?? "uncategorized", row.totalCents]));
     expect(byCategory).toEqual({
       [groceries.id]: -7_000 - 2_000,
