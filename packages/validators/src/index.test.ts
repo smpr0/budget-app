@@ -86,7 +86,16 @@ describe("accountInput", () => {
 
 describe("transactionListInput", () => {
   it("applies defaults", () => {
-    expect(transactionListInput.parse({})).toEqual({ limit: 30, cursor: 0 });
+    expect(transactionListInput.parse({})).toEqual({ limit: 30, cursor: 0, sort: "date_desc" });
+  });
+
+  it("accepts lists, flags and a sort, and rejects bad ones", () => {
+    const parsed = transactionListInput.parse({ accountIds: ["a"], categoryIds: ["none", "c"], merchants: [" Shell "], hasNotes: true, isTransfer: false, sort: "amount_desc" });
+    expect(parsed).toMatchObject({ accountIds: ["a"], categoryIds: ["none", "c"], merchants: ["Shell"], hasNotes: true, isTransfer: false, sort: "amount_desc" });
+    expect(transactionListInput.safeParse({ sort: "random" }).success).toBe(false);
+    expect(transactionListInput.safeParse({ merchants: [""] }).success).toBe(false);
+    expect(transactionListInput.safeParse({ accountIds: Array.from({ length: 201 }, (_, i) => `a${i}`) }).success).toBe(false);
+    expect(transactionListInput.safeParse({ hasNotes: "yes" }).success).toBe(false);
   });
 
   it("caps the page size", () => {

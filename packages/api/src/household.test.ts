@@ -345,7 +345,7 @@ describe("household: private accounts", () => {
     await expect(alice.caller.transaction.update({ id: secret.id, accountId: checking.id, categoryId: null, date: today, amountCents: -5_000, merchant: "Stolen", notes: null })).rejects.toMatchObject({ code: "NOT_FOUND" });
     await expect(alice.caller.transaction.delete({ id: secret.id })).rejects.toMatchObject({ code: "NOT_FOUND" });
     await expect(alice.caller.transaction.getSplits({ id: secret.id })).rejects.toMatchObject({ code: "NOT_FOUND" });
-    await expect(alice.caller.transaction.bulkDelete({ ids: [secret.id] })).resolves.toEqual({ count: 0 });
+    await expect(alice.caller.transaction.bulkDelete({ ids: [secret.id] })).resolves.toEqual({ count: 0, skipped: 1 });
     await expect(alice.caller.transfer.create({ fromAccountId: checking.id, toAccountId: vault.id, date: today, amountCents: 100, notes: null })).rejects.toMatchObject({ code: "NOT_FOUND" });
     await expect(alice.caller.account.update({ id: vault.id, name: "Mine now", type: "savings", institution: null, openingBalanceCents: 0 })).rejects.toMatchObject({ code: "NOT_FOUND" });
     await expect(alice.caller.account.delete({ id: vault.id })).rejects.toMatchObject({ code: "NOT_FOUND" });
