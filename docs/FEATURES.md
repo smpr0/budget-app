@@ -15,22 +15,23 @@ What is built, how it behaves, and which tRPC procedures back it. Architecture i
 | 6 | Mobile app: Expo app in `apps/mobile`, PWA for web | In progress: 6.0 spike, 6.1 foundation, 6.2 read-only screens and 6.3 writes (add / edit / delete transactions and accounts) and 6.4 budget editing done. Verified by tests, lint, typecheck and an iOS bundle export; **not yet tried on a real iPhone**. Polish done: tab icons, haptic feedback, app icon and splash, installable web app (PWA manifest). Still to do: release builds (needs the deploy, an Apple Developer account and an Expo account), mobile charts, offline use |
 | 7 | Bank sync: Plaid sandbox, background sync | Sandbox sync done: link a bank on the web, accounts and transactions arrive, Sync now (web and phone), sign in again, disconnect. Tried against the real Plaid sandbox (the connect-and-sync path, balances and counts checked against Plaid; Plaid's own Link window was not clicked through in the in-app browser). Not yet: real banks, webhooks and scheduled sync (both wait for the deploy) |
 | 8 | Smart features: recurring detection, goals, AI categorisation | Recurring bills and savings goals done on the web and (read-mostly) on the phone, with a Goals line in the budget. Checked in the browser against a local Postgres with test data. **AI categorisation and the AI assistant were deliberately skipped.** Not yet: debt payoff plans, forecasting, bill calendar, alerts, advice checklists |
-| 9 | Polish: households, 2FA, export, security review | Planned |
+| 9 | Polish: households, 2FA, export, security review | Done on the web: security review and hardening (headers, rate limits, safe logs, breached-password check), two-factor sign-in (web and phone second step), signed-in devices and change password, export (ZIP of CSVs) and account deletion, households with invite links, private accounts and "edited by". Checked in the browser against a local Postgres and by tests. Not yet: an email service (invites and resets are by hand), requiring 2FA for a household, managing households on the phone |
 
 ## Pages
 
 | Route | What it does |
 | --- | --- |
-| `/sign-in`, `/sign-up` | Email + password auth. |
+| `/sign-in`, `/sign-up`, `/two-factor` | Email + password auth; with two-factor on, a second step takes the 6-digit code or a recovery code. Both forms keep a `?next=` page (an invite link, for example). |
+| `/join/<token>` | An invite link: who invited you, what joining means, and a Join button (needs a fresh account). Signed-out visitors go through sign-in or sign-up and come back. |
 | `/dashboard` | Net worth with its change and a 12-month sparkline, spent / income / cash flow this month, top spending categories this month, recent transactions, and an **Upcoming bills** card (overdue and due within 14 days, plus a link to review newly found recurring charges). |
-| `/accounts` | Add / edit / delete accounts grouped by type, with balances and assets / liabilities / net worth. Liability accounts take "amount owed" as a positive number. Accounts that came from a bank show a "Synced" badge. |
+| `/accounts` | Add / edit / delete accounts grouped by type, with balances and assets / liabilities / net worth. Liability accounts take "amount owed" as a positive number. Accounts that came from a bank show a "Synced" badge. In a shared household each shows its owner, a **Private** badge, a menu item to make your own account private or shared, and "N private accounts hidden" under the totals. |
 | `/transactions` | Search and filter, bulk edit, add / edit / delete, add transfer, split, import CSV. |
 | `/transactions/import` | CSV import: pick account and file, map columns, preview with duplicate flags, import. |
 | `/budget` | Month switcher, budgeted / spent / goals / left, a "Set aside for goals" card, per-category progress bars, tap to edit budget and rollover. |
 | `/recurring` | Bills, subscriptions and paychecks: "Found for you" suggestions (Track / Dismiss), tracked bills and income with a status for today, summary tiles (bills per month, income per month, due in 30 days), add by hand, edit, stop tracking, remove, bring back dismissed ones, price-change notices. Scans when it opens and on "Scan now". |
 | `/goals` | Savings goals with progress, standing, the monthly amount needed and a projected finish, linked accounts with shares, mark completed, archive, reopen, delete. |
 | `/reports` | Date-range presets (3M, 6M, 12M, YTD, 24M) scoping summary tiles and three charts: net worth over time, cash flow by month, spending by category. Each chart has a Chart / Table switch. |
-| `/settings` | Profile, **bank connections** (connect a bank, see each connection's accounts, status and last sync, Sync now, sign in again, disconnect), categories (add / delete), rules (add, reorder, delete, apply to uncategorised), appearance. |
+| `/settings` | Profile, **two-factor sign-in**, **household** (members, invite links, rename, leave, remove, make owner), **password**, **signed-in devices**, **your data** (download, delete account), **bank connections** (connect a bank, see each connection's accounts, status and last sync, Sync now, sign in again, disconnect), categories (add / delete), rules (add, reorder, delete, apply to uncategorised), appearance. |
 
 On phones the sidebar becomes a bottom tab bar. Layouts are designed for ~375px first.
 
@@ -117,20 +118,39 @@ Signing out clears the app's cached data and revokes the session on the server.
 - **In the budget:** each active goal sets aside its planned monthly amount (or the amount needed) in the months it is running, from the month it was created to the month of its target date. The Budget page shows a Goals tile and a card, and **Left = budgeted − spent − goals**.
 - **Deleting a linked account** first moves each goal's share of that balance into the goal's saved amount, so progress doesn't drop (an overdrawn account adds nothing).
 
+### Security and sign-in
+- **Two-factor:** on from Settings (password, scan the QR code, confirm a 6-digit code, save 10 recovery codes shown once); off or new codes with the password. Sign-in then asks for the code (or a recovery code) and can trust the device for 30 days. The phone's sign-in handles the second step; turning it on is web-only.
+- **Devices:** every session with browser, system, IP and sign-in date; sign out one or all others. **Password:** current password, new one of at least 10 characters (checked against known breaches in production), other devices signed out by default.
+- **Limits:** sign-in, sign-up and password changes are rate limited in production (5 a minute), and expensive calls (bills scan, bank calls, export, delete) per person.
+
+### Your data
+- **Download my data** (password, and code if two-factor is on): a ZIP with `accounts.csv`, `balance-history.csv` (month-end balances), `transactions.csv`, `splits.csv`, `categories.csv`, `rules.csv`, `budgets.csv`, `goals.csv`, `goal-accounts.csv`, `recurring.csv`, `bank-connections.csv` and a README. Amounts are in dollars; text that could run as a spreadsheet formula is prefixed with `'`; no bank credentials. It contains what you can see, so other members' private accounts are left out.
+- **Delete my account** (email, password, code): revokes your bank connections, deletes everything and signs you out. In a shared household a member leaves first, taking their own accounts with them; an owner must hand over or remove everyone first.
+
+### Households
+- **One household per person.** Everyone starts in their own; accounts, transactions, categories, budgets, goals, rules and bills belong to the household, and a row remembers who created it. Up to 5 people.
+- **Inviting:** the owner creates a link (shown once, valid 7 days, one person, revocable, up to 5 open). Joining needs a **fresh account**: nothing is merged, the new person's empty household and its default categories are replaced by the household's.
+- **Leaving or removal:** the person keeps the accounts they own and those accounts' transactions, in a household of their own, with the categories those used copied across. Budgets, goals and rules stay behind, and a goal's links to the moved accounts are dropped. The owner can hand over ownership; an owner can't leave while others remain.
+- **Private accounts:** the owner of an account can hide it from the others. It then does not appear in their account list, net worth, transactions, budgets, reports, goals, bills or export, they can't change it or move money into it, and every total says "N private accounts hidden". Bill detection ignores private accounts for everyone.
+- **Edited by:** each transaction shows who last changed it and when, in its edit dialog.
+- **Deleting an account** needs its owner or the household owner.
+
 ## tRPC API reference
 
-All procedures except sign-in are `protectedProcedure`: they require a session and scope every query to the signed-in user. Routers are in `packages/api/src/routers/`, registered in `src/root.ts`. Inputs are Zod schemas from `@budget/validators`.
+All procedures except sign-in are `protectedProcedure`: they require a session, and `ctx.scope` (`userId` + `householdId`, taken from the session) scopes every query to the signed-in user's household. Routers are in `packages/api/src/routers/`, registered in `src/root.ts`. Inputs are Zod schemas from `@budget/validators`.
 
 | Router | Procedures |
 | --- | --- |
 | `user` | `me` |
-| `account` | `list` (with balances and net-worth summary), `create`, `update`, `delete` |
+| `account` | `list` (with balances, owner, privacy and net-worth summary, plus `hiddenAccountCount`), `create`, `update`, `delete`, `setPrivate` (owner only) |
+| `household` | `get` (members; invite links for the owner), `rename`, `createInvite`, `revokeInvite`, `previewInvite`, `join`, `leave`, `removeMember`, `transferOwnership` |
+| `data` | `export` (ZIP of CSVs as base64) and `deleteAccount`, both re-checking the password (and code) |
 | `category` | `list` (grouped; seeds defaults on first use), `create`, `delete` |
 | `transaction` | `list` (filters + paging), `create`, `update`, `delete`, `bulkSetCategory`, `bulkDelete`, `previewImport`, `import`, `getSplits`, `setSplits` |
 | `transfer` | `create`, `update`, `delete` |
 | `rule` | `list`, `create`, `update`, `delete`, `reorder`, `applyToUncategorized` |
-| `budget` | `month` (also returns `goals`, one line per active goal, plus `goalsCents` and `leftCents`), `set`, `clear` |
-| `report` | `netWorth`, `cashFlow`, `spendingByCategory` |
+| `budget` | `month` (also returns `hiddenAccountCount`, `goals`, one line per active goal, plus `goalsCents` and `leftCents`), `set`, `clear` |
+| `report` | `netWorth`, `cashFlow`, `spendingByCategory` (each also returns `hiddenAccountCount`) |
 | `dashboard` | `summary` |
 | `recurring` | `list` (with status for today; dismissed on request), `scan`, `confirm`, `dismiss`, `create`, `update`, `acknowledgePrice`, `delete` |
 | `goal` | `list` (with progress, needed amount, pace, projection and standing; archived on request), `create`, `update` (links replaced as a whole), `complete`, `archive`, `reopen`, `delete` |
@@ -143,6 +163,6 @@ Shared queries used by several routers (list filters, duplicate detection, rules
 1. **Phase 6 remainder:** run the app on a real iPhone, deploy (Vercel + Neon), then release builds. (Mobile charts will be rebuilt there with a native chart library; the report API, range presets, folding and label helpers in `core` are shared.)
 2. **Phase 7 remainder (after the deploy):** real banks (a Plaid Trial or paid plan, production keys, HTTPS), webhooks and a scheduled sync that call `syncItem`, Plaid Link on the phone (needs a development build).
 3. **Phase 8 remainder (later):** debt payoff plans (avalanche / snowball), forecasting, a bill calendar, alerts (needs a notification system), advice checklists, credit-card statement balances and due dates. **AI categorisation and the AI assistant were skipped on purpose.**
-4. Later: households, 2FA, export, security review (Phase 9).
+4. **After the deploy: an email service** (Resend was chosen; needs a domain you own and an API key in `.env.local`): password reset and email verification, emailed household invites, a new-device sign-in notice, bill and sync alerts, and an "export ready" link. Also: require two-factor for a household, manage households on the phone, and a shared (not in-memory) rate limiter.
 
 Ideas not yet scheduled: merging a linked bank with accounts already imported by CSV, showing pending transactions, transfer detection between linked accounts, investment holdings, a custom date range and remembering the chosen range on Reports, an opt-in texture fill for the charts (for color-blind readers, print and forced-colors), a user time-zone setting (so "this month" isn't UTC), collapsing category groups on the Budget page, editing an existing rule in the UI, auto-detecting transfers in imports, handling a deleted account's orphaned transfer leg.
