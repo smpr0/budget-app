@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
 
 import { PGlite } from "@electric-sql/pglite";
-import { type Database, schema } from "@budget/db";
+import { type Database, ensureHousehold, schema } from "@budget/db";
 import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
 
@@ -26,7 +26,9 @@ export async function createTestDb() {
 export async function createUser(db: Database, name = "Test User") {
   const id = randomUUID();
   await db.insert(schema.user).values({ id, name, email: `${id}@example.test` });
-  return { id, name, email: `${id}@example.test` };
+  // Like sign-up: every user starts in a household of their own.
+  const householdId = await ensureHousehold(db, id);
+  return { id, name, email: `${id}@example.test`, householdId };
 }
 
 /** A tRPC caller acting as the given user (or signed out when `user` is null). */

@@ -17,8 +17,8 @@ export const budgetRouter = createTRPCRouter({
    * category), and transfers never count.
    */
   month: protectedProcedure.input(budgetMonthInput).query(async ({ ctx, input }) => {
-    const userId = ctx.session.user.id;
-    if (!(await hasCategories(ctx.db, userId))) await seedDefaultCategories(ctx.db, userId);
+    const { householdId } = ctx.scope;
+    if (!(await hasCategories(ctx.db, householdId))) await seedDefaultCategories(ctx.db, ctx.scope);
 
     const [categoryRows, budgetRows, totals] = await Promise.all([
       ctx.db
@@ -32,10 +32,10 @@ export const budgetRouter = createTRPCRouter({
         })
         .from(categories)
         .innerJoin(categoryGroups, eq(categoryGroups.id, categories.groupId))
-        .where(eq(categories.userId, userId))
+        .where(eq(categories.householdId, householdId))
         .orderBy(asc(categoryGroups.sortOrder), asc(categoryGroups.name), asc(categories.name)),
-      ctx.db.select().from(budgets).where(eq(budgets.userId, userId)),
-      categoryMonthlyTotals(ctx.db, userId, {
+      ctx.db.select().from(budgets).where(eq(budgets.householdId, householdId)),
+      categoryMonthlyTotals(ctx.db, householdId, {
         from: monthStart(addMonths(input.month, -MAX_ROLLOVER_MONTHS)),
         to: monthEndDate(input.month),
       }),
@@ -92,7 +92,7 @@ export const budgetRouter = createTRPCRouter({
 
     // Money set aside for goals: each active goal's planned (or needed) monthly amount, for the months it is running
     // (from the month it was created to the month of its target date).
-    const goalLines = (await computeGoals({ db: ctx.db, userId, today: toUtcDateString(new Date()), includeArchived: false }))
+    const goalLines = (await computeGoals({ db: ctx.db, householdId, today: toUtcDateString(new Date()), includeArchived: false }))
       .filter(
         (goal) =>
           goal.status === "active" &&
@@ -134,23 +134,23 @@ export const budgetRouter = createTRPCRouter({
 
   /** Sets a category's budget from `month` onward. Only expense categories can be budgeted. */
   set: protectedProcedure.input(budgetSetInput).mutation(async ({ ctx, input }) => {
-    const userId = ctx.session.user.id;
+    const { userId, householdId } = ctx.scope;
     const [category] = await ctx.db
       .select({ id: categories.id, kind: categoryGroups.kind })
       .from(categories)
       .innerJoin(categoryGroups, eq(categoryGroups.id, categories.groupId))
-      .where(and(eq(categories.id, input.categoryId), eq(categories.userId, userId)));
+      .where(and(eq(categories.id, input.categoryId), eq(categories.householdId, householdId)));
     if (!category) throw new TRPCError({ code: "NOT_FOUND", message: "Category not found" });
     if (category.kind !== "expense") {
       throw new TRPCError({ code: "BAD_REQUEST", message: "Only expense categories can have a budget" });
     }
 
-    const values = { userId, categoryId: input.categoryId, month: monthStart(input.month), amountCents: input.amountCents, rollover: input.rollover };
+    const values = { userId, householdId, categoryId: input.categoryId, month: monthStart(input.month), amountCents: input.amountCents, rollover: input.rollover };
     const [row] = await ctx.db
       .insert(budgets)
       .values(values)
       .onConflictDoUpdate({
-        target: [budgets.userId, budgets.categoryId, budgets.month],
+        target: [budgets.householdId, budgets.categoryId, budgets.month],
         set: { amountCents: input.amountCents, rollover: input.rollover },
       })
       .returning();
@@ -163,7 +163,7 @@ export const budgetRouter = createTRPCRouter({
       .delete(budgets)
       .where(
         and(
-          eq(budgets.userId, ctx.session.user.id),
+          eq(budgets.householdId, ctx.scope.householdId),
           eq(budgets.categoryId, input.categoryId),
           eq(budgets.month, monthStart(input.month)),
         ),

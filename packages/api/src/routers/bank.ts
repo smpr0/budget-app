@@ -34,7 +34,7 @@ export const bankRouter = createTRPCRouter({
       ctx.db
         .select({ id: accounts.id, name: accounts.name, type: accounts.type, mask: accounts.mask, plaidItemId: accounts.plaidItemId })
         .from(accounts)
-        .where(eq(accounts.userId, userId)),
+        .where(eq(accounts.householdId, ctx.scope.householdId)),
     ]);
     return items.map((item) => ({ ...item, accounts: linkedAccounts.filter((account) => account.plaidItemId === item.id) }));
   }),
@@ -156,7 +156,7 @@ export const bankRouter = createTRPCRouter({
     await ctx.db
       .update(accounts)
       .set({ plaidItemId: null, plaidAccountId: null })
-      .where(and(eq(accounts.plaidItemId, item.id), eq(accounts.userId, userId)));
+      .where(and(eq(accounts.plaidItemId, item.id), eq(accounts.householdId, ctx.scope.householdId)));
     await ctx.db.delete(plaidItems).where(and(eq(plaidItems.id, item.id), eq(plaidItems.userId, userId)));
     return { id: item.id };
   }),

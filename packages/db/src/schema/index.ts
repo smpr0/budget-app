@@ -3,4 +3,5 @@
 export * from "./auth";
 export * from "./banking";
 export * from "./finance";
+export * from "./households";
 export * from "./planning";

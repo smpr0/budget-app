@@ -6,7 +6,7 @@ import {
   plaidBalanceToStored,
   plaidMerchant,
 } from "@budget/core";
-import { accounts, and, eq, inArray, plaidItems, sql, transactionSplits, transactions, type Database } from "@budget/db";
+import { accounts, and, ensureHousehold, eq, inArray, plaidItems, sql, transactionSplits, transactions, type Database, type Scope } from "@budget/db";
 import { TRPCError } from "@trpc/server";
 
 import { decryptToken } from "./crypto";
@@ -60,7 +60,8 @@ async function pullChanges(plaid: PlaidConfig, accessToken: string, startCursor:
 /** Finds our row for each of the bank's accounts, creating the ones we haven't seen. USD only for now. */
 async function upsertAccounts(
   db: Database,
-  item: { id: string; userId: string; institutionName: string | null },
+  scope: Scope,
+  item: { id: string; institutionName: string | null },
   bankAccounts: PlaidAccount[],
 ) {
   const usable = bankAccounts.filter((account) => (account.currency ?? "USD") === "USD");
@@ -68,7 +69,7 @@ async function upsertAccounts(
     ? await db
         .select({ id: accounts.id, plaidAccountId: accounts.plaidAccountId })
         .from(accounts)
-        .where(and(eq(accounts.userId, item.userId), inArray(accounts.plaidAccountId, usable.map((a) => a.accountId))))
+        .where(and(eq(accounts.householdId, scope.householdId), inArray(accounts.plaidAccountId, usable.map((a) => a.accountId))))
     : [];
   const byPlaidId = new Map(existing.map((row) => [row.plaidAccountId, row.id]));
 
@@ -79,7 +80,8 @@ async function upsertAccounts(
       const [created] = await db
         .insert(accounts)
         .values({
-          userId: item.userId,
+          userId: scope.userId,
+          householdId: scope.householdId,
           name: account.name.slice(0, 80),
           type: mapPlaidAccountType(account.type, account.subtype),
           institution: item.institutionName,
@@ -98,7 +100,7 @@ async function upsertAccounts(
 /** Applies what the bank reported to our transactions. Safe to run twice: rows are matched on the bank's id. */
 async function applyChanges(
   db: Database,
-  userId: string,
+  scope: Scope,
   accountIds: Map<string, { id: string }>,
   changes: Changes,
 ): Promise<SyncResult> {
@@ -112,11 +114,11 @@ async function applyChanges(
     const rows = await db
       .select({ id: transactions.id, plaidTransactionId: transactions.plaidTransactionId, amountCents: transactions.amountCents })
       .from(transactions)
-      .where(and(eq(transactions.userId, userId), inArray(transactions.plaidTransactionId, ids)));
+      .where(and(eq(transactions.householdId, scope.householdId), inArray(transactions.plaidTransactionId, ids)));
     for (const row of rows) existing.set(row.plaidTransactionId!, row);
   }
 
-  const rules = await loadRules(db, userId);
+  const rules = await loadRules(db, scope.householdId);
   const toInsert: (typeof transactions.$inferInsert)[] = [];
   let modified = 0;
 
@@ -128,7 +130,8 @@ async function applyChanges(
 
     if (!current) {
       toInsert.push({
-        userId,
+        userId: scope.userId,
+        householdId: scope.householdId,
         accountId,
         categoryId: categoryFromRules(rules, { merchant, amountCents }),
         date: t.date,
@@ -143,10 +146,10 @@ async function applyChanges(
     await db
       .update(transactions)
       .set({ accountId, date: t.date, amountCents, merchant })
-      .where(and(eq(transactions.id, current.id), eq(transactions.userId, userId)));
+      .where(and(eq(transactions.id, current.id), eq(transactions.householdId, scope.householdId)));
     // Splits add up to the old amount, so a new amount invalidates them (same rule as editing by hand).
     if (current.amountCents !== amountCents) {
-      await db.delete(transactionSplits).where(and(eq(transactionSplits.transactionId, current.id), eq(transactionSplits.userId, userId)));
+      await db.delete(transactionSplits).where(and(eq(transactionSplits.transactionId, current.id), eq(transactionSplits.householdId, scope.householdId)));
     }
     modified++;
   }
@@ -154,23 +157,23 @@ async function applyChanges(
   for (const rows of chunks(toInsert)) await db.insert(transactions).values(rows);
 
   for (const ids of chunks(changes.removed)) {
-    await db.delete(transactions).where(and(eq(transactions.userId, userId), inArray(transactions.plaidTransactionId, ids)));
+    await db.delete(transactions).where(and(eq(transactions.householdId, scope.householdId), inArray(transactions.plaidTransactionId, ids)));
   }
 
   return { added: toInsert.length, modified, removed: changes.removed.length };
 }
 
 /** Makes each linked account's balance equal the bank's: opening balance = bank balance minus its transactions. */
-async function reconcileBalances(db: Database, userId: string, linked: Map<string, { id: string; account: PlaidAccount }>) {
+async function reconcileBalances(db: Database, householdId: string, linked: Map<string, { id: string; account: PlaidAccount }>) {
   for (const { id, account } of linked.values()) {
     if (account.currentBalance === null) continue;
     const [row] = await db
       .select({ total: sql<string>`coalesce(sum(${transactions.amountCents}), 0)` })
       .from(transactions)
-      .where(and(eq(transactions.accountId, id), eq(transactions.userId, userId)));
+      .where(and(eq(transactions.accountId, id), eq(transactions.householdId, householdId)));
     const type = mapPlaidAccountType(account.type, account.subtype);
     const opening = openingBalanceFor(plaidBalanceToStored(type, account.currentBalance), Number(row?.total ?? 0));
-    await db.update(accounts).set({ openingBalanceCents: opening }).where(and(eq(accounts.id, id), eq(accounts.userId, userId)));
+    await db.update(accounts).set({ openingBalanceCents: opening }).where(and(eq(accounts.id, id), eq(accounts.householdId, householdId)));
   }
 }
 
@@ -188,15 +191,17 @@ export async function syncItem(opts: { db: Database; plaid: PlaidConfig; userId:
   if (!item) throw new TRPCError({ code: "NOT_FOUND", message: "Bank connection not found" });
 
   const accessToken = decryptToken(item.accessTokenEncrypted, plaid.key);
+  // The bank belongs to whoever linked it; what it syncs belongs to that person's household.
+  const scope: Scope = { userId, householdId: await ensureHousehold(db, userId) };
 
   try {
     const [changes, bankAccounts] = await Promise.all([
       pullChanges(plaid, accessToken, item.cursor),
       plaid.gateway.getAccounts(accessToken),
     ]);
-    const linked = await upsertAccounts(db, item, bankAccounts);
-    const result = await applyChanges(db, userId, linked, changes);
-    await reconcileBalances(db, userId, linked);
+    const linked = await upsertAccounts(db, scope, item, bankAccounts);
+    const result = await applyChanges(db, scope, linked, changes);
+    await reconcileBalances(db, scope.householdId, linked);
     await db
       .update(plaidItems)
       .set({ cursor: changes.cursor, status: "ok", lastSyncedAt: new Date() })

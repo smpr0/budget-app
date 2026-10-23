@@ -10,11 +10,11 @@ export const dashboardRouter = createTRPCRouter({
    * "This month" is the current UTC month until users get a time zone setting.
    */
   summary: protectedProcedure.query(async ({ ctx }) => {
-    const userId = ctx.session.user.id;
+    const { householdId } = ctx.scope;
     const { start, end } = monthBounds(toUtcDateString(new Date()));
 
     const [accounts, totals, recent] = await Promise.all([
-      listAccountsWithBalances(ctx.db, userId),
+      listAccountsWithBalances(ctx.db, householdId),
       ctx.db
         .select({
           incomeCents: sql<string>`coalesce(sum(case when ${transactions.amountCents} > 0 then ${transactions.amountCents} else 0 end), 0)`,
@@ -25,14 +25,14 @@ export const dashboardRouter = createTRPCRouter({
         .leftJoin(categoryGroups, eq(categoryGroups.id, categories.groupId))
         .where(
           and(
-            eq(transactions.userId, userId),
+            eq(transactions.householdId, householdId),
             gte(transactions.date, start),
             lt(transactions.date, end),
             sql`${categoryGroups.kind} is distinct from 'transfer'`,
             isNull(transactions.transferId),
           ),
         ),
-      listTransactions(ctx.db, userId, { limit: 5, cursor: 0 }),
+      listTransactions(ctx.db, householdId, { limit: 5, cursor: 0 }),
     ]);
 
     const incomeCents = Number(totals[0]?.incomeCents ?? 0);

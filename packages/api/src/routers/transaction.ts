@@ -17,23 +17,23 @@ import { TRPCError } from "@trpc/server";
 import { categoryFromRules, flagExistingDuplicates, hasSplits, listTransactions, loadRules } from "../queries";
 import { createTRPCRouter, protectedProcedure } from "../trpc";
 
-/** The account and category must both belong to the signed-in user. */
+/** The account and category must both belong to the signed-in user's household. */
 async function assertOwnership(
   db: Database,
-  userId: string,
+  householdId: string,
   input: Pick<TransactionInput, "accountId" | "categoryId">,
 ) {
   const [account] = await db
     .select({ id: accounts.id })
     .from(accounts)
-    .where(and(eq(accounts.id, input.accountId), eq(accounts.userId, userId)));
+    .where(and(eq(accounts.id, input.accountId), eq(accounts.householdId, householdId)));
   if (!account) throw new TRPCError({ code: "NOT_FOUND", message: "Account not found" });
 
   if (input.categoryId) {
     const [category] = await db
       .select({ id: categories.id })
       .from(categories)
-      .where(and(eq(categories.id, input.categoryId), eq(categories.userId, userId)));
+      .where(and(eq(categories.id, input.categoryId), eq(categories.householdId, householdId)));
     if (!category) throw new TRPCError({ code: "NOT_FOUND", message: "Category not found" });
   }
 }
@@ -41,44 +41,44 @@ async function assertOwnership(
 export const transactionRouter = createTRPCRouter({
   list: protectedProcedure
     .input(transactionListInput)
-    .query(({ ctx, input }) => listTransactions(ctx.db, ctx.session.user.id, input)),
+    .query(({ ctx, input }) => listTransactions(ctx.db, ctx.scope.householdId, input)),
 
   create: protectedProcedure.input(transactionInput).mutation(async ({ ctx, input }) => {
-    const userId = ctx.session.user.id;
-    await assertOwnership(ctx.db, userId, input);
+    const { userId, householdId } = ctx.scope;
+    await assertOwnership(ctx.db, householdId, input);
     // Rules only fill in a missing category; a category chosen by the user always wins.
-    const categoryId = input.categoryId ?? categoryFromRules(await loadRules(ctx.db, userId), input);
+    const categoryId = input.categoryId ?? categoryFromRules(await loadRules(ctx.db, householdId), input);
     const [transaction] = await ctx.db
       .insert(transactions)
-      .values({ ...input, categoryId, userId })
+      .values({ ...input, categoryId, userId, householdId })
       .returning();
     return transaction!;
   }),
 
   update: protectedProcedure.input(transactionUpdateInput).mutation(async ({ ctx, input }) => {
-    const userId = ctx.session.user.id;
+    const { householdId } = ctx.scope;
     const { id, ...values } = input;
-    await assertOwnership(ctx.db, userId, values);
+    await assertOwnership(ctx.db, householdId, values);
     // Splits add up to the old amount, so a new amount invalidates them. A transaction that stays split has no
     // category of its own (its parts carry the categories).
     const [current] = await ctx.db
       .select({ amountCents: transactions.amountCents })
       .from(transactions)
-      .where(and(eq(transactions.id, id), eq(transactions.userId, userId)));
+      .where(and(eq(transactions.id, id), eq(transactions.householdId, householdId)));
     if (current && current.amountCents !== values.amountCents) {
-      await ctx.db.delete(transactionSplits).where(and(eq(transactionSplits.transactionId, id), eq(transactionSplits.userId, userId)));
+      await ctx.db.delete(transactionSplits).where(and(eq(transactionSplits.transactionId, id), eq(transactionSplits.householdId, householdId)));
     } else if (current) {
       const [split] = await ctx.db
         .select({ id: transactionSplits.id })
         .from(transactionSplits)
-        .where(and(eq(transactionSplits.transactionId, id), eq(transactionSplits.userId, userId)))
+        .where(and(eq(transactionSplits.transactionId, id), eq(transactionSplits.householdId, householdId)))
         .limit(1);
       if (split) values.categoryId = null;
     }
     const [transaction] = await ctx.db
       .update(transactions)
       .set(values)
-      .where(and(eq(transactions.id, id), eq(transactions.userId, userId), isNull(transactions.transferId)))
+      .where(and(eq(transactions.id, id), eq(transactions.householdId, householdId), isNull(transactions.transferId)))
       .returning();
     if (!transaction) throw new TRPCError({ code: "NOT_FOUND", message: "Transaction not found (transfers are edited as transfers)" });
     return transaction;
@@ -88,7 +88,7 @@ export const transactionRouter = createTRPCRouter({
     const deleted = await ctx.db
       .delete(transactions)
       .where(
-        and(eq(transactions.id, input.id), eq(transactions.userId, ctx.session.user.id), isNull(transactions.transferId)),
+        and(eq(transactions.id, input.id), eq(transactions.householdId, ctx.scope.householdId), isNull(transactions.transferId)),
       )
       .returning({ id: transactions.id });
     if (deleted.length === 0) throw new TRPCError({ code: "NOT_FOUND", message: "Transaction not found (transfers are deleted as transfers)" });
@@ -97,12 +97,12 @@ export const transactionRouter = createTRPCRouter({
 
   /** Sets (or clears) the category on many transactions at once. */
   bulkSetCategory: protectedProcedure.input(transactionBulkCategoryInput).mutation(async ({ ctx, input }) => {
-    const userId = ctx.session.user.id;
+    const { householdId } = ctx.scope;
     if (input.categoryId) {
       const [category] = await ctx.db
         .select({ id: categories.id })
         .from(categories)
-        .where(and(eq(categories.id, input.categoryId), eq(categories.userId, userId)));
+        .where(and(eq(categories.id, input.categoryId), eq(categories.householdId, householdId)));
       if (!category) throw new TRPCError({ code: "NOT_FOUND", message: "Category not found" });
     }
     const updated = await ctx.db
@@ -111,7 +111,7 @@ export const transactionRouter = createTRPCRouter({
       .where(
         and(
           inArray(transactions.id, input.ids),
-          eq(transactions.userId, userId),
+          eq(transactions.householdId, householdId),
           isNull(transactions.transferId),
           sql`not ${hasSplits}`,
         ),
@@ -124,7 +124,7 @@ export const transactionRouter = createTRPCRouter({
     const deleted = await ctx.db
       .delete(transactions)
       .where(
-        and(inArray(transactions.id, input.ids), eq(transactions.userId, ctx.session.user.id), isNull(transactions.transferId)),
+        and(inArray(transactions.id, input.ids), eq(transactions.householdId, ctx.scope.householdId), isNull(transactions.transferId)),
       )
       .returning({ id: transactions.id });
     return { count: deleted.length };
@@ -132,23 +132,24 @@ export const transactionRouter = createTRPCRouter({
 
   /** Which of the rows about to be imported already exist in the account. */
   previewImport: protectedProcedure.input(transactionPreviewImportInput).query(async ({ ctx, input }) => {
-    const userId = ctx.session.user.id;
-    await assertOwnership(ctx.db, userId, { accountId: input.accountId, categoryId: null });
-    return { duplicates: await flagExistingDuplicates(ctx.db, userId, input.accountId, input.rows) };
+    const { householdId } = ctx.scope;
+    await assertOwnership(ctx.db, householdId, { accountId: input.accountId, categoryId: null });
+    return { duplicates: await flagExistingDuplicates(ctx.db, householdId, input.accountId, input.rows) };
   }),
 
   import: protectedProcedure.input(transactionImportInput).mutation(async ({ ctx, input }) => {
-    const userId = ctx.session.user.id;
-    await assertOwnership(ctx.db, userId, { accountId: input.accountId, categoryId: null });
+    const { userId, householdId } = ctx.scope;
+    await assertOwnership(ctx.db, householdId, { accountId: input.accountId, categoryId: null });
     const duplicates = input.skipDuplicates
-      ? await flagExistingDuplicates(ctx.db, userId, input.accountId, input.rows)
+      ? await flagExistingDuplicates(ctx.db, householdId, input.accountId, input.rows)
       : input.rows.map(() => false);
-    const userRules = await loadRules(ctx.db, userId);
+    const userRules = await loadRules(ctx.db, householdId);
     const toInsert = input.rows
       .filter((_, i) => !duplicates[i])
       .map((row) => ({
         ...row,
         userId,
+        householdId,
         accountId: input.accountId,
         categoryId: categoryFromRules(userRules, row),
       }));
@@ -158,11 +159,11 @@ export const transactionRouter = createTRPCRouter({
 
   /** The parts of a split transaction, in order. Empty if it isn't split. */
   getSplits: protectedProcedure.input(idInput).query(async ({ ctx, input }) => {
-    const userId = ctx.session.user.id;
+    const { householdId } = ctx.scope;
     const [owned] = await ctx.db
       .select({ id: transactions.id })
       .from(transactions)
-      .where(and(eq(transactions.id, input.id), eq(transactions.userId, userId)));
+      .where(and(eq(transactions.id, input.id), eq(transactions.householdId, householdId)));
     if (!owned) throw new TRPCError({ code: "NOT_FOUND" });
     return ctx.db
       .select({
@@ -172,7 +173,7 @@ export const transactionRouter = createTRPCRouter({
         notes: transactionSplits.notes,
       })
       .from(transactionSplits)
-      .where(and(eq(transactionSplits.transactionId, input.id), eq(transactionSplits.userId, userId)))
+      .where(and(eq(transactionSplits.transactionId, input.id), eq(transactionSplits.householdId, householdId)))
       .orderBy(asc(transactionSplits.sortOrder), asc(transactionSplits.id));
   }),
 
@@ -181,11 +182,11 @@ export const transactionRouter = createTRPCRouter({
    * and add up to its amount. While split, the transaction itself has no category.
    */
   setSplits: protectedProcedure.input(transactionSplitsInput).mutation(async ({ ctx, input }) => {
-    const userId = ctx.session.user.id;
+    const { userId, householdId } = ctx.scope;
     const [transaction] = await ctx.db
       .select({ id: transactions.id, amountCents: transactions.amountCents })
       .from(transactions)
-      .where(and(eq(transactions.id, input.transactionId), eq(transactions.userId, userId), isNull(transactions.transferId)));
+      .where(and(eq(transactions.id, input.transactionId), eq(transactions.householdId, householdId), isNull(transactions.transferId)));
     if (!transaction) throw new TRPCError({ code: "NOT_FOUND", message: "Transaction not found (transfers can't be split)" });
 
     if (input.parts.length > 0) {
@@ -197,15 +198,15 @@ export const transactionRouter = createTRPCRouter({
         const owned = await ctx.db
           .select({ id: categories.id })
           .from(categories)
-          .where(and(eq(categories.userId, userId), inArray(categories.id, categoryIds)));
+          .where(and(eq(categories.householdId, householdId), inArray(categories.id, categoryIds)));
         if (owned.length !== categoryIds.length) throw new TRPCError({ code: "NOT_FOUND", message: "Category not found" });
       }
     }
 
-    await ctx.db.delete(transactionSplits).where(and(eq(transactionSplits.transactionId, transaction.id), eq(transactionSplits.userId, userId)));
+    await ctx.db.delete(transactionSplits).where(and(eq(transactionSplits.transactionId, transaction.id), eq(transactionSplits.householdId, householdId)));
     if (input.parts.length > 0) {
       await ctx.db.insert(transactionSplits).values(
-        input.parts.map((part, index) => ({ ...part, userId, transactionId: transaction.id, sortOrder: index })),
+        input.parts.map((part, index) => ({ ...part, userId, householdId, transactionId: transaction.id, sortOrder: index })),
       );
       await ctx.db.update(transactions).set({ categoryId: null }).where(eq(transactions.id, transaction.id));
     }

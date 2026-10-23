@@ -1,5 +1,5 @@
 import { keysMatch, merchantKey, toUtcDateString } from "@budget/core";
-import { and, eq, recurringItems, type Database } from "@budget/db";
+import { and, eq, recurringItems, type Database, type Scope } from "@budget/db";
 import { idInput, recurringInput, recurringListInput, recurringUpdateInput, type RecurringInput } from "@budget/validators";
 import { TRPCError } from "@trpc/server";
 
@@ -26,11 +26,11 @@ const valuesOf = (input: RecurringInput) => ({
 export const recurringRouter = createTRPCRouter({
   /** Every item with its status for today: confirmed first (overdue, due, upcoming, paid), then suggestions. */
   list: protectedProcedure.input(recurringListInput).query(({ ctx, input }) =>
-    listRecurring({ db: ctx.db, userId: ctx.session.user.id, today: today(), includeDismissed: input?.includeDismissed ?? false }),
+    listRecurring({ db: ctx.db, householdId: ctx.scope.householdId, today: today(), includeDismissed: input?.includeDismissed ?? false }),
   ),
 
   /** Finds new suggestions and moves confirmed items forward. Safe to run any time. */
-  scan: limitedProcedure("recurring.scan", { max: 30, windowMs: 60_000 }).mutation(({ ctx }) => scanRecurring({ db: ctx.db, userId: ctx.session.user.id, today: today() })),
+  scan: limitedProcedure("recurring.scan", { max: 30, windowMs: 60_000 }).mutation(({ ctx }) => scanRecurring({ db: ctx.db, scope: ctx.scope, today: today() })),
 
   /** Keeps a suggestion (or brings back a dismissed one) as a tracked item. */
   confirm: protectedProcedure.input(idInput).mutation(async ({ ctx, input }) => setStatus(ctx, input.id, "confirmed")),
@@ -40,12 +40,12 @@ export const recurringRouter = createTRPCRouter({
 
   /** Adds one by hand (a yearly bill, say). It is tracked straight away. */
   create: protectedProcedure.input(recurringInput).mutation(async ({ ctx, input }) => {
-    const userId = ctx.session.user.id;
-    await assertOwnsAccount(ctx.db, userId, input.accountId);
-    await assertOwnsCategory(ctx.db, userId, input.categoryId);
+    const { userId, householdId } = ctx.scope;
+    await assertOwnsAccount(ctx.db, householdId, input.accountId);
+    await assertOwnsCategory(ctx.db, householdId, input.categoryId);
 
     const values = valuesOf(input);
-    const items = await ctx.db.select().from(recurringItems).where(eq(recurringItems.userId, userId));
+    const items = await ctx.db.select().from(recurringItems).where(eq(recurringItems.householdId, householdId));
     const existing = items.find((item) => item.kind === values.kind && keysMatch(item.merchantKey, values.merchantKey));
     if (existing?.status === "confirmed") {
       throw new TRPCError({ code: "CONFLICT", message: `You already track “${existing.merchant}”.` });
@@ -56,24 +56,24 @@ export const recurringRouter = createTRPCRouter({
       const [updated] = await ctx.db
         .update(recurringItems)
         .set({ ...values, status: "confirmed", source: "manual", previousAmountCents: null })
-        .where(and(eq(recurringItems.id, existing.id), eq(recurringItems.userId, userId)))
+        .where(and(eq(recurringItems.id, existing.id), eq(recurringItems.householdId, householdId)))
         .returning();
       return updated!;
     }
     const [created] = await ctx.db
       .insert(recurringItems)
-      .values({ ...values, userId, status: "confirmed", source: "manual" })
+      .values({ ...values, userId, householdId, status: "confirmed", source: "manual" })
       .returning();
     return created!;
   }),
 
   update: protectedProcedure.input(recurringUpdateInput).mutation(async ({ ctx, input }) => {
-    const userId = ctx.session.user.id;
+    const { householdId } = ctx.scope;
     const { id, ...fields } = input;
-    await assertOwnsAccount(ctx.db, userId, fields.accountId);
-    await assertOwnsCategory(ctx.db, userId, fields.categoryId);
+    await assertOwnsAccount(ctx.db, householdId, fields.accountId);
+    await assertOwnsCategory(ctx.db, householdId, fields.categoryId);
 
-    const items = await ctx.db.select().from(recurringItems).where(eq(recurringItems.userId, userId));
+    const items = await ctx.db.select().from(recurringItems).where(eq(recurringItems.householdId, householdId));
     const current = items.find((item) => item.id === id);
     if (!current) throw new TRPCError({ code: "NOT_FOUND", message: "Recurring item not found" });
 
@@ -88,7 +88,7 @@ export const recurringRouter = createTRPCRouter({
         // Typing a new amount settles any price-change notice.
         previousAmountCents: values.expectedAmountCents === current.expectedAmountCents ? current.previousAmountCents : null,
       })
-      .where(and(eq(recurringItems.id, id), eq(recurringItems.userId, userId)))
+      .where(and(eq(recurringItems.id, id), eq(recurringItems.householdId, householdId)))
       .returning();
     return updated!;
   }),
@@ -98,7 +98,7 @@ export const recurringRouter = createTRPCRouter({
     const [updated] = await ctx.db
       .update(recurringItems)
       .set({ previousAmountCents: null })
-      .where(and(eq(recurringItems.id, input.id), eq(recurringItems.userId, ctx.session.user.id)))
+      .where(and(eq(recurringItems.id, input.id), eq(recurringItems.householdId, ctx.scope.householdId)))
       .returning({ id: recurringItems.id });
     if (!updated) throw new TRPCError({ code: "NOT_FOUND", message: "Recurring item not found" });
     return { id: updated.id };
@@ -107,7 +107,7 @@ export const recurringRouter = createTRPCRouter({
   delete: protectedProcedure.input(idInput).mutation(async ({ ctx, input }) => {
     const deleted = await ctx.db
       .delete(recurringItems)
-      .where(and(eq(recurringItems.id, input.id), eq(recurringItems.userId, ctx.session.user.id)))
+      .where(and(eq(recurringItems.id, input.id), eq(recurringItems.householdId, ctx.scope.householdId)))
       .returning({ id: recurringItems.id });
     if (deleted.length === 0) throw new TRPCError({ code: "NOT_FOUND", message: "Recurring item not found" });
     return { id: input.id };
@@ -115,14 +115,14 @@ export const recurringRouter = createTRPCRouter({
 });
 
 async function setStatus(
-  ctx: { db: Database; session: { user: { id: string } } },
+  ctx: { db: Database; scope: Scope },
   id: string,
   status: "confirmed" | "dismissed",
 ) {
   const [updated] = await ctx.db
     .update(recurringItems)
     .set({ status })
-    .where(and(eq(recurringItems.id, id), eq(recurringItems.userId, ctx.session.user.id)))
+    .where(and(eq(recurringItems.id, id), eq(recurringItems.householdId, ctx.scope.householdId)))
     .returning();
   if (!updated) throw new TRPCError({ code: "NOT_FOUND", message: "Recurring item not found" });
   return updated;

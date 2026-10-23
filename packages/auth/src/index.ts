@@ -1,5 +1,5 @@
 import { expo } from "@better-auth/expo";
-import { db, seedDefaultCategories } from "@budget/db";
+import { db, getScope, seedDefaultCategories } from "@budget/db";
 import { MIN_PASSWORD_LENGTH } from "@budget/validators";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
@@ -67,9 +67,9 @@ export const auth = betterAuth({
   databaseHooks: {
     user: {
       create: {
-        // Every new user starts with the default categories.
+        // Every new user starts in a household of their own, with the default categories.
         after: async (newUser) => {
-          await seedDefaultCategories(db, newUser.id);
+          await seedDefaultCategories(db, await getScope(db, newUser.id));
         },
       },
     },

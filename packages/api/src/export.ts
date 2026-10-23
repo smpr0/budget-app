@@ -15,6 +15,7 @@ import {
   transactionSplits,
   transactions,
   type Database,
+  type Scope,
 } from "@budget/db";
 import { strToU8, zipSync } from "fflate";
 
@@ -34,24 +35,24 @@ const yesNo = (value: boolean) => (value ? "yes" : "no");
 const day = (value: Date | null) => (value ? value.toISOString().slice(0, 10) : null);
 
 /**
- * Everything the user owns as CSV files, built from their rows only. Bank credentials are never read: bank connections
+ * Everything in the user's household as CSV files. Bank credentials are never read: bank connections
  * are exported by name and status.
  */
-export async function buildExportFiles(db: Database, userId: string, now: Date): Promise<{ name: string; content: string }[]> {
+export async function buildExportFiles(db: Database, scope: Scope, now: Date): Promise<{ name: string; content: string }[]> {
   const today = toUtcDateString(now);
 
   const [accountList, transactionRows, splitRows, groupRows, categoryRows, ruleRows, budgetRows, goalRows, goalLinkRows, recurringRows, bankRows] =
     await Promise.all([
-      listAccountsWithBalances(db, userId),
-      db.select().from(transactions).where(eq(transactions.userId, userId)).orderBy(desc(transactions.date), desc(transactions.createdAt)),
-      db.select().from(transactionSplits).where(eq(transactionSplits.userId, userId)).orderBy(asc(transactionSplits.sortOrder)),
-      db.select().from(categoryGroups).where(eq(categoryGroups.userId, userId)),
-      db.select().from(categories).where(eq(categories.userId, userId)),
-      db.select().from(rules).where(eq(rules.userId, userId)).orderBy(asc(rules.sortOrder)),
-      db.select().from(budgets).where(eq(budgets.userId, userId)).orderBy(desc(budgets.month)),
-      db.select().from(goals).where(eq(goals.userId, userId)).orderBy(asc(goals.createdAt)),
-      db.select().from(goalAccounts).where(eq(goalAccounts.userId, userId)),
-      db.select().from(recurringItems).where(eq(recurringItems.userId, userId)).orderBy(asc(recurringItems.merchant)),
+      listAccountsWithBalances(db, scope.householdId),
+      db.select().from(transactions).where(eq(transactions.householdId, scope.householdId)).orderBy(desc(transactions.date), desc(transactions.createdAt)),
+      db.select().from(transactionSplits).where(eq(transactionSplits.householdId, scope.householdId)).orderBy(asc(transactionSplits.sortOrder)),
+      db.select().from(categoryGroups).where(eq(categoryGroups.householdId, scope.householdId)),
+      db.select().from(categories).where(eq(categories.householdId, scope.householdId)),
+      db.select().from(rules).where(eq(rules.householdId, scope.householdId)).orderBy(asc(rules.sortOrder)),
+      db.select().from(budgets).where(eq(budgets.householdId, scope.householdId)).orderBy(desc(budgets.month)),
+      db.select().from(goals).where(eq(goals.householdId, scope.householdId)).orderBy(asc(goals.createdAt)),
+      db.select().from(goalAccounts).where(eq(goalAccounts.householdId, scope.householdId)),
+      db.select().from(recurringItems).where(eq(recurringItems.householdId, scope.householdId)).orderBy(asc(recurringItems.merchant)),
       // Never the token or the cursor: just what the person would recognise.
       db
         .select({
@@ -61,7 +62,7 @@ export async function buildExportFiles(db: Database, userId: string, now: Date):
           createdAt: plaidItems.createdAt,
         })
         .from(plaidItems)
-        .where(eq(plaidItems.userId, userId))
+        .where(eq(plaidItems.userId, scope.userId))
         .orderBy(asc(plaidItems.createdAt)),
     ]);
 
@@ -76,7 +77,7 @@ export async function buildExportFiles(db: Database, userId: string, now: Date):
   // Month-end balances from the first transaction to today.
   const earliest = transactionRows.reduce<string>((min, transaction) => (transaction.date < min ? transaction.date : min), today);
   const months = monthRange(earliest.slice(0, 7), today.slice(0, 7));
-  const history = await accountBalanceHistory(db, userId, { from: `${earliest.slice(0, 7)}-01`, to: today });
+  const history = await accountBalanceHistory(db, scope.householdId, { from: `${earliest.slice(0, 7)}-01`, to: today });
   const balanceRows: Cell[][] = history.flatMap((account) => {
     const balances = monthEndBalances(account.balanceBeforeCents, account.changeByMonth, months);
     return months.map((month, i) => [month, nameOf(account.id, accountName), money(balances[i]!)]);
@@ -193,7 +194,7 @@ export async function buildExportFiles(db: Database, userId: string, now: Date):
 }
 
 /** The export as one ZIP file (bytes). */
-export async function buildExportZip(db: Database, userId: string, now: Date): Promise<Uint8Array> {
-  const files = await buildExportFiles(db, userId, now);
+export async function buildExportZip(db: Database, scope: Scope, now: Date): Promise<Uint8Array> {
+  const files = await buildExportFiles(db, scope, now);
   return zipSync(Object.fromEntries(files.map((file) => [file.name, strToU8(file.content)])));
 }

@@ -54,15 +54,15 @@ const projectionMonths = (today: string) => {
  * Every goal of the user with its progress worked out from the accounts' current balances, plus the monthly amount
  * needed, the projected date and where it stands. Archived goals are left out unless asked for.
  */
-export async function computeGoals(opts: { db: Database; userId: string; today: string; includeArchived: boolean }): Promise<ComputedGoal[]> {
-  const { db, userId, today } = opts;
+export async function computeGoals(opts: { db: Database; householdId: string; today: string; includeArchived: boolean }): Promise<ComputedGoal[]> {
+  const { db, householdId, today } = opts;
   const months = projectionMonths(today);
 
   const [goalRows, linkRows, accountList, history] = await Promise.all([
-    db.select().from(goals).where(eq(goals.userId, userId)),
-    db.select().from(goalAccounts).where(eq(goalAccounts.userId, userId)),
-    listAccountsWithBalances(db, userId),
-    accountBalanceHistory(db, userId, { from: `${months[0]}-01`, to: monthEndDate(months[2]!) }),
+    db.select().from(goals).where(eq(goals.householdId, householdId)),
+    db.select().from(goalAccounts).where(eq(goalAccounts.householdId, householdId)),
+    listAccountsWithBalances(db, householdId),
+    accountBalanceHistory(db, householdId, { from: `${months[0]}-01`, to: monthEndDate(months[2]!) }),
   ]);
   const accountById = new Map(accountList.items.map((account) => [account.id, account]));
   const changesByAccount = new Map(history.map((h) => [h.id, h.changeByMonth]));
@@ -125,17 +125,17 @@ export async function computeGoals(opts: { db: Database; userId: string; today: 
  */
 export async function assertLinksAllowed(
   db: Database,
-  userId: string,
+  householdId: string,
   goalId: string | null,
   links: readonly { accountId: string; shareBps: number }[],
   checkShares = true,
 ) {
   if (links.length === 0) return;
-  const accountList = await listAccountsWithBalances(db, userId);
+  const accountList = await listAccountsWithBalances(db, householdId);
   const accountById = new Map(accountList.items.map((account) => [account.id, account]));
 
   for (const link of links) {
-    await assertOwnsAccount(db, userId, link.accountId);
+    await assertOwnsAccount(db, householdId, link.accountId);
     const account = accountById.get(link.accountId)!;
     if (isLiability(account.type)) {
       throw new TRPCError({ code: "BAD_REQUEST", message: `“${account.name}” is a debt, so it can't count toward a savings goal.` });
@@ -150,7 +150,7 @@ export async function assertLinksAllowed(
     .select({ goalId: goalAccounts.goalId, accountId: goalAccounts.accountId, shareBps: goalAccounts.shareBps })
     .from(goalAccounts)
     .innerJoin(goals, eq(goals.id, goalAccounts.goalId))
-    .where(and(eq(goalAccounts.userId, userId), inArray(goalAccounts.accountId, accountIds), eq(goals.status, "active")));
+    .where(and(eq(goalAccounts.householdId, householdId), inArray(goalAccounts.accountId, accountIds), eq(goals.status, "active")));
 
   for (const link of links) {
     const free = freeShareBps(others.filter((o) => o.accountId === link.accountId && o.goalId !== goalId).map((o) => o.shareBps));

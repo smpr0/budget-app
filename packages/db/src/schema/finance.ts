@@ -16,9 +16,10 @@ import {
 
 import { user } from "./auth";
 import { plaidItems } from "./banking";
+import { householdId } from "./households";
 
 // Money columns are integer cents (bigint, mode "number": safe up to ~90 trillion cents).
-// Every table is scoped by user_id; queries must always filter on it.
+// Every row has household_id (what queries filter on: who owns the data) and user_id (who created it).
 
 const id = () =>
   text("id")
@@ -40,12 +41,13 @@ export const categoryGroups = pgTable(
   {
     id: id(),
     userId: userId(),
+    householdId: householdId(),
     name: text("name").notNull(),
     kind: categoryKindEnum("kind").notNull(),
     sortOrder: integer("sort_order").notNull().default(0),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   },
-  (table) => [unique("category_groups_user_name_unique").on(table.userId, table.name)],
+  (table) => [unique("category_groups_household_name_unique").on(table.householdId, table.name)],
 );
 
 export const categories = pgTable(
@@ -53,6 +55,7 @@ export const categories = pgTable(
   {
     id: id(),
     userId: userId(),
+    householdId: householdId(),
     groupId: text("group_id")
       .notNull()
       .references(() => categoryGroups.id, { onDelete: "cascade" }),
@@ -60,7 +63,7 @@ export const categories = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   },
   (table) => [
-    unique("categories_user_name_unique").on(table.userId, table.name),
+    unique("categories_household_name_unique").on(table.householdId, table.name),
     index("categories_group_idx").on(table.groupId),
   ],
 );
@@ -70,6 +73,7 @@ export const accounts = pgTable(
   {
     id: id(),
     userId: userId(),
+    householdId: householdId(),
     name: text("name").notNull(),
     type: accountTypeEnum("type").notNull(),
     institution: text("institution"),
@@ -83,7 +87,7 @@ export const accounts = pgTable(
     mask: text("mask"),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   },
-  (table) => [index("accounts_user_idx").on(table.userId), index("accounts_plaid_item_idx").on(table.plaidItemId)],
+  (table) => [index("accounts_household_idx").on(table.householdId), index("accounts_plaid_item_idx").on(table.plaidItemId)],
 );
 
 export const transactions = pgTable(
@@ -91,6 +95,7 @@ export const transactions = pgTable(
   {
     id: id(),
     userId: userId(),
+    householdId: householdId(),
     accountId: text("account_id")
       .notNull()
       .references(() => accounts.id, { onDelete: "cascade" }),
@@ -113,7 +118,7 @@ export const transactions = pgTable(
   },
   (table) => [
     unique("transactions_user_plaid_transaction_unique").on(table.userId, table.plaidTransactionId),
-    index("transactions_user_date_idx").on(table.userId, table.date),
+    index("transactions_household_date_idx").on(table.householdId, table.date),
     index("transactions_account_idx").on(table.accountId),
     index("transactions_category_idx").on(table.categoryId),
     index("transactions_transfer_idx").on(table.transferId),
@@ -126,6 +131,7 @@ export const rules = pgTable(
   {
     id: id(),
     userId: userId(),
+    householdId: householdId(),
     merchantMatch: ruleMatchTypeEnum("merchant_match").notNull(),
     merchantValue: text("merchant_value").notNull(),
     direction: ruleDirectionEnum("direction"),
@@ -137,7 +143,7 @@ export const rules = pgTable(
     sortOrder: integer("sort_order").notNull().default(0),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   },
-  (table) => [index("rules_user_idx").on(table.userId, table.sortOrder)],
+  (table) => [index("rules_household_idx").on(table.householdId, table.sortOrder)],
 );
 
 /**
@@ -149,6 +155,7 @@ export const transactionSplits = pgTable(
   {
     id: id(),
     userId: userId(),
+    householdId: householdId(),
     transactionId: text("transaction_id")
       .notNull()
       .references(() => transactions.id, { onDelete: "cascade" }),
@@ -172,6 +179,7 @@ export const budgets = pgTable(
   {
     id: id(),
     userId: userId(),
+    householdId: householdId(),
     categoryId: text("category_id")
       .notNull()
       .references(() => categories.id, { onDelete: "cascade" }),
@@ -181,7 +189,7 @@ export const budgets = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   },
   (table) => [
-    unique("budgets_user_category_month_unique").on(table.userId, table.categoryId, table.month),
-    index("budgets_user_idx").on(table.userId),
+    unique("budgets_household_category_month_unique").on(table.householdId, table.categoryId, table.month),
+    index("budgets_household_idx").on(table.householdId),
   ],
 );

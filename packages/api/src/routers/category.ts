@@ -15,16 +15,16 @@ import { createTRPCRouter, protectedProcedure } from "../trpc";
 export const categoryRouter = createTRPCRouter({
   /** Category groups with their categories. Seeds the defaults for users who have none yet. */
   list: protectedProcedure.query(async ({ ctx }) => {
-    const userId = ctx.session.user.id;
-    if (!(await hasCategories(ctx.db, userId))) await seedDefaultCategories(ctx.db, userId);
+    const { householdId } = ctx.scope;
+    if (!(await hasCategories(ctx.db, householdId))) await seedDefaultCategories(ctx.db, ctx.scope);
 
     const [groups, items] = await Promise.all([
       ctx.db
         .select()
         .from(categoryGroups)
-        .where(eq(categoryGroups.userId, userId))
+        .where(eq(categoryGroups.householdId, householdId))
         .orderBy(asc(categoryGroups.sortOrder), asc(categoryGroups.name)),
-      ctx.db.select().from(categories).where(eq(categories.userId, userId)).orderBy(asc(categories.name)),
+      ctx.db.select().from(categories).where(eq(categories.householdId, householdId)).orderBy(asc(categories.name)),
     ]);
 
     return groups.map((group) => ({
@@ -34,17 +34,17 @@ export const categoryRouter = createTRPCRouter({
   }),
 
   create: protectedProcedure.input(categoryInput).mutation(async ({ ctx, input }) => {
-    const userId = ctx.session.user.id;
+    const { userId, householdId } = ctx.scope;
 
     const [group] = await ctx.db
       .select({ id: categoryGroups.id })
       .from(categoryGroups)
-      .where(and(eq(categoryGroups.id, input.groupId), eq(categoryGroups.userId, userId)));
+      .where(and(eq(categoryGroups.id, input.groupId), eq(categoryGroups.householdId, householdId)));
     if (!group) throw new TRPCError({ code: "NOT_FOUND", message: "Category group not found" });
 
     const [category] = await ctx.db
       .insert(categories)
-      .values({ userId, groupId: group.id, name: input.name })
+      .values({ userId, householdId, groupId: group.id, name: input.name })
       .onConflictDoNothing()
       .returning();
     if (!category) throw new TRPCError({ code: "CONFLICT", message: "You already have a category with that name" });
@@ -55,7 +55,7 @@ export const categoryRouter = createTRPCRouter({
   delete: protectedProcedure.input(idInput).mutation(async ({ ctx, input }) => {
     const deleted = await ctx.db
       .delete(categories)
-      .where(and(eq(categories.id, input.id), eq(categories.userId, ctx.session.user.id)))
+      .where(and(eq(categories.id, input.id), eq(categories.householdId, ctx.scope.householdId)))
       .returning({ id: categories.id });
     if (deleted.length === 0) throw new TRPCError({ code: "NOT_FOUND" });
     return { id: input.id };

@@ -10,13 +10,13 @@ const bounds = (input: { from: string; to: string }) => ({ from: `${input.from}-
 export const reportRouter = createTRPCRouter({
   /** Net worth (with assets and liabilities) at the end of each month in the range. */
   netWorth: protectedProcedure.input(reportRangeInput).query(async ({ ctx, input }) => {
-    const accounts = await netWorthInputs(ctx.db, ctx.session.user.id, bounds(input));
+    const accounts = await netWorthInputs(ctx.db, ctx.scope.householdId, bounds(input));
     return { points: netWorthSeries(accounts, monthRange(input.from, input.to)) };
   }),
 
   /** Money in and money out per month, excluding transfers, plus totals for the range. */
   cashFlow: protectedProcedure.input(reportRangeInput).query(async ({ ctx, input }) => {
-    const rows = await monthlyCashFlow(ctx.db, ctx.session.user.id, bounds(input));
+    const rows = await monthlyCashFlow(ctx.db, ctx.scope.householdId, bounds(input));
     const points = cashFlowSeries(rows, monthRange(input.from, input.to));
     const incomeCents = points.reduce((sum, p) => sum + p.incomeCents, 0);
     const spentCents = points.reduce((sum, p) => sum + p.spentCents, 0);
@@ -28,14 +28,14 @@ export const reportRouter = createTRPCRouter({
    * category, refunds reduce the category they were filed under, and income and transfers are left out.
    */
   spendingByCategory: protectedProcedure.input(reportRangeInput).query(async ({ ctx, input }) => {
-    const userId = ctx.session.user.id;
+    const { householdId } = ctx.scope;
     const [totals, categoryRows] = await Promise.all([
-      categoryTotals(ctx.db, userId, bounds(input)),
+      categoryTotals(ctx.db, householdId, bounds(input)),
       ctx.db
         .select({ id: categories.id, name: categories.name, groupName: categoryGroups.name, kind: categoryGroups.kind })
         .from(categories)
         .innerJoin(categoryGroups, eq(categoryGroups.id, categories.groupId))
-        .where(eq(categories.userId, userId)),
+        .where(eq(categories.householdId, householdId)),
     ]);
 
     const byId = new Map(categoryRows.map((row) => [row.id, row]));
