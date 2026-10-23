@@ -1,8 +1,11 @@
 import {
   ACCOUNT_TYPES,
   BREAKDOWN_PERIOD_IDS,
+  BUDGET_SCOPES,
+  BUDGET_SYSTEMS,
   DASHBOARD_WIDGET_IDS,
   DEFAULT_TRANSACTION_SORT,
+  FLEX_BUCKETS,
   NET_WORTH_RANGES,
   TRANSACTION_SORT_IDS,
   UNCATEGORIZED_CATEGORY_ID,
@@ -273,7 +276,40 @@ export const budgetSetInput = z.object({
   month: monthString,
   amountCents: cents.min(0, "Budget can't be negative"),
   rollover: z.boolean(),
+  /** Omitted: the household's default (all future months unless changed in Budget Settings). */
+  scope: z.enum(BUDGET_SCOPES).optional(),
 });
+
+export const budgetSettingsInput = z.object({
+  system: z.enum(BUDGET_SYSTEMS),
+  defaultScope: z.enum(BUDGET_SCOPES),
+});
+
+/** The flexible number of a flex budget, from `month` onward (or that month only). */
+export const flexBudgetSetInput = z.object({
+  month: monthString,
+  amountCents: cents.min(0, "Budget can't be negative"),
+  rollover: z.boolean(),
+  scope: z.enum(BUDGET_SCOPES).optional(),
+});
+
+export const flexBucketInput = z.object({ categoryId: id, bucket: z.enum(FLEX_BUCKETS) });
+
+/** Overwrites budgets from `month` on with the household's recent averages, or clears every budget value. */
+export const budgetRecalculateInput = z.object({ month: monthString });
+
+/** The walkthrough's result, saved in one go: amounts per category plus the flexible number and the chosen system. */
+export const budgetApplyInput = z.object({
+  month: monthString,
+  system: z.enum(BUDGET_SYSTEMS),
+  categories: z.array(z.object({ categoryId: id, amountCents: cents.min(0) })).max(500),
+  /** Flex budgets only. */
+  flexibleCents: cents.min(0).optional(),
+  buckets: z.array(flexBucketInput).max(500).optional(),
+});
+
+/** Year and Decade views of the Budget page. */
+export const budgetPeriodInput = z.object({ view: z.enum(["year", "decade"]), month: monthString });
 
 /** Removes the change made in `month`, so the category falls back to the earlier budget. */
 export const budgetClearInput = z.object({ categoryId: id, month: monthString });

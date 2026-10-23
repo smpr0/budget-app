@@ -353,6 +353,12 @@ The product needs 15 modules; aggregation, transactions, budgets and collaborati
 | BUD-4 | Budget vs actual with remaining amount, progress bars and over-budget states | M |
 | BUD-5 | Budget suggestions from past spending averages | S |
 | BUD-6 | Planned income and left-to-budget | M |
+| BUD-7 | Budget Settings: choose the system, whether edits apply to this month only or all future months, recalculate defaults from history, clear all values, start the setup walkthrough | M |
+| BUD-8 | Setup walkthrough: confirm income, choose Flex or Category, review expenses with suggestions from history, see a summary | S |
+| BUD-9 | Month, Year and Decade views of the planned budget (one column per month or per year) | S |
+| BUD-10 | Move a category between the Fixed, Non-Monthly and Flexible buckets | M |
+
+**Status (web, `feat/budget-flex`):** BUD-1 to BUD-10 are built on the web. The phone app keeps its category budget screen (with a Flexible budget card and flexible categories shown as "flexible" when the household uses Flex); setting up Flex, Settings, the walkthrough and the Year / Decade views are web-only for now. Not built yet: the accumulated balance for Non-monthly categories (rule 3 below: today the person types the monthly set-aside), "Add group" in the walkthrough, and the Flex rollover of a single bucket per category.
 
 **Status as built** (Done, Partly, Not built, Deliberately not built)
 
@@ -386,6 +392,12 @@ The budget screenshots and the budget flow ([flow 10](flows.md#10-budgeting)) ar
 7. Left to budget = planned income − total budgeted expenses (and goal contributions).
 8. Suggestions use the average of the last 3 full months, rounded up to the nearest $5.
 9. Months are calendar months in the household's time zone.
+10. A household with no setting yet uses the Category budget with "all future months". Each edit can override the default: "all future months" writes one row that stays in effect until changed; "this month only" writes that row plus a row for the next month that restores the amount in effect before (unless the next month already has its own row).
+11. In Flex, planned expenses = Fixed + Non-monthly category amounts + the one flexible number; the flexible number covers every Flexible category, so those have no amount of their own. Left to budget = planned income − planned expenses (green when positive; negative reads "Over-allocated"). The flexible number can roll over like a category.
+12. Default buckets come from the category name (rent, mortgage, loans, insurance, phone, internet and similar are Fixed; travel, gifts, donations, taxes, medical, maintenance and similar are Non-monthly; the rest Flexible); the person can move any expense category.
+13. **Recalculate default budgets** (after a confirmation) replaces every amount from the current month on with each category's average of the last 3 full months, rounded to the nearest $5, and the flexible number with the average of all flexible categories; earlier months and rollover settings are kept. **Clear all budget values** (after a confirmation) deletes every planned amount in every month; settings and buckets are kept. Both use only data the person can see (transfers out, split parts under their category, other members' private accounts left out).
+14. The Year view shows 12 monthly columns, the Decade view ten yearly columns from the selected year (a year adds up the planned amount in effect for each of its months, so a year where budgets started part-way is lower); both show planned amounts only, for Income and Expenses with totals, from one request.
+15. The walkthrough saves nothing until its last step ("View my budget"); leaving earlier asks for confirmation if anything changed.
 
 **Acceptance criteria**
 
@@ -396,6 +408,11 @@ The budget screenshots and the budget flow ([flow 10](flows.md#10-budgeting)) ar
 | AC-BUD-3 | Flex budget, Flexible bucket $1,500 | $200 is spent across 5 flexible categories | The Flexible bucket shows $1,300 left; no per-category limit is shown |
 | AC-BUD-4 | Car insurance $1,200/year marked Non-monthly | 6 months pass with no charge | The category shows $600 set aside |
 | AC-BUD-5 | A $90 refund in Clothing | The month's budget recalculates | Clothing spent falls by $90 |
+| AC-BUD-6 | Dining budget $300 since January; default is "all future months" | The user edits October to $400 choosing "This month only" | October shows $400; November shows $300 again |
+| AC-BUD-7 | Flex budget: Rent $1,500 (Fixed), Insurance $120 (Fixed), Travel $100 (Non-monthly), flexible number $800, income $4,000 | The user opens the month | Planned expenses $2,520 and Left to budget $1,480 in green |
+| AC-BUD-8 | Spending in the last 3 full months averaged $302 in Groceries | The user confirms Recalculate default budgets | Groceries is planned at $300 from this month on; earlier months are unchanged |
+| AC-BUD-9 | A Paycheck planned at $4,000 from 1 October 2026 | The user opens the Decade view | 2026 shows $12,000, 2027 to 2035 show $48,000; the name column stays in place while the years scroll |
+| AC-BUD-10 | The user leaves the walkthrough after changing an amount | They press Exit | The app asks to confirm and nothing is saved until they finish |
 
 **Edge cases**
 
@@ -1197,6 +1214,24 @@ The review is meant to take under two minutes: most items are confirmed in one t
 
 The partner joins the same household; accounts either member marked private stay hidden from the other.
 
+**Budget setup walkthrough** (BUD-7, BUD-8)
+
+```mermaid
+flowchart TD
+  A[Budget Settings → Start setup] --> B[Monthly income: confirm or edit]
+  B --> C{Two ways to track your money}
+  C -- Flex --> D[Fixed expenses with suggestions]
+  D --> E[Non-monthly expenses]
+  E --> F[One flexible number, suggested from history]
+  C -- Category --> G[Every category group with suggestions]
+  F --> H[You're all set: income, expenses, left to budget]
+  G --> H
+  H --> I[View my budget: saves everything in one step]
+  B -. Exit with changes .-> X[Confirm leaving, nothing saved]
+```
+
+Screenshots: [income](screenshots/budget-walkthrough-income.png), [two ways to track](screenshots/budget-walkthrough-system.png), [fixed expenses](screenshots/budget-walkthrough-fixed.png), [summary](screenshots/budget-walkthrough-summary.png).
+
 ### 8.3 Mockups
 
 All mockups use sample data that agrees across screens (March, budget $4,300, net worth $180,240). They show layout and hierarchy only; colours, type and icons come later in visual design.
@@ -1216,6 +1251,15 @@ Filled dots mark items that need review; the "Needs review" chip filters the lis
 **Budget, Flex style** (BUD-1, BUD-4, BUD-6)
 
 ![budget mockup · Flex style, desktop](brd-images/mockup-budget.png)
+
+**As built (web)** (BUD-1, BUD-4, BUD-6 to BUD-10): the Month table with the Flex buckets, Left to budget and the Summary / Income / Expenses panel; Budget Settings; the Year and Decade views (planned amounts, one column per month or year, name column fixed); and the 375px layout (summary above the table, table scrolls inside its card).
+
+![budget page · Flex, month, desktop](screenshots/budget-month.png)
+![budget page · month, 375px](screenshots/budget-month-mobile.png)
+![Budget Settings](screenshots/budget-settings.png)
+![budget page · Year view](screenshots/budget-year.png)
+![budget page · Decade view](screenshots/budget-decade.png)
+![budget page · Decade view, 375px](screenshots/budget-decade-mobile.png)
 
 The three summary numbers always add up (planned − spent = left). Only the Flexible bucket expands into categories; Fixed and Non-monthly stay one line each. A Category toggle switches to a limit per category.
 

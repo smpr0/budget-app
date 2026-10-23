@@ -10,6 +10,7 @@ export * from "./rules";
 export * from "./transfers";
 export * from "./splits";
 export * from "./budgets";
+export * from "./budget-plan";
 export * from "./reports";
 export * from "./plaid";
 export * from "./recurring";
