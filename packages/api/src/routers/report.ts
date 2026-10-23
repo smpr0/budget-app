@@ -2,7 +2,7 @@ import { cashFlowSeries, monthEndDate, monthRange, netWorthSeries, rankSpending 
 import { categories, categoryGroups, eq } from "@budget/db";
 import { reportRangeInput } from "@budget/validators";
 
-import { categoryTotals, monthlyCashFlow, netWorthInputs } from "../queries";
+import { categoryTotals, countHiddenAccounts, monthlyCashFlow, netWorthInputs } from "../queries";
 import { createTRPCRouter, protectedProcedure } from "../trpc";
 
 const bounds = (input: { from: string; to: string }) => ({ from: `${input.from}-01`, to: monthEndDate(input.to) });
@@ -11,7 +11,7 @@ export const reportRouter = createTRPCRouter({
   /** Net worth (with assets and liabilities) at the end of each month in the range. */
   netWorth: protectedProcedure.input(reportRangeInput).query(async ({ ctx, input }) => {
     const accounts = await netWorthInputs(ctx.db, ctx.scope, bounds(input));
-    return { points: netWorthSeries(accounts, monthRange(input.from, input.to)) };
+    return { points: netWorthSeries(accounts, monthRange(input.from, input.to)), hiddenAccountCount: await countHiddenAccounts(ctx.db, ctx.scope) };
   }),
 
   /** Money in and money out per month, excluding transfers, plus totals for the range. */
@@ -20,7 +20,7 @@ export const reportRouter = createTRPCRouter({
     const points = cashFlowSeries(rows, monthRange(input.from, input.to));
     const incomeCents = points.reduce((sum, p) => sum + p.incomeCents, 0);
     const spentCents = points.reduce((sum, p) => sum + p.spentCents, 0);
-    return { points, incomeCents, spentCents, netCents: incomeCents - spentCents };
+    return { points, incomeCents, spentCents, netCents: incomeCents - spentCents, hiddenAccountCount: await countHiddenAccounts(ctx.db, ctx.scope) };
   }),
 
   /**
@@ -44,6 +44,7 @@ export const reportRouter = createTRPCRouter({
 
     return {
       totalSpentCents,
+      hiddenAccountCount: await countHiddenAccounts(ctx.db, ctx.scope),
       items: items.map((item) => {
         const category = item.categoryId ? byId.get(item.categoryId) : undefined;
         return {

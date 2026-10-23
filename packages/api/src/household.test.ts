@@ -318,10 +318,15 @@ describe("household: private accounts", () => {
 
     const groceriesRow = async (p: Person) =>
       (await p.caller.budget.month({ month })).groups.flatMap((group) => group.categories).find((row) => row.name === "Groceries")!;
+    expect((await alice.caller.budget.month({ month })).hiddenAccountCount).toBe(1);
+    expect((await bob.caller.budget.month({ month })).hiddenAccountCount).toBe(0);
     expect((await groceriesRow(alice)).spentCents).toBe(4_000);
     expect((await groceriesRow(bob)).spentCents).toBe(9_000);
 
     const range = { from: month, to: month };
+    expect((await alice.caller.report.netWorth(range)).hiddenAccountCount).toBe(1);
+    expect((await alice.caller.report.cashFlow(range)).hiddenAccountCount).toBe(1);
+    expect((await alice.caller.report.spendingByCategory(range)).hiddenAccountCount).toBe(1);
     expect((await alice.caller.report.cashFlow(range)).spentCents).toBe(4_000);
     expect((await bob.caller.report.cashFlow(range)).spentCents).toBe(9_000);
     const spending = async (p: Person) => (await p.caller.report.spendingByCategory(range)).totalSpentCents;

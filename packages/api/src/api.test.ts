@@ -974,7 +974,7 @@ describe("reports", () => {
     const empty = callerFor(db, user);
     expect((await empty.report.netWorth(range)).points.map((p) => p.netWorthCents)).toEqual([0, 0, 0]);
     expect((await empty.report.cashFlow(range)).points).toHaveLength(3);
-    expect(await empty.report.spendingByCategory(range)).toEqual({ totalSpentCents: 0, items: [] });
+    expect(await empty.report.spendingByCategory(range)).toMatchObject({ totalSpentCents: 0, items: [], hiddenAccountCount: 0 });
     await expect(empty.report.cashFlow({ from: "2026-04", to: "2026-01" })).rejects.toThrow();
     await expect(empty.report.cashFlow({ from: "2020-01", to: "2026-01" })).rejects.toThrow();
     await expect(empty.report.cashFlow({ from: "2026-1", to: "2026-01" })).rejects.toThrow();
@@ -987,7 +987,7 @@ describe("reports", () => {
 
     const bobFlow = await b.report.cashFlow(range);
     expect(bobFlow).toMatchObject({ incomeCents: 0, spentCents: 0 });
-    expect(await b.report.spendingByCategory(range)).toEqual({ totalSpentCents: 0, items: [] });
+    expect(await b.report.spendingByCategory(range)).toMatchObject({ totalSpentCents: 0, items: [], hiddenAccountCount: 0 });
     expect((await b.report.netWorth(range)).points.map((p) => p.netWorthCents)).toEqual([5_000, 5_000, 5_000]);
     expect((await a.report.cashFlow(range)).incomeCents).toBe(300_000);
   });

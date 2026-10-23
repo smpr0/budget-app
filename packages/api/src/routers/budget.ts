@@ -4,7 +4,7 @@ import { budgetClearInput, budgetMonthInput, budgetSetInput } from "@budget/vali
 import { TRPCError } from "@trpc/server";
 
 import { computeGoals } from "../goals";
-import { categoryMonthlyTotals } from "../queries";
+import { categoryMonthlyTotals, countHiddenAccounts } from "../queries";
 import { createTRPCRouter, protectedProcedure } from "../trpc";
 
 /** Budgets are stored against the first day of their month. */
@@ -129,6 +129,8 @@ export const budgetRouter = createTRPCRouter({
       /** Spending in categories with no budget, including uncategorized. */
       unbudgetedSpentCents,
       incomeCents,
+      /** Other people's private accounts, left out of the spending above. */
+      hiddenAccountCount: await countHiddenAccounts(ctx.db, ctx.scope),
     };
   }),
 

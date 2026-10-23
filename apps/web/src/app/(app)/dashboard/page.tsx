@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 
 import { PageHeader } from "@/components/app-shell/page-header";
+import { HiddenAccountsNote } from "@/components/hidden-accounts-note";
 import { Money } from "@/components/money";
 import { UpcomingBillsCard } from "@/components/recurring/upcoming-bills-card";
 import { Delta } from "@/components/reports/delta";
@@ -47,6 +48,7 @@ async function Dashboard() {
   return (
     <>
       <PageHeader title={`Hi, ${me.name.split(" ")[0]}`} description="Here's where your money stands." />
+      <HiddenAccountsNote count={summary.hiddenAccountCount} />
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 lg:gap-4">
         <Card size="sm" className="col-span-2 sm:col-span-3 lg:col-span-1">

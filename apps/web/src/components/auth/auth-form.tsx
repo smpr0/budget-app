@@ -48,6 +48,8 @@ export function AuthForm({ mode }: { mode: Mode }) {
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const text = copy[mode];
+  // Carry the page they were heading to (an invite link, say) across to the other form.
+  const next = searchParams.get("next");
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -122,7 +124,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
           </Button>
           <p className="text-sm text-muted-foreground">
             {text.switchText}{" "}
-            <Link href={text.switchLink.href} className="font-medium text-foreground underline-offset-4 hover:underline">
+            <Link href={next ? `${text.switchLink.href}?next=${encodeURIComponent(next)}` : text.switchLink.href} className="font-medium text-foreground underline-offset-4 hover:underline">
               {text.switchLink.label}
             </Link>
           </p>

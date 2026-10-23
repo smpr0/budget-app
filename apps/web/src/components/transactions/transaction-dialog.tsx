@@ -1,7 +1,7 @@
 "use client";
 
 import type { RouterOutputs } from "@budget/api";
-import { formatCentsForInput, parseAmountToCents, toLocalDateString } from "@budget/core";
+import { formatCentsForInput, formatDateString, parseAmountToCents, toLocalDateString } from "@budget/core";
 import { transactionInput } from "@budget/validators";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import Link from "next/link";
@@ -59,6 +59,11 @@ export function TransactionDialog({
             {transaction ? "Update this transaction." : "Record money you spent or received."}
           </DialogDescription>
         </DialogHeader>
+        {transaction?.editedByName && (
+          <p className="text-xs text-muted-foreground">
+            Last edited by {transaction.editedByName} on {formatDateString(toLocalDateString(new Date(transaction.updatedAt)))}
+          </p>
+        )}
         <TransactionForm
           transaction={transaction}
           defaultAccountId={defaultAccountId}

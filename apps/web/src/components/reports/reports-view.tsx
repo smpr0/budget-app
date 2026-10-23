@@ -14,6 +14,7 @@ import { keepPreviousData, skipToken, useQuery } from "@tanstack/react-query";
 import { useState, useSyncExternalStore } from "react";
 
 import { PageHeader } from "@/components/app-shell/page-header";
+import { HiddenAccountsNote } from "@/components/hidden-accounts-note";
 import { Money } from "@/components/money";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -77,6 +78,8 @@ export function ReportsView() {
         </div>
         {range && <p className="text-sm text-muted-foreground">{formatMonthRange(range.from, range.to)}</p>}
       </div>
+
+      <HiddenAccountsNote count={netWorth.data?.hiddenAccountCount} />
 
       {failed ? (
         <p className="text-sm text-destructive">Couldn&apos;t load your reports. Try refreshing the page.</p>
