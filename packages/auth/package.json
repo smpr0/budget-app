@@ -6,14 +6,17 @@
   "exports": {
     ".": "./src/index.ts",
     "./client": "./src/client.ts",
-    "./cookies": "./src/cookies.ts"
+    "./cookies": "./src/cookies.ts",
+    "./devices": "./src/devices.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@better-auth/expo": "1.7.12",
+    "@budget/core": "workspace:*",
     "@budget/db": "workspace:*",
+    "@budget/email": "workspace:*",
     "@budget/validators": "workspace:*",
     "better-auth": "^1.7.12",
     "zod": "^4.6.7"

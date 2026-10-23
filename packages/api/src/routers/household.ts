@@ -1,6 +1,7 @@
-import { inviteExpiry, inviteState, MAX_ACTIVE_INVITES, MAX_HOUSEHOLD_MEMBERS } from "@budget/core";
+import { formatDateString, inviteExpiry, inviteState, MAX_ACTIVE_INVITES, MAX_HOUSEHOLD_MEMBERS, toUtcDateString } from "@budget/core";
 import { and, desc, eq, householdInvites, householdMembers, households, isNull, user } from "@budget/db";
-import { householdMemberInput, householdRenameInput, householdTokenInput, idInput } from "@budget/validators";
+import { householdInviteEmail } from "@budget/email";
+import { householdInviteInput, householdMemberInput, householdRenameInput, householdTokenInput, idInput } from "@budget/validators";
 import { TRPCError } from "@trpc/server";
 
 import {
@@ -13,11 +14,14 @@ import {
   moveMemberOut,
   newInviteToken,
   roleOf,
+  webBaseUrl,
 } from "../households";
 import { createTRPCRouter, limitedProcedure, protectedProcedure } from "../trpc";
 
 /** Invite previews and joins take a secret from the client, so they are limited like a login. */
 const JOIN_LIMIT = { max: 10, windowMs: 60_000 };
+/** Creating a link can send an email, so it is limited too. */
+const INVITE_LIMIT = { max: 10, windowMs: 60_000 };
 
 type Ctx = Parameters<Parameters<typeof protectedProcedure.query>[0]>[0]["ctx"];
 
@@ -84,7 +88,7 @@ export const householdRouter = createTRPCRouter({
    * A new invite link for the owner to send. The secret token is returned once and never stored (only its hash is), so
    * it can't be shown again: create another if it is lost.
    */
-  createInvite: protectedProcedure.mutation(async ({ ctx }) => {
+  createInvite: limitedProcedure("household.createInvite", INVITE_LIMIT).input(householdInviteInput).mutation(async ({ ctx, input }) => {
     await requireOwner(ctx);
     const { userId, householdId } = ctx.scope;
     const now = new Date();
@@ -103,7 +107,27 @@ export const householdRouter = createTRPCRouter({
       .insert(householdInvites)
       .values({ householdId, tokenHash: hashInviteToken(token), createdBy: userId, expiresAt })
       .returning({ id: householdInvites.id });
-    return { id: invite!.id, token, expiresAt };
+
+    // With an address, the link is also emailed. A failure doesn't lose the invite: the owner can still copy the link.
+    let emailed = false;
+    if (input?.email) {
+      const [household] = await ctx.db.select({ name: households.name }).from(households).where(eq(households.id, householdId));
+      try {
+        await ctx.email.send(
+          householdInviteEmail({
+            to: input.email,
+            inviterName: ctx.session.user.name,
+            householdName: household!.name,
+            url: `${webBaseUrl()}/join/${token}`,
+            expiresOn: formatDateString(toUtcDateString(expiresAt)),
+          }),
+        );
+        emailed = true;
+      } catch {
+        emailed = false;
+      }
+    }
+    return { id: invite!.id, token, expiresAt, emailed };
   }),
 
   revokeInvite: protectedProcedure.input(idInput).mutation(async ({ ctx, input }) => {

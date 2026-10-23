@@ -111,6 +111,11 @@ export function AuthForm({ mode }: { mode: Mode }) {
               required
             />
             {mode === "sign-up" && <p className="text-xs text-muted-foreground">At least {MIN_PASSWORD_LENGTH} characters.</p>}
+            {mode === "sign-in" && (
+              <Link href="/forgot-password" className="text-xs text-muted-foreground underline-offset-4 hover:underline">
+                Forgot your password?
+              </Link>
+            )}
           </div>
           {error && (
             <p role="alert" className="text-sm text-destructive">

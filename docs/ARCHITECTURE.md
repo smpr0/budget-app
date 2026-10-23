@@ -38,7 +38,8 @@ A personal finance app (accounts, transactions, budgets, reports). It is a **res
 | `apps/mobile` | `@budget/mobile` | Expo SDK 58 + React Native iPhone app (Expo Router, NativeWind 4). Reuses `core` and `validators` directly, and will call `api` over HTTP with the Better Auth session cookie. Never imports server code (enforced by ESLint). |
 | `packages/core` | `@budget/core` | **All business logic**: money, dates, accounts/net worth, default categories, CSV parsing and mapping, rules matching, transfers naming, split validation, budget and rollover math, report series. Pure functions, no React, no DB, no browser/Node-only APIs. Vitest tests beside the code. |
 | `packages/db` | `@budget/db` | Drizzle schema (`src/schema/`), generated SQL migrations (`drizzle/`), Postgres client, default-category seeding. |
-| `packages/auth` | `@budget/auth` | Better Auth server config and browser client (email + password). |
+| `packages/auth` | `@budget/auth` | Better Auth server config and browser client (email + password, two-factor, password reset, email verification, the new-device notice). |
+| `packages/email` | `@budget/email` | `EmailSender` (Resend over HTTP, or a development outbox in `.data/outbox`), the email templates, and a `send-test` script. Plain TypeScript, no React. |
 | `packages/api` | `@budget/api` | tRPC routers (`src/routers/`), shared queries (`src/queries.ts`), the fetch handler. Integration tests run against in-memory PGlite with the real migrations. |
 | `packages/validators` | `@budget/validators` | Zod schemas shared by browser forms and tRPC inputs, so the same rules validate in both places. |
 | `tooling/typescript` | `@budget/tsconfig` | Shared `tsconfig` base. |
@@ -80,7 +81,7 @@ All finance tables are in `packages/db/src/schema/finance.ts`; auth tables (`use
 
 Bank sync adds columns to two existing tables: `accounts.plaid_item_id` (set null when the connection is removed), `accounts.plaid_account_id` (unique) and `accounts.mask`; `transactions.plaid_transaction_id` (unique per user; null for typed-in and CSV rows).
 
-Migrations are in `packages/db/drizzle/` (`0000_init_auth` … `0010_private-accounts-edited-by`). Never edit an applied migration; generate a new one. `0009_households` was hand-edited (before it was applied) to add the columns nullable, backfill a household per existing user, then make them required: `households.test.ts` replays migrations 0000 to 0010 on legacy rows to prove it. Two-factor (`0008`) adds the generated `two_factor` table.
+Migrations are in `packages/db/drizzle/` (`0000_init_auth` … `0011_known-devices`). `known_devices` (`devices.ts`) holds the device labels used by the new-device email. Never edit an applied migration; generate a new one. `0009_households` was hand-edited (before it was applied) to add the columns nullable, backfill a household per existing user, then make them required: `households.test.ts` replays migrations 0000 to 0010 on legacy rows to prove it. Two-factor (`0008`) adds the generated `two_factor` table.
 
 ### Conventions
 
@@ -201,6 +202,8 @@ Counts at the time of writing: core 304, validators 18, API 346, mobile 37 tests
 - **`ensureHousehold` can race** on a user's first requests; the unique `household_members.user_id` makes the loser delete its spare household. Don't create households any other way.
 - **Dynamic routes and `usePathname`:** the app shell's nav reads the path, which a route like `/join/[token]` only knows per request, so the shell is wrapped in `<Suspense>` in `(app)/layout.tsx`.
 - **PowerShell editing:** `R` is an alias for `Invoke-History`, and a one-element array of arrays collapses; use a small Node script for multi-line replacements (a bad replace once rewrote every `a` in a file).
+- **Email sends in the background and never throws to the caller** (`sendInBackground`) for reset, verification and the new-device notice, so what the person sees can't depend on whether an address exists. Invites await the send so the owner learns it failed. Test addresses (`@example.test`, `example.com`…) can never deliver; real sending drops them, the outbox keeps them.
+- **Resend without a domain only delivers to your own account address** (`onboarding@resend.dev`). A 403 from Resend for any other recipient means the domain isn't verified yet.
 - **Two network adapters on the dev PC** (Wi-Fi and a VPN). Next.js printed the VPN address as its "Network" URL; a phone can't reach it. Use the Wi-Fi address for Expo (`REACT_NATIVE_PACKAGER_HOSTNAME`) and the API URL.
 
 ## Environments
@@ -214,6 +217,9 @@ Counts at the time of writing: core 304, validators 18, API 346, mobile 37 tests
 | `PLAID_CLIENT_ID`, `PLAID_SECRET` | Optional. Plaid keys (sandbox keys from dashboard.plaid.com). Server only. |
 | `PLAID_ENV` | Optional. `sandbox` (default, fake banks) or `production`. |
 | `PLAID_TOKEN_ENCRYPTION_KEY` | Optional. 32 random bytes, base64: encrypts bank access tokens. Keep it; changing it forces banks to be linked again. |
+| `RESEND_API_KEY` | Optional. Resend API key (sending access). Without it mail goes to `.data/outbox`. Server only. |
+| `EMAIL_FROM` | Optional. Sender, for example `Budget App <noreply@yourdomain.com>`. Default `Budget App <onboarding@resend.dev>`, which only delivers to your own Resend account address. |
+| `EMAIL_DELIVERY` | Optional. `outbox` writes mail to `.data/outbox` even when a key is set. |
 
 Each package validates its own variables with Zod in `src/env.ts`. A new variable must also go in `.env.example`, `turbo.json` `globalPassThroughEnv` and the CI workflow placeholders, unless it is optional like the Plaid ones (bank sync is simply off in CI, so no placeholder is needed). Bank sync is on only when all of the Plaid keys and the encryption key are set.
 

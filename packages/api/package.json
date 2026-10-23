@@ -14,6 +14,7 @@
     "@budget/auth": "workspace:*",
     "@budget/core": "workspace:*",
     "@budget/db": "workspace:*",
+    "@budget/email": "workspace:*",
     "@budget/validators": "workspace:*",
     "@trpc/server": "^11.19.0",
     "fflate": "^0.8.3",

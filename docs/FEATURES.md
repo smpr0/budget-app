@@ -21,6 +21,7 @@ What is built, how it behaves, and which tRPC procedures back it. Architecture i
 
 | Route | What it does |
 | --- | --- |
+| `/forgot-password`, `/reset-password` | Ask for a reset link by email (the answer is the same for any address), then choose a new password from the link (works for one hour, once; signs you out everywhere). |
 | `/sign-in`, `/sign-up`, `/two-factor` | Email + password auth; with two-factor on, a second step takes the 6-digit code or a recovery code. Both forms keep a `?next=` page (an invite link, for example). |
 | `/join/<token>` | An invite link: who invited you, what joining means, and a Join button (needs a fresh account). Signed-out visitors go through sign-in or sign-up and come back. |
 | `/dashboard` | Net worth with its change and a 12-month sparkline, spent / income / cash flow this month, top spending categories this month, recent transactions, and an **Upcoming bills** card (overdue and due within 14 days, plus a link to review newly found recurring charges). |
@@ -123,6 +124,10 @@ Signing out clears the app's cached data and revokes the session on the server.
 - **Devices:** every session with browser, system, IP and sign-in date; sign out one or all others. **Password:** current password, new one of at least 10 characters (checked against known breaches in production), other devices signed out by default.
 - **Limits:** sign-in, sign-up and password changes are rate limited in production (5 a minute), and expensive calls (bills scan, bank calls, export, delete) per person.
 
+### Email
+- Needs `RESEND_API_KEY` (and, for real use, `EMAIL_FROM` on a domain you verified at Resend). Without a key, mail is written to `.data/outbox` as text files, so every flow can be tried locally. `pnpm --filter @budget/email send-test you@yourdomain.com` sends one real test message.
+- **What is sent:** password reset links, an email-confirmation link at sign-up (resend it from Settings → Profile, which also shows Verified / Not verified; verification is encouraged, not required), household invites (type an address in Settings → Household and the link is emailed as well as shown), and a notice when your account is signed in from a kind of device it hasn't used before (never for the first one).
+
 ### Your data
 - **Download my data** (password, and code if two-factor is on): a ZIP with `accounts.csv`, `balance-history.csv` (month-end balances), `transactions.csv`, `splits.csv`, `categories.csv`, `rules.csv`, `budgets.csv`, `goals.csv`, `goal-accounts.csv`, `recurring.csv`, `bank-connections.csv` and a README. Amounts are in dollars; text that could run as a spreadsheet formula is prefixed with `'`; no bank credentials. It contains what you can see, so other members' private accounts are left out.
 - **Delete my account** (email, password, code): revokes your bank connections, deletes everything and signs you out. In a shared household a member leaves first, taking their own accounts with them; an owner must hand over or remove everyone first.
@@ -143,7 +148,7 @@ All procedures except sign-in are `protectedProcedure`: they require a session, 
 | --- | --- |
 | `user` | `me` |
 | `account` | `list` (with balances, owner, privacy and net-worth summary, plus `hiddenAccountCount`), `create`, `update`, `delete`, `setPrivate` (owner only) |
-| `household` | `get` (members; invite links for the owner), `rename`, `createInvite`, `revokeInvite`, `previewInvite`, `join`, `leave`, `removeMember`, `transferOwnership` |
+| `household` | `get` (members; invite links for the owner), `rename`, `createInvite` (optional `email`: also emails the link; returns `emailed`), `revokeInvite`, `previewInvite`, `join`, `leave`, `removeMember`, `transferOwnership` |
 | `data` | `export` (ZIP of CSVs as base64) and `deleteAccount`, both re-checking the password (and code) |
 | `category` | `list` (grouped; seeds defaults on first use), `create`, `delete` |
 | `transaction` | `list` (filters + paging), `create`, `update`, `delete`, `bulkSetCategory`, `bulkDelete`, `previewImport`, `import`, `getSplits`, `setSplits` |
@@ -163,6 +168,6 @@ Shared queries used by several routers (list filters, duplicate detection, rules
 1. **Phase 6 remainder:** run the app on a real iPhone, deploy (Vercel + Neon), then release builds. (Mobile charts will be rebuilt there with a native chart library; the report API, range presets, folding and label helpers in `core` are shared.)
 2. **Phase 7 remainder (after the deploy):** real banks (a Plaid Trial or paid plan, production keys, HTTPS), webhooks and a scheduled sync that call `syncItem`, Plaid Link on the phone (needs a development build).
 3. **Phase 8 remainder (later):** debt payoff plans (avalanche / snowball), forecasting, a bill calendar, alerts (needs a notification system), advice checklists, credit-card statement balances and due dates. **AI categorisation and the AI assistant were skipped on purpose.**
-4. **After the deploy: an email service** (Resend was chosen; needs a domain you own and an API key in `.env.local`): password reset and email verification, emailed household invites, a new-device sign-in notice, bill and sync alerts, and an "export ready" link. Also: require two-factor for a household, manage households on the phone, and a shared (not in-memory) rate limiter.
+4. **Email follow-ups (after the deploy):** a verified sending domain (`EMAIL_FROM`), bill and sync alerts and an "export ready" link (they need scheduled jobs), and a "Forgot password?" link on the phone's sign-in. Also: require two-factor for a household, manage households on the phone, and a shared (not in-memory) rate limiter.
 
 Ideas not yet scheduled: merging a linked bank with accounts already imported by CSV, showing pending transactions, transfer detection between linked accounts, investment holdings, a custom date range and remembering the chosen range on Reports, an opt-in texture fill for the charts (for color-blind readers, print and forced-colors), a user time-zone setting (so "this month" isn't UTC), collapsing category groups on the Budget page, editing an existing rule in the UI, auto-detecting transfers in imports, handling a deleted account's orphaned transfer leg.

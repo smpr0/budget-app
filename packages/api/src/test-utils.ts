@@ -6,6 +6,7 @@ import { type Database, ensureHousehold, schema } from "@budget/db";
 import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
 
+import { createOutbox, type EmailSender } from "@budget/email";
 import { TRPCError } from "@trpc/server";
 
 import type { PlaidConfig } from "./plaid";
@@ -37,6 +38,7 @@ export function callerFor(
   user: { id: string; name: string; email: string } | null,
   plaid: PlaidConfig | null = null,
   reauth: Reauth = fakeReauth,
+  email: EmailSender = createOutbox(),
 ) {
   const now = new Date();
   const session = user
@@ -54,7 +56,7 @@ export function callerFor(
         },
       }
     : null;
-  return createCaller({ db, session, plaid, reauth });
+  return createCaller({ db, session, plaid, reauth, email });
 }
 
 /** The password every test user "has": anything else is refused, like the real check. */
