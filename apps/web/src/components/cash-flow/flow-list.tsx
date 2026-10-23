@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { type FlowCategory, type FlowGroupBy, type FlowRow, type FlowSide, flowAsText, formatCents, formatPercent, groupFlow } from "@budget/core";
 import Link from "next/link";
@@ -28,13 +28,13 @@ export function FlowList({
   side,
   rows,
   categories,
-  periodLabel,
+  flowPeriodLabel,
 }: {
   title: string;
   side: FlowSide;
   rows: readonly FlowRow[];
   categories: readonly FlowCategory[];
-  periodLabel: string;
+  flowPeriodLabel: string;
 }) {
   const [by, setBy] = useState<Extract<FlowGroupBy, "category" | "group" | "merchant">>("category");
   const [showAll, setShowAll] = useState(false);
@@ -48,7 +48,7 @@ export function FlowList({
         <CardTitle>{title}</CardTitle>
         <div className="flex items-center gap-2">
           <Segmented label={`Group ${title.toLowerCase()} by`} value={by} options={GROUPINGS} onChange={setBy} />
-          <ShareMenu text={() => flowAsText(`${title}, ${periodLabel} (by ${by})`, items, formatCents)} />
+          <ShareMenu text={() => flowAsText(`${title}, ${flowPeriodLabel} (by ${by})`, items, formatCents)} />
         </div>
       </CardHeader>
       <CardContent>

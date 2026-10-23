@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { DRILL_SORTS, type DrillSort, formatCents, formatDateString, groupRowsByDate, sortRows } from "@budget/core";
 import { ChevronRightIcon } from "lucide-react";
@@ -23,11 +23,11 @@ export type DrillTransaction = {
 /** The transactions of the selected period under date headings with each day's total, and a Sort control. */
 export function DrillTransactions<T extends DrillTransaction>({
   rows,
-  periodLabel,
+  flowPeriodLabel,
   onOpen,
 }: {
   rows: readonly T[];
-  periodLabel: string;
+  flowPeriodLabel: string;
   onOpen: (row: T) => void;
 }) {
   const [sort, setSort] = useState<DrillSort>("date-desc");
@@ -58,7 +58,7 @@ export function DrillTransactions<T extends DrillTransaction>({
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         {rows.length === 0 ? (
-          <p className="rounded-lg border border-dashed py-8 text-center text-sm text-muted-foreground">No transactions in {periodLabel}.</p>
+          <p className="rounded-lg border border-dashed py-8 text-center text-sm text-muted-foreground">No transactions in {flowPeriodLabel}.</p>
         ) : (
           days.map((day) => (
             <section key={day.date || "all"} aria-label={day.date ? formatDateString(day.date) : "All transactions"}>

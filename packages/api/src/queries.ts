@@ -1,16 +1,25 @@
 import {
+  addDays,
+  balanceOn,
+  balanceTrend,
   categoryFromRules,
+  CHANGE_DAYS,
   duplicateKey,
   flagDuplicates,
   isLiability,
   summarizeNetWorth,
+  TREND_DAYS,
+  type AccountType,
   type CategorizationRule,
+  type DatedChange,
   type DailyNetWorthAccount,
   type NetWorthAccount,
 } from "@budget/core";
 import {
   accounts,
   and,
+  gt,
+  plaidItems,
   categories,
   categoryGroups,
   desc,
@@ -65,11 +74,14 @@ export async function listAccountsWithBalances(db: Database, scope: Scope) {
       ...getTableColumns(accounts),
       transactionTotal: sql<string>`coalesce(sum(${transactions.amountCents}), 0)`,
       transactionCount: sql<string>`count(${transactions.id})`,
+      lastTransactionDate: sql<string | null>`max(${transactions.date})`,
+      lastSyncedAt: plaidItems.lastSyncedAt,
     })
     .from(accounts)
     .leftJoin(transactions, eq(transactions.accountId, accounts.id))
+    .leftJoin(plaidItems, eq(plaidItems.id, accounts.plaidItemId))
     .where(visibleAccount(scope))
-    .groupBy(accounts.id)
+    .groupBy(accounts.id, plaidItems.id)
     .orderBy(accounts.createdAt);
 
   const ownerIds = [...new Set(rows.map((row) => row.userId))];
@@ -95,13 +107,39 @@ export const hasSplits = sql`exists (select 1 from ${transactionSplits} where ${
 const hasSplitIn = (categoryCondition: ReturnType<typeof sql>) =>
   sql`exists (select 1 from ${transactionSplits} where ${transactionSplits.transactionId} = ${transactions.id} and ${categoryCondition})`;
 
-function filterConditions(scope: Scope, opts: TransactionListInput) {
+/** A true/false/undefined filter flag: true keeps rows where `condition` holds, false keeps the rest, undefined does nothing. */
+const flagCondition = (flag: boolean | undefined, condition: ReturnType<typeof sql>) =>
+  flag === undefined ? undefined : flag ? condition : sql`not (${condition})`;
+
+/** Any of the given categories (or none, for `UNCATEGORIZED`); a split transaction matches if any of its parts does. */
+function inCategories(ids: readonly string[]) {
+  const real = ids.filter((categoryId) => categoryId !== UNCATEGORIZED);
+  return or(
+    ids.includes(UNCATEGORIZED)
+      ? or(and(isNull(transactions.categoryId), sql`not ${hasSplits}`), hasSplitIn(sql`${transactionSplits.categoryId} is null`))
+      : undefined,
+    real.length ? or(inArray(transactions.categoryId, real), hasSplitIn(inArray(transactionSplits.categoryId, real))) : undefined,
+  );
+}
+
+/** The list input; `sort` may be left out by callers inside the API (the router always has it, defaulted). */
+type ListOptions = Omit<TransactionListInput, "sort"> & { sort?: TransactionListInput["sort"] };
+
+function filterConditions(scope: Scope, opts: ListOptions) {
   const amount = sql`abs(${transactions.amountCents})`;
   const pattern = opts.search ? `%${opts.search.replace(/[\\%_]/g, "\\$&")}%` : null;
   return [
     eq(transactions.householdId, scope.householdId),
     inVisibleAccount(scope),
     opts.accountId ? eq(transactions.accountId, opts.accountId) : undefined,
+    opts.accountIds?.length ? inArray(transactions.accountId, opts.accountIds) : undefined,
+    opts.categoryIds?.length ? inCategories(opts.categoryIds) : undefined,
+    opts.merchants?.length ? inArray(transactions.merchant, opts.merchants) : undefined,
+    flagCondition(opts.hasNotes, sql`coalesce(${transactions.notes}, '') <> ''`),
+    flagCondition(opts.isSplit, hasSplits),
+    flagCondition(opts.isTransfer, sql`${transactions.transferId} is not null`),
+    flagCondition(opts.fromBank, sql`${transactions.plaidTransactionId} is not null`),
+    flagCondition(opts.reviewed, sql`${transactions.reviewedAt} is not null`),
     // A split transaction matches a category if any of its parts does.
     opts.categoryId === UNCATEGORIZED
       ? or(and(isNull(transactions.categoryId), sql`not ${hasSplits}`), hasSplitIn(sql`${transactionSplits.categoryId} is null`))
@@ -118,8 +156,49 @@ function filterConditions(scope: Scope, opts: TransactionListInput) {
   ];
 }
 
-/** Newest first, paged by offset. */
-export async function listTransactions(db: Database, scope: Scope, opts: TransactionListInput) {
+/** The order for each sort. Ties fall back to a fixed order so offset paging never repeats or skips a row. */
+function listOrder(sort: ListOptions["sort"]) {
+  const amount = sql`abs(${transactions.amountCents})`;
+  const newest = [desc(transactions.date), desc(transactions.createdAt), desc(transactions.id)];
+  switch (sort) {
+    case "date_asc":
+      return [asc(transactions.date), asc(transactions.createdAt), asc(transactions.id)];
+    case "amount_desc":
+      return [desc(amount), ...newest];
+    case "amount_asc":
+      return [asc(amount), ...newest];
+    case "merchant_asc":
+      return [asc(sql`lower(${transactions.merchant})`), ...newest];
+    default:
+      return newest;
+  }
+}
+
+/**
+ * The day's net (money in minus money out, transfers left out) over everything the filters match, for the given
+ * dates: the heading totals of a date-grouped list, exact even when a day continues on the next page.
+ */
+async function dayTotals(db: Database, scope: Scope, opts: ListOptions, dates: readonly string[]) {
+  if (dates.length === 0) return {};
+  const rows = await db
+    .select({ date: transactions.date, totalCents: sql<string>`coalesce(sum(${transactions.amountCents}), 0)` })
+    .from(transactions)
+    .leftJoin(categories, eq(categories.id, transactions.categoryId))
+    .leftJoin(categoryGroups, eq(categoryGroups.id, categories.groupId))
+    .where(
+      and(
+        ...filterConditions(scope, opts),
+        inArray(transactions.date, [...dates]),
+        isNull(transactions.transferId),
+        sql`${categoryGroups.kind} is distinct from 'transfer'`,
+      ),
+    )
+    .groupBy(transactions.date);
+  return Object.fromEntries(rows.map((row) => [row.date, Number(row.totalCents)]));
+}
+
+/** Newest first unless `sort` says otherwise, paged by offset. `dayTotals` is set for the date sorts. */
+export async function listTransactions(db: Database, scope: Scope, opts: ListOptions) {
   const rows = await db
     .select({
       id: transactions.id,
@@ -134,6 +213,9 @@ export async function listTransactions(db: Database, scope: Scope, opts: Transac
       notes: transactions.notes,
       transferId: transactions.transferId,
       updatedAt: transactions.updatedAt,
+      createdAt: transactions.createdAt,
+      reviewedAt: transactions.reviewedAt,
+      createdById: transactions.userId,
       editedByName: user.name,
       splitCount: sql<number>`(select count(*)::int from ${transactionSplits} where ${transactionSplits.transactionId} = ${transactions.id})`,
     })
@@ -143,15 +225,68 @@ export async function listTransactions(db: Database, scope: Scope, opts: Transac
     .leftJoin(categoryGroups, eq(categoryGroups.id, categories.groupId))
     .leftJoin(user, eq(user.id, transactions.updatedBy))
     .where(and(...filterConditions(scope, opts)))
-    .orderBy(desc(transactions.date), desc(transactions.createdAt), desc(transactions.id))
+    .orderBy(...listOrder(opts.sort))
     .limit(opts.limit + 1)
     .offset(opts.cursor);
 
   const hasMore = rows.length > opts.limit;
+  const page = hasMore ? rows.slice(0, opts.limit) : rows;
+  const creatorIds = [...new Set(page.map((row) => row.createdById))];
+  const creators = creatorIds.length ? await db.select({ id: user.id, name: user.name }).from(user).where(inArray(user.id, creatorIds)) : [];
+  const creatorName = new Map(creators.map((creator) => [creator.id, creator.name]));
+  const items = page.map(({ createdById, ...row }) => ({ ...row, createdByName: creatorName.get(createdById) ?? null }));
+  const byDate = opts.sort === "date_desc" || opts.sort === "date_asc";
   return {
-    items: hasMore ? rows.slice(0, opts.limit) : rows,
+    items,
     nextCursor: hasMore ? opts.cursor + opts.limit : null,
+    dayTotals: byDate ? await dayTotals(db, scope, opts, [...new Set(items.map((row) => row.date))]) : {},
   };
+}
+
+/**
+ * How often each category is used on the visible, non-transfer transactions: for one merchant (case-insensitive) and
+ * overall. Split parts are not counted. Feeds the "Recommended" group of the category picker.
+ */
+export async function categoryUsage(db: Database, scope: Scope, merchant: string) {
+  const count = sql<string>`count(*)`;
+  const where = [
+    eq(transactions.householdId, scope.householdId),
+    inVisibleAccount(scope),
+    isNull(transactions.transferId),
+    sql`${transactions.categoryId} is not null`,
+  ];
+  const usage = (extra?: ReturnType<typeof sql>) =>
+    db
+      .select({ categoryId: transactions.categoryId, count })
+      .from(transactions)
+      .where(and(...where, extra))
+      .groupBy(transactions.categoryId)
+      .orderBy(desc(count))
+      .limit(10);
+  const [forMerchant, overall] = await Promise.all([
+    merchant ? usage(sql`lower(${transactions.merchant}) = ${merchant.toLowerCase()}`) : Promise.resolve([]),
+    usage(),
+  ]);
+  const clean = (rows: { categoryId: string | null; count: string }[]) =>
+    rows.map((row) => ({ categoryId: row.categoryId!, count: Number(row.count) }));
+  return { forMerchant: clean(forMerchant), overall: clean(overall) };
+}
+
+/**
+ * Distinct merchant names of the visible transactions with how many each has, most used first (then A to Z), for the
+ * Merchants filter. A blank `search` lists them all; at most `limit` come back.
+ */
+export async function listMerchants(db: Database, scope: Scope, opts: { search?: string; limit: number }) {
+  const pattern = opts.search?.trim() ? `%${opts.search.trim().replace(/[\\%_]/g, "\\$&")}%` : null;
+  const count = sql<string>`count(*)`;
+  const rows = await db
+    .select({ merchant: transactions.merchant, count })
+    .from(transactions)
+    .where(and(eq(transactions.householdId, scope.householdId), inVisibleAccount(scope), pattern ? ilike(transactions.merchant, pattern) : undefined))
+    .groupBy(transactions.merchant)
+    .orderBy(desc(count), asc(transactions.merchant))
+    .limit(opts.limit);
+  return rows.map((row) => ({ merchant: row.merchant, count: Number(row.count) }));
 }
 
 /**
@@ -290,35 +425,98 @@ export async function accountBalanceHistory(
   db: Database,
   scope: Scope,
   range: { from: string; to: string },
-): Promise<(NetWorthAccount & { id: string })[]> {
-  const month = sql<string>`to_char(${transactions.date}, 'YYYY-MM')`;
+  opts: { bucket?: "month" | "day"; accountIds?: readonly string[] } = {},
+): Promise<(NetWorthAccount & { id: string; type: AccountType })[]> {
+  // `changeByMonth` is keyed by month ("YYYY-MM") or, for a daily bucket, by date ("YYYY-MM-DD").
+  const month =
+    opts.bucket === "day" ? sql<string>`to_char(${transactions.date}, 'YYYY-MM-DD')` : sql<string>`to_char(${transactions.date}, 'YYYY-MM')`;
+  // An optional list of account ids narrows the result. It only ever intersects with the accounts the caller may see
+  // (`visibleAccount`, `inVisibleAccount`), so an id from another household or another member's private account does nothing.
+  const ids = opts.accountIds && opts.accountIds.length > 0 ? [...opts.accountIds] : null;
+  const accountFilter = ids ? inArray(accounts.id, ids) : undefined;
+  const transactionFilter = ids ? inArray(transactions.accountId, ids) : undefined;
   const [accountRows, before, changes] = await Promise.all([
     db
       .select({ id: accounts.id, type: accounts.type, openingBalanceCents: accounts.openingBalanceCents })
       .from(accounts)
-      .where(visibleAccount(scope))
+      .where(and(visibleAccount(scope), accountFilter))
       .orderBy(accounts.createdAt),
     db
       .select({ accountId: transactions.accountId, totalCents: sql<string>`sum(${transactions.amountCents})` })
       .from(transactions)
-      .where(and(eq(transactions.householdId, scope.householdId), inVisibleAccount(scope), lt(transactions.date, range.from)))
+      .where(and(eq(transactions.householdId, scope.householdId), inVisibleAccount(scope), transactionFilter, lt(transactions.date, range.from)))
       .groupBy(transactions.accountId),
     db
       .select({ accountId: transactions.accountId, month, totalCents: sql<string>`sum(${transactions.amountCents})` })
       .from(transactions)
-      .where(and(eq(transactions.householdId, scope.householdId), inVisibleAccount(scope), gte(transactions.date, range.from), lte(transactions.date, range.to)))
+      .where(and(eq(transactions.householdId, scope.householdId), inVisibleAccount(scope), transactionFilter, gte(transactions.date, range.from), lte(transactions.date, range.to)))
       .groupBy(transactions.accountId, month),
   ]);
 
   const beforeByAccount = new Map(before.map((row) => [row.accountId, Number(row.totalCents)]));
   return accountRows.map((account) => ({
     id: account.id,
+    type: account.type,
     isLiability: isLiability(account.type),
     balanceBeforeCents: account.openingBalanceCents + (beforeByAccount.get(account.id) ?? 0),
     changeByMonth: Object.fromEntries(
       changes.filter((row) => row.accountId === account.id).map((row) => [row.month, Number(row.totalCents)]),
     ),
   }));
+}
+
+/**
+ * The earliest date anything happened in the accounts the caller can see (optionally only `accountIds`): the first
+ * transaction or the day an account was added. Null when there are no accounts. Start of "All time" on the net worth chart.
+ */
+export async function firstActivityDate(db: Database, scope: Scope, accountIds?: readonly string[]): Promise<string | null> {
+  const ids = accountIds && accountIds.length > 0 ? [...accountIds] : null;
+  const [account] = await db
+    .select({ first: sql<string | null>`to_char(min(${accounts.createdAt} at time zone 'UTC'), 'YYYY-MM-DD')` })
+    .from(accounts)
+    .where(and(visibleAccount(scope), ids ? inArray(accounts.id, ids) : undefined));
+  const [transaction] = await db
+    .select({ first: sql<string | null>`min(${transactions.date})` })
+    .from(transactions)
+    .where(and(eq(transactions.householdId, scope.householdId), inVisibleAccount(scope), ids ? inArray(transactions.accountId, ids) : undefined));
+  const dates = [account?.first, transaction?.first].filter((date): date is string => !!date);
+  return dates.length > 0 ? dates.sort()[0]! : null;
+}
+
+/**
+ * For each visible account, its balance every week for the last 12 weeks and a month ago, for the Accounts page
+ * sparklines and the group "1 month change". Built from the current balance and the transactions since the start of
+ * the period (see `balanceTrend` in core).
+ */
+export async function accountTrends(db: Database, scope: Scope, today: string) {
+  const since = addDays(today, -TREND_DAYS);
+  const [{ items }, rows] = await Promise.all([
+    listAccountsWithBalances(db, scope),
+    db
+      .select({ accountId: transactions.accountId, date: transactions.date, totalCents: sql<string>`sum(${transactions.amountCents})` })
+      .from(transactions)
+      .where(and(eq(transactions.householdId, scope.householdId), inVisibleAccount(scope), gt(transactions.date, since)))
+      .groupBy(transactions.accountId, transactions.date),
+  ]);
+
+  const changesByAccount = new Map<string, DatedChange[]>();
+  for (const row of rows) {
+    const list = changesByAccount.get(row.accountId) ?? [];
+    list.push({ date: row.date, cents: Number(row.totalCents) });
+    changesByAccount.set(row.accountId, list);
+  }
+  const monthAgo = addDays(today, -CHANGE_DAYS);
+  return {
+    today,
+    accounts: items.map((account) => {
+      const changes = changesByAccount.get(account.id) ?? [];
+      return {
+        id: account.id,
+        balanceMonthAgoCents: balanceOn(account.balanceCents, changes, monthAgo),
+        points: balanceTrend(account.balanceCents, changes, today),
+      };
+    }),
+  };
 }
 
 /** What `netWorthSeries` needs for each account: the same history without the account ids. */

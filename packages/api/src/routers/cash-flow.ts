@@ -1,4 +1,4 @@
-﻿import {
+import {
   addBuckets,
   addPeriods,
   averageMain,
@@ -13,7 +13,7 @@
   monthOf,
   periodBounds,
   periodKeyOf,
-  periodLabel,
+  flowPeriodLabel,
   periodSeries,
   addMonths,
   sortRows,
@@ -73,7 +73,7 @@ export const cashFlowRouter = createTRPCRouter({
     ]);
     return {
       period: input.period,
-      label: periodLabel(input.period),
+      label: flowPeriodLabel(input.period),
       ...range,
       partial: isPartialPeriod(input.period, today),
       rows,

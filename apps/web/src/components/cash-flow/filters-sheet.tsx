@@ -1,6 +1,6 @@
-﻿"use client";
+"use client";
 
-import { checkState, selectionToFilter, toggleIds } from "@budget/core";
+import { allState, groupState, selectionToFilter, toggleAll, toggleGroup, toggleItem, type TreeGroup } from "@budget/core";
 import { CASH_FLOW_UNCATEGORIZED, type CashFlowFilter } from "@budget/validators";
 import { SlidersHorizontalIcon } from "lucide-react";
 import { useState } from "react";
@@ -49,8 +49,13 @@ export function FiltersSheet({
   onApply: (value: CashFlowFilter) => void;
 }) {
   const [open, setOpen] = useState(false);
-  const allAccountIds = accounts.map((a) => a.id);
-  const allCategoryIds = [...groups.flatMap((g) => g.categories.map((c) => c.id)), CASH_FLOW_UNCATEGORIZED];
+  // The shared checkbox-tree helpers (core) work on groups of items.
+  const accountTree: TreeGroup = { id: "accounts", label: "Accounts", items: accounts.map((a) => ({ id: a.id, label: a.name })) };
+  const categoryTree: TreeGroup[] = groups.map((g) => ({ id: g.id, label: g.name, items: g.categories.map((c) => ({ id: c.id, label: c.name })) }));
+  const uncategorizedTree: TreeGroup = { id: "uncategorized", label: "Uncategorized", items: [{ id: CASH_FLOW_UNCATEGORIZED, label: "Uncategorized" }] };
+  const allCategoryTree = [...categoryTree, uncategorizedTree];
+  const allAccountIds = accountTree.items.map((i) => i.id);
+  const allCategoryIds = allCategoryTree.flatMap((g) => g.items.map((i) => i.id));
   const [accountSel, setAccountSel] = useState<Set<string>>(new Set());
   const [categorySel, setCategorySel] = useState<Set<string>>(new Set());
   const [merchantSel, setMerchantSel] = useState<Set<string>>(new Set());
@@ -86,26 +91,23 @@ export function FiltersSheet({
         <div className="flex-1 space-y-5 overflow-y-auto px-4 pb-4">
           <section aria-labelledby="cf-accounts">
             <h3 id="cf-accounts" className="mb-1 text-sm font-semibold">Accounts</h3>
-            <Check label="All accounts" state={checkState(allAccountIds, accountSel)} onChange={() => setAccountSel(toggleIds(allAccountIds, accountSel))} />
+            <Check label="All accounts" state={allState([accountTree], accountSel)} onChange={() => setAccountSel(toggleAll([accountTree], accountSel))} />
             {accounts.map((account) => (
-              <Check key={account.id} indent label={account.name} state={accountSel.has(account.id) ? "checked" : "unchecked"} onChange={() => setAccountSel(toggleIds([account.id], accountSel))} />
+              <Check key={account.id} indent label={account.name} state={accountSel.has(account.id) ? "checked" : "unchecked"} onChange={() => setAccountSel(toggleItem(account.id, accountSel))} />
             ))}
           </section>
           <section aria-labelledby="cf-categories">
             <h3 id="cf-categories" className="mb-1 text-sm font-semibold">Categories</h3>
-            <Check label="All categories" state={checkState(allCategoryIds, categorySel)} onChange={() => setCategorySel(toggleIds(allCategoryIds, categorySel))} />
-            {groups.map((group) => {
-              const ids = group.categories.map((c) => c.id);
-              return (
-                <div key={group.id}>
-                  <Check label={group.name} state={checkState(ids, categorySel)} onChange={() => setCategorySel(toggleIds(ids, categorySel))} />
-                  {group.categories.map((category) => (
-                    <Check key={category.id} indent label={category.name} state={categorySel.has(category.id) ? "checked" : "unchecked"} onChange={() => setCategorySel(toggleIds([category.id], categorySel))} />
-                  ))}
-                </div>
-              );
-            })}
-            <Check label="Uncategorized" state={categorySel.has(CASH_FLOW_UNCATEGORIZED) ? "checked" : "unchecked"} onChange={() => setCategorySel(toggleIds([CASH_FLOW_UNCATEGORIZED], categorySel))} />
+            <Check label="All categories" state={allState(allCategoryTree, categorySel)} onChange={() => setCategorySel(toggleAll(allCategoryTree, categorySel))} />
+            {categoryTree.map((group) => (
+              <div key={group.id}>
+                <Check label={group.label} state={groupState(group, categorySel)} onChange={() => setCategorySel(toggleGroup(group, categorySel))} />
+                {group.items.map((category) => (
+                  <Check key={category.id} indent label={category.label} state={categorySel.has(category.id) ? "checked" : "unchecked"} onChange={() => setCategorySel(toggleItem(category.id, categorySel))} />
+                ))}
+              </div>
+            ))}
+            <Check label="Uncategorized" state={categorySel.has(CASH_FLOW_UNCATEGORIZED) ? "checked" : "unchecked"} onChange={() => setCategorySel(toggleItem(CASH_FLOW_UNCATEGORIZED, categorySel))} />
           </section>
           {merchants && (
             <section aria-labelledby="cf-merchants">
@@ -113,7 +115,7 @@ export function FiltersSheet({
               <p className="mb-2 text-xs text-muted-foreground">{merchantSel.size === 0 ? "All merchants. Tick some to count only those." : `${merchantSel.size} chosen`}</p>
               <Input type="search" aria-label="Search merchants" placeholder="Search merchants" value={search} onChange={(event) => setSearch(event.target.value)} className="mb-1" />
               {shownMerchants.map((merchant) => (
-                <Check key={merchant.key} indent label={`${merchant.name} (${merchant.count})`} state={merchantSel.has(merchant.key) ? "checked" : "unchecked"} onChange={() => setMerchantSel(toggleIds([merchant.key], merchantSel))} />
+                <Check key={merchant.key} indent label={`${merchant.name} (${merchant.count})`} state={merchantSel.has(merchant.key) ? "checked" : "unchecked"} onChange={() => setMerchantSel(toggleItem(merchant.key, merchantSel))} />
               ))}
             </section>
           )}

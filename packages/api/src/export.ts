@@ -91,7 +91,7 @@ export async function buildExportFiles(db: Database, scope: Scope, now: Date): P
   const files: { name: string; header: string[]; rows: Cell[][] }[] = [
     {
       name: "accounts.csv",
-      header: ["Name", "Type", "Institution", "Last four", "Currency", "Opening balance", "Current balance", "Linked to a bank", "Created"],
+      header: ["Name", "Type", "Institution", "Last four", "Currency", "Opening balance", "Current balance", "Linked to a bank", "Created", "Credit limit"],
       rows: accountList.items.map((a) => [
         a.name,
         a.type,
@@ -102,6 +102,7 @@ export async function buildExportFiles(db: Database, scope: Scope, now: Date): P
         money(a.balanceCents),
         yesNo(a.plaidAccountId !== null),
         day(a.createdAt),
+        a.creditLimitCents === null ? "" : money(a.creditLimitCents),
       ]),
     },
     { name: "balance-history.csv", header: ["Month", "Account", "Balance at month end"], rows: balanceRows },

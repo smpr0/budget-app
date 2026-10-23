@@ -33,7 +33,7 @@ export function useLabelCapacity(leftAxisWidth = 56): { ref: (node: HTMLElement 
 }
 
 /** Chart / Table switch. Every chart has a table twin, so no value is reachable only through a tooltip. */
-function ViewToggle({ view, onChange }: { view: "chart" | "table"; onChange: (view: "chart" | "table") => void }) {
+export function ViewToggle({ view, onChange }: { view: "chart" | "table"; onChange: (view: "chart" | "table") => void }) {
   return (
     <div role="group" aria-label="Chart or table view" className="grid shrink-0 grid-cols-2 gap-0.5 rounded-lg bg-muted p-0.5">
       {(["chart", "table"] as const).map((value) => (

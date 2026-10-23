@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { type SankeyData, type SankeyNode, type SankeyNodeKind, formatCents, formatPercent } from "@budget/core";
 import Link from "next/link";
@@ -84,7 +84,7 @@ function layout(data: SankeyData, width: number) {
   return { nodes: [...placed.values()], links, height };
 }
 
-const clip = (text: string, max: number) => (text.length > max ? `${text.slice(0, Math.max(1, max - 1))}â€¦` : text);
+const clip = (text: string, max: number) => (text.length > max ? `${text.slice(0, Math.max(1, max - 1))}…` : text);
 
 /**
  * Income sources flow into one middle node, which flows out to expense items and savings. A shortfall (spending more

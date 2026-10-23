@@ -93,6 +93,29 @@ export function formatDateString(date: DateString): string {
   return `${monthAbbreviation(Number(match[2]) - 1)} ${Number(match[3])}, ${Number(match[1])}`;
 }
 
+/** "just now", "5 minutes ago", "15 hours ago", "3 days ago", "2 months ago": how long before `nowMs` the instant `thenMs` was. */
+export function formatTimeAgo(thenMs: number, nowMs: number): string {
+  const seconds = Math.max(0, Math.round((nowMs - thenMs) / 1000));
+  const unit = (n: number, name: string) => `${n} ${name}${n === 1 ? "" : "s"} ago`;
+  if (seconds < 60) return "just now";
+  const minutes = Math.floor(seconds / 60);
+  if (minutes < 60) return unit(minutes, "minute");
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return unit(hours, "hour");
+  const days = Math.floor(hours / 24);
+  if (days < 30) return unit(days, "day");
+  const months = Math.floor(days / 30);
+  if (months < 12) return unit(months, "month");
+  return unit(Math.floor(days / 365), "year");
+}
+
+/** Formats "2026-10-22" as "October 22, 2026". Returns the input if it isn't a date. */
+export function formatDateLong(date: DateString): string {
+  const match = DATE_RE.exec(date);
+  if (!match) return date;
+  return `${MONTH_NAMES[Number(match[2]) - 1]} ${Number(match[3])}, ${Number(match[1])}`;
+}
+
 const MONTH_RE = /^(\d{4})-(\d{2})$/;
 
 function parseMonth(month: string): { year: number; index: number } | null {

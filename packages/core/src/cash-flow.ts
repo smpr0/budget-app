@@ -1,4 +1,4 @@
-﻿import { addMonths, monthEndDate, monthOf, type MonthString } from "./budgets";
+import { addMonths, monthEndDate, monthOf, type MonthString } from "./budgets";
 import type { Cents } from "./money";
 
 /**
@@ -71,7 +71,7 @@ export function periodRange(from: PeriodKey, to: PeriodKey): PeriodKey[] {
 }
 
 /** "October 2026", "April - June 2026" or "2025". */
-export function periodLabel(key: PeriodKey): string {
+export function flowPeriodLabel(key: PeriodKey): string {
   const type = periodTypeOf(key);
   if (type === "year") return key;
   const { first, last } = periodMonths(key);
@@ -167,7 +167,7 @@ export function periodSeries(
     const { incomeCents, spentCents } = sums.get(key) ?? { incomeCents: 0, spentCents: 0 };
     return {
       key,
-      label: periodLabel(key),
+      label: flowPeriodLabel(key),
       axisLabel: periodAxisLabel(key),
       year: periodYear(key),
       incomeCents,
@@ -307,25 +307,6 @@ export function buildSankey(income: readonly FlowItem[], expenses: readonly Flow
 }
 
 // ---- Filter checkboxes -----------------------------------------------------------------------------------------------
-
-export type FilterCheckState = "checked" | "unchecked" | "indeterminate";
-
-/** A group box over `ids`: checked when all are selected, indeterminate when only some are. An empty group is unchecked. */
-export function checkState(ids: readonly string[], selected: ReadonlySet<string>): FilterCheckState {
-  const count = ids.filter((id) => selected.has(id)).length;
-  return count === 0 ? "unchecked" : count === ids.length ? "checked" : "indeterminate";
-}
-
-/** Clicking a box over `ids`: selects them all, or clears them when they were all selected. Returns a new set. */
-export function toggleIds(ids: readonly string[], selected: ReadonlySet<string>): Set<string> {
-  const next = new Set(selected);
-  const all = ids.length > 0 && ids.every((id) => next.has(id));
-  for (const id of ids) {
-    if (all) next.delete(id);
-    else next.add(id);
-  }
-  return next;
-}
 
 /** What to send as a filter list: nothing (no filter) when every option is selected, otherwise the selected ones. */
 export function selectionToFilter(all: readonly string[], selected: ReadonlySet<string>): string[] | undefined {

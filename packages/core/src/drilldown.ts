@@ -1,6 +1,6 @@
-﻿import { toCsv } from "./csv-write";
+import { toCsv } from "./csv-write";
 import { addDays, formatDateString, isValidDateString } from "./dates";
-import { addPeriods, isPartialPeriod, isValidPeriodKey, periodAxisLabel, periodBounds, periodKeyOf, periodLabel, periodTypeOf, type PeriodKey } from "./cash-flow";
+import { addPeriods, isPartialPeriod, isValidPeriodKey, periodAxisLabel, periodBounds, periodKeyOf, flowPeriodLabel, periodTypeOf, type PeriodKey } from "./cash-flow";
 import { formatCentsForInput, type Cents } from "./money";
 
 /**
@@ -67,7 +67,7 @@ export function bucketLabel(type: BucketType, key: BucketKey): string {
     const end = formatDateString(addDays(key, 6));
     return key.slice(0, 4) === addDays(key, 6).slice(0, 4) ? `${start.split(",")[0]} - ${end}` : `${start} - ${end}`;
   }
-  return periodLabel(key as PeriodKey);
+  return flowPeriodLabel(key as PeriodKey);
 }
 
 /** Short axis label: "22" (day of the month), "Oct 19" (week start), "Oct", "Q2" or "2025". */

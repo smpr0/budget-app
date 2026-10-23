@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import {
   type CashFlowPeriodType,
@@ -7,7 +7,7 @@ import {
   flowAsText,
   formatCents,
   groupFlow,
-  periodLabel,
+  flowPeriodLabel,
   savingsRateLabel,
 } from "@budget/core";
 import { CASH_FLOW_MAX_PERIODS, type CashFlowFilter } from "@budget/validators";
@@ -106,7 +106,7 @@ export function CashFlowView() {
   const data = breakdown.data;
   const hasMoney = (data?.incomeCents ?? 0) + (data?.spentCents ?? 0) > 0;
   const failed = periods.isError || breakdown.isError;
-  const label = selectedKey ? periodLabel(selectedKey) : "";
+  const label = selectedKey ? flowPeriodLabel(selectedKey) : "";
 
   const sankey = useMemo(() => {
     if (!data) return null;
@@ -206,8 +206,8 @@ export function CashFlowView() {
           <EmptyChart>No income or spending in this period.</EmptyChart>
         ) : effectiveView === "bar" ? (
           <>
-            <FlowList title="Income" side="income" rows={data.rows} categories={data.categories} periodLabel={label} />
-            <FlowList title="Expenses" side="expense" rows={data.rows} categories={data.categories} periodLabel={label} />
+            <FlowList title="Income" side="income" rows={data.rows} categories={data.categories} flowPeriodLabel={label} />
+            <FlowList title="Expenses" side="expense" rows={data.rows} categories={data.categories} flowPeriodLabel={label} />
           </>
         ) : (
           sankey && (

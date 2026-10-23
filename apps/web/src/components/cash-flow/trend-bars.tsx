@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { formatCents, formatCentsCompact, formatPercent, type TrendBucket, yearBoundaries } from "@budget/core";
 import { type RefObject, useMemo } from "react";
@@ -95,7 +95,7 @@ export function TrendBars({
               {boundaries.flatMap(({ index, year }, i) => {
                 const roomAfter = (boundaries[i + 1]?.index ?? data.length) - index >= 3;
                 const here = data[index]!;
-                return roomAfter ? [<ReferenceLine key={`y-${year}`} x={here.key} stroke="transparent" label={{ value: `${year} â†’`, position: "insideTopLeft", fill: "var(--muted-foreground)", fontSize: 11, offset: 4 }} />] : [];
+                return roomAfter ? [<ReferenceLine key={`y-${year}`} x={here.key} stroke="transparent" label={{ value: `${year} →`, position: "insideTopLeft", fill: "var(--muted-foreground)", fontSize: 11, offset: 4 }} />] : [];
               })}
               <ReferenceLine y={0} stroke="var(--muted-foreground)" strokeDasharray="2 4" />
               {stacked ? (

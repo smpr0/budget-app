@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import {
   type BelowChartViewId,
@@ -281,7 +281,7 @@ function ReportBody({ tab, state, patch, today }: { tab: Exclude<ReportTabId, "n
     );
 
   const transactions = (
-    <DrillTransactions rows={txRows} periodLabel={label} onOpen={(row) => setOpenRow(row as unknown as TransactionRow)} />
+    <DrillTransactions rows={txRows} flowPeriodLabel={label} onOpen={(row) => setOpenRow(row as unknown as TransactionRow)} />
   );
 
   return (
@@ -335,8 +335,8 @@ function ReportBody({ tab, state, patch, today }: { tab: Exclude<ReportTabId, "n
               </div>
               {state.below === "breakdown" ? (
                 <>
-                  <FlowList title="Income" side="income" rows={data.rows} categories={data.categories} periodLabel={label} />
-                  <FlowList title="Expenses" side="expense" rows={data.rows} categories={data.categories} periodLabel={label} />
+                  <FlowList title="Income" side="income" rows={data.rows} categories={data.categories} flowPeriodLabel={label} />
+                  <FlowList title="Expenses" side="expense" rows={data.rows} categories={data.categories} flowPeriodLabel={label} />
                 </>
               ) : txQ.data ? (
                 transactions

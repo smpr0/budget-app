@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { type BucketType, bucketLabel } from "@budget/core";
 import { DRILL_MAX_BUCKETS, type CashFlowFilter, type DrillTarget } from "@budget/validators";
@@ -101,10 +101,10 @@ export function DrillView({ target }: { target: DrillTarget }) {
         </Link>
         <ChevronRightIcon className="size-3.5" aria-hidden />
         <span aria-current="page" className="truncate text-foreground">
-          {name || "â€¦"}
+          {name || "…"}
         </span>
       </nav>
-      <PageHeader title={name || "Loadingâ€¦"} description={target.kind === "group" ? "Category group" : target.kind === "merchant" ? "Merchant" : (periods.data?.target.groupName ?? undefined)}>
+      <PageHeader title={name || "Loading…"} description={target.kind === "group" ? "Category group" : target.kind === "merchant" ? "Merchant" : (periods.data?.target.groupName ?? undefined)}>
         {canRename && <EditCategoryDialog id={target.id} name={periods.data.target.name} />}
         <FiltersSheet
           accounts={accounts.data?.items ?? []}
@@ -170,7 +170,7 @@ export function DrillView({ target }: { target: DrillTarget }) {
 
       {detail.data && side ? (
         <div className={`grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem] ${detail.isPlaceholderData ? "opacity-60" : ""}`}>
-          <DrillTransactions rows={detail.data.rows} periodLabel={label} onOpen={(row) => setOpen(row as unknown as TransactionRow)} />
+          <DrillTransactions rows={detail.data.rows} flowPeriodLabel={label} onOpen={(row) => setOpen(row as unknown as TransactionRow)} />
           <div className="flex flex-col gap-4">
             {detail.data.budget && <BudgetCard budget={detail.data.budget} />}
             {target.kind === "category" && !detail.data.budget && side === "expense" && target.id !== "none" && (

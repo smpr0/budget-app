@@ -1,13 +1,18 @@
 import {
   ACCOUNT_TYPES,
+  BREAKDOWN_PERIOD_IDS,
   DASHBOARD_WIDGET_IDS,
+  DEFAULT_TRANSACTION_SORT,
   NET_WORTH_RANGES,
+  TRANSACTION_SORT_IDS,
+  UNCATEGORIZED_CATEGORY_ID,
   isValidDateString,
   isValidMonthString,
   MAX_REPORT_MONTHS,
   MAX_SPLITS,
   merchantKey,
   monthsBetween,
+  NET_WORTH_CHART_RANGE_IDS,
   RECURRING_FREQUENCIES,
   RECURRING_KINDS,
   RULE_DIRECTIONS,
@@ -67,10 +72,17 @@ export const accountInput = z.object({
   institution: optionalText(80),
   /** Signed, as stored: liabilities are negative. */
   openingBalanceCents: cents,
+  /** Credit cards only. Omitted leaves it as it is; null removes it. Ignored (cleared) for other account types. */
+  creditLimitCents: z.number().int().min(1, "Enter a limit above zero").max(1_000_000_000_00).nullable().optional(),
 });
 export type AccountInput = z.infer<typeof accountInput>;
 
 export const accountUpdateInput = accountInput.extend({ id });
+
+export const creditLimitInput = z.object({
+  id,
+  creditLimitCents: z.number().int().min(1, "Enter a limit above zero").max(1_000_000_000_00).nullable(),
+});
 
 export const idInput = z.object({ id });
 
@@ -105,12 +117,24 @@ export type TransactionInput = z.infer<typeof transactionInput>;
 export const transactionUpdateInput = transactionInput.extend({ id });
 
 /** Pass `UNCATEGORIZED` as `categoryId` to match transactions without a category. */
-export const UNCATEGORIZED = "none";
+export const UNCATEGORIZED = UNCATEGORIZED_CATEGORY_ID;
 
 export const transactionListInput = z
   .object({
     accountId: id.optional(),
     categoryId: id.optional(),
+    /** Lists match any of their values (OR); different filters combine with AND. `categoryIds` may include `UNCATEGORIZED`. */
+    accountIds: z.array(id).max(200).optional(),
+    categoryIds: z.array(id).max(500).optional(),
+    merchants: z.array(z.string().trim().min(1).max(120)).max(200).optional(),
+    /** Flags: true keeps only matching transactions, false leaves them out, omitted doesn't filter. */
+    hasNotes: z.boolean().optional(),
+    isSplit: z.boolean().optional(),
+    isTransfer: z.boolean().optional(),
+    fromBank: z.boolean().optional(),
+    /** true: only reviewed; false: only those that still need review. */
+    reviewed: z.boolean().optional(),
+    sort: z.enum(TRANSACTION_SORT_IDS).default(DEFAULT_TRANSACTION_SORT),
     search: z.string().trim().max(120).optional(),
     dateFrom: dateString.optional(),
     dateTo: dateString.optional(),
@@ -132,9 +156,37 @@ export const transactionListInput = z
   );
 export type TransactionListInput = z.infer<typeof transactionListInput>;
 
+export const transactionMerchantsInput = z.object({
+  search: z.string().trim().max(120).optional(),
+  limit: z.number().int().min(1).max(1000).default(500),
+});
+
 export const transactionBulkIdsInput = z.object({ ids: z.array(id).min(1).max(200) });
 
-export const transactionBulkCategoryInput = transactionBulkIdsInput.extend({ categoryId: id.nullable() });
+/** Edit multiple: only the fields present change. `categoryId: null` clears the category, `notes: null` clears the notes. */
+export const transactionBulkUpdateInput = transactionBulkIdsInput
+  .extend({
+    merchant: transactionInput.shape.merchant.optional(),
+    categoryId: id.nullable().optional(),
+    date: dateString.optional(),
+    notes: z
+      .string()
+      .trim()
+      .max(500)
+      .nullable()
+      .optional()
+      .transform((value) => (value === "" ? null : value)),
+    reviewed: z.boolean().optional(),
+  })
+  .refine(
+    (v) => v.merchant !== undefined || v.categoryId !== undefined || v.date !== undefined || v.notes !== undefined || v.reviewed !== undefined,
+    { message: "Choose at least one change", path: ["ids"] },
+  );
+
+/** Categories this merchant's transactions use (case-insensitive), for the "Recommended" group. */
+export const transactionCategoryUsageInput = z.object({ merchant: z.string().trim().max(120).default("") });
+
+export const transactionBulkCategoryInput =transactionBulkIdsInput.extend({ categoryId: id.nullable() });
 
 export const MAX_IMPORT_ROWS = 1000;
 
@@ -225,6 +277,12 @@ export const budgetSetInput = z.object({
 
 /** Removes the change made in `month`, so the category falls back to the earlier budget. */
 export const budgetClearInput = z.object({ categoryId: id, month: monthString });
+
+/** Ids of the accounts to include; omitted or empty means all of them. Only accounts the caller can see count. */
+const accountIdFilter = z.array(id).max(500).optional();
+
+export const netWorthPerformanceInput = z.object({ range: z.enum(NET_WORTH_CHART_RANGE_IDS), accountIds: accountIdFilter });
+export const netWorthBreakdownInput = z.object({ period: z.enum(BREAKDOWN_PERIOD_IDS), accountIds: accountIdFilter });
 
 /** An inclusive range of months for reports: `from` <= `to`, at most MAX_REPORT_MONTHS long. */
 export const reportRangeInput = z

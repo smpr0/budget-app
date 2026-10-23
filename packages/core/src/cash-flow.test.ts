@@ -1,9 +1,8 @@
-﻿import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import {
   addPeriods,
   buildSankey,
-  checkState,
   flowAsText,
   formatPercent,
   groupFlow,
@@ -12,7 +11,7 @@ import {
   periodAxisLabel,
   periodBounds,
   periodKeyOf,
-  periodLabel,
+  flowPeriodLabel,
   periodMonths,
   periodRange,
   periodSeries,
@@ -22,7 +21,6 @@ import {
   selectionToFilter,
   sharesOf,
   sumFlow,
-  toggleIds,
   yearBoundaries,
   type FlowCategory,
   type FlowItem,
@@ -68,9 +66,9 @@ describe("period keys", () => {
   });
 
   it("labels periods like Monarch", () => {
-    expect(periodLabel("2026-10")).toBe("October 2026");
-    expect(periodLabel("2026-Q2")).toBe("April - June 2026");
-    expect(periodLabel("2025")).toBe("2025");
+    expect(flowPeriodLabel("2026-10")).toBe("October 2026");
+    expect(flowPeriodLabel("2026-Q2")).toBe("April - June 2026");
+    expect(flowPeriodLabel("2025")).toBe("2025");
     expect(periodAxisLabel("2026-10")).toBe("Oct");
     expect(periodAxisLabel("2026-Q2")).toBe("Q2");
     expect(periodAxisLabel("2025")).toBe("2025");
@@ -200,21 +198,7 @@ describe("groupFlow", () => {
   });
 });
 
-describe("filter checkboxes", () => {
-  it("reports checked, indeterminate and unchecked", () => {
-    expect(checkState(["a", "b"], new Set(["a", "b", "c"]))).toBe("checked");
-    expect(checkState(["a", "b"], new Set(["a"]))).toBe("indeterminate");
-    expect(checkState(["a", "b"], new Set(["c"]))).toBe("unchecked");
-    expect(checkState([], new Set(["a"]))).toBe("unchecked");
-  });
-
-  it("toggles a group without touching the input", () => {
-    const start = new Set(["a"]);
-    expect([...toggleIds(["a", "b"], start)].sort()).toEqual(["a", "b"]);
-    expect([...start]).toEqual(["a"]);
-    expect([...toggleIds(["a", "b"], new Set(["a", "b", "c"]))]).toEqual(["c"]);
-  });
-
+describe("filter selection", () => {
   it("sends no filter when everything is selected", () => {
     expect(selectionToFilter(["a", "b"], new Set(["a", "b"]))).toBeUndefined();
     expect(selectionToFilter(["a", "b"], new Set(["b", "gone"]))).toEqual(["b"]);

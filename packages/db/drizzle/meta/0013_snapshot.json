@@ -1,5 +1,5 @@
 {
-  "id": "1a4c9090-8d15-4ef9-bc83-1eb92c7d404b",
+  "id": "0697e8ad-c8de-47ea-8ca9-e4ede3521e71",
   "prevId": "3bb583b7-2eed-47ab-8aa3-898b418bc8b3",
   "version": "7",
   "dialect": "postgresql",
@@ -774,6 +774,12 @@
           "primaryKey": false,
           "notNull": true,
           "default": 0
+        },
+        "credit_limit_cents": {
+          "name": "credit_limit_cents",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": false
         },
         "plaid_item_id": {
           "name": "plaid_item_id",
@@ -2538,87 +2544,6 @@
         }
       },
       "isRLSEnabled": false
-    },
-    "public.saved_reports": {
-      "name": "saved_reports",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "text",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "user_id": {
-          "name": "user_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "name": {
-          "name": "name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "config": {
-          "name": "config",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "saved_reports_user_idx": {
-          "name": "saved_reports_user_idx",
-          "columns": [
-            {
-              "expression": "user_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "saved_reports_user_id_user_id_fk": {
-          "name": "saved_reports_user_id_user_id_fk",
-          "tableFrom": "saved_reports",
-          "tableTo": "user",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
     }
   },
   "enums": {
@@ -2641,6 +2566,7 @@
         "credit_card",
         "loan",
         "investment",
+        "real_estate",
         "other"
       ]
     },

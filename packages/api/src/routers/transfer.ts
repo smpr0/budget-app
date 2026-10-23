@@ -61,7 +61,7 @@ export const transferRouter = createTRPCRouter({
 
     const transferId = randomUUID();
     const names = transferLegNames(from.name, to.name);
-    const shared = { userId, householdId, updatedBy: userId, transferId, date: input.date, notes: input.notes, categoryId: transferCategory?.id ?? null };
+    const shared = { userId, householdId, updatedBy: userId, reviewedAt: new Date(), transferId, date: input.date, notes: input.notes, categoryId: transferCategory?.id ?? null };
     await ctx.db.insert(transactions).values([
       { ...shared, accountId: from.id, amountCents: -input.amountCents, merchant: names.out },
       { ...shared, accountId: to.id, amountCents: input.amountCents, merchant: names.in },
