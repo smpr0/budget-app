@@ -80,6 +80,7 @@ The product needs 15 modules; aggregation, transactions, budgets and collaborati
 | ONB-2 | Guided setup: connect first account, choose budget style, invite partner (skippable) | M |
 | ONB-3 | Import history from Mint, other apps or a spreadsheet via CSV | S |
 | ONB-4 | Sign in, forgot and reset password, with the same generic answer for any address (added after build) | M |
+| ONB-5 | "Try the demo": open the whole app as a throwaway user with sample data, with no sign-up (added after build) | S |
 
 **Status as built** (Done, Partly, Not built, Deliberately not built)
 
@@ -89,10 +90,11 @@ The product needs 15 modules; aggregation, transactions, budgets and collaborati
 | ONB-2 | Partly | No wizard. A new user lands on the dashboard with empty states, and an optional "Getting started guide" widget (off by default) ticks off account, transactions, budget, recurring bill and goal. | Guided setup, budget-style choice, partner-invite step, resumable checklist on by default. |
 | ONB-3 | Done | CSV import: delimiter detection, column mapping, date order and sign flip, preview with duplicate flags and unreadable rows listed. | Limit is 1000 rows and 2 MB (not 100,000); no Mint-specific mapping or tags column. |
 | ONB-4 | Done | Sign-in (with `?next=`), forgot password, reset by emailed link (one hour, once, signs out everywhere), rate limits in production. | Shared rate-limit store after the deploy. |
+| ONB-5 | Done | A **Try the demo** button in the landing page's top bar and hero, and under the sign-in form, signs in as a throwaway demo user (Better Auth's anonymous sign-in) and fills their own household with about six months of sample data: 8 accounts of every type, transactions, transfers, splits, rules, budgets, two goals, and bills found by the real recurring scan (one left as a suggestion, one with a price rise). A banner on every page says it is a demo, with **Create your own account** and **Exit demo**. Demo users can't link a bank, export, delete the account, change password or two-factor, or use households; none of these send email. Demo users and their data are deleted after 24 hours. `DEMO_MODE` switches it on or off (default: on in development, off in production). | Scheduled cleanup job after the deploy (`pnpm --filter @budget/db demo:cleanup` exists); a guided tour of the demo. |
 
 **Acceptance criteria check.** AC-ONB-1: partly met (sign-up and email work; setup does not open at "Connect an account", it opens the dashboard). AC-ONB-2: met for CSV (preview with duplicates, mapped columns, a result with rows imported and skipped; covered in `packages/core/src/csv.test.ts` and `packages/api/src/api.test.ts`; categories are matched by the rules, not created from the file).
 
-**Screens:** auth-sign-up: [desktop](screenshots/auth-sign-up.png) · [phone](screenshots/auth-sign-up-mobile.png); auth-sign-in: [desktop](screenshots/auth-sign-in.png) · [phone](screenshots/auth-sign-in-mobile.png); auth-forgot-password: [desktop](screenshots/auth-forgot-password.png) · [phone](screenshots/auth-forgot-password-mobile.png); auth-reset-password: [desktop](screenshots/auth-reset-password.png) · [phone](screenshots/auth-reset-password-mobile.png); transactions-import: [desktop](screenshots/transactions-import.png) · [phone](screenshots/transactions-import-mobile.png); dashboard-home: [desktop](screenshots/dashboard-home.png) · [phone](screenshots/dashboard-home-mobile.png). Flows: [sign-up and first run](flows.md#1-sign-up-and-first-run), [forgot and reset password](flows.md#3-forgot-and-reset-password), [import a CSV](flows.md#7-import-a-csv).
+**Screens:** auth-sign-up: [desktop](screenshots/auth-sign-up.png) · [phone](screenshots/auth-sign-up-mobile.png); auth-sign-in: [desktop](screenshots/auth-sign-in.png) · [phone](screenshots/auth-sign-in-mobile.png); auth-forgot-password: [desktop](screenshots/auth-forgot-password.png) · [phone](screenshots/auth-forgot-password-mobile.png); auth-reset-password: [desktop](screenshots/auth-reset-password.png) · [phone](screenshots/auth-reset-password-mobile.png); transactions-import: [desktop](screenshots/transactions-import.png) · [phone](screenshots/transactions-import-mobile.png); dashboard-home: [desktop](screenshots/dashboard-home.png) · [phone](screenshots/dashboard-home-mobile.png). demo-landing: [desktop](screenshots/demo-landing.png) · [phone](screenshots/demo-landing-mobile.png); demo-dashboard (banner and sample data): [desktop](screenshots/demo-dashboard.png) · [phone](screenshots/demo-dashboard-mobile.png); demo-settings (cards a demo user doesn't get): [desktop](screenshots/demo-settings.png) · [phone](screenshots/demo-settings-mobile.png). Flows: [sign-up and first run](flows.md#1-sign-up-and-first-run), [forgot and reset password](flows.md#3-forgot-and-reset-password), [import a CSV](flows.md#7-import-a-csv), [try the demo](flows.md#19-try-the-demo).
 
 **User stories**
 
@@ -111,6 +113,9 @@ The product needs 15 modules; aggregation, transactions, budgets and collaborati
 | --- | --- | --- | --- |
 | AC-ONB-1 | A visitor on the sign-up page | They sign up with email and verify it | The account is created, setup opens at "Connect an account" |
 | AC-ONB-2 | A user with a Mint CSV export | They upload it and map columns | Transactions are created on the chosen account, categories are mapped or created, and a summary shows rows imported and skipped |
+| AC-ONB-3 | A visitor on the landing or sign-in page, demo switched on | They press **Try the demo** | They land on a dashboard with sample data, with no sign-up; every page has data; a banner offers **Create your own account** and **Exit demo**; changing the sample data affects only their own demo |
+| AC-ONB-4 | A demo user | They try to link a bank, export, delete the account, invite or join a household | The settings cards are not shown and the server refuses each with "Not available in the demo" |
+| AC-ONB-5 | A demo user | They press **Exit demo**, sign up, or 24 hours pass | The demo user and all its data are deleted; nothing carries over to a real account |
 
 **Edge cases**
 
@@ -1252,7 +1257,7 @@ The images in `brd-images/` are the **original design references** (drawn before
 
 New users pass through sign-up and the setup checklist once; after that the dashboard is the hub. On desktop all five groups sit in the sidebar; on phones the first four tabs are Dashboard, Transactions, Budget and Goals, and everything else lives under More.
 
-**As built:** the dashboard (a customizable set of widgets) is the hub. Sidebar on desktop: Dashboard, Accounts, Transactions, Budget, Reports, Cash Flow, Recurring, Goals, Settings. Phone: bottom tab bar (the web app). Settings holds profile, two-factor, household, password, devices, your data, bank connections, categories, rules and appearance. Outside the shell: sign-in, sign-up, two-factor, forgot and reset password, and `/join/<token>`.
+**As built:** the dashboard (a customizable set of widgets) is the hub. Sidebar on desktop: Dashboard, Accounts, Transactions, Budget, Reports, Cash Flow, Recurring, Goals, Settings. Phone: bottom tab bar (the web app). Settings holds profile, two-factor, household, password, devices, your data, bank connections, categories, rules and appearance. Outside the shell: the landing page (top bar with **Try the demo** and **Sign in**), sign-in, sign-up, two-factor, forgot and reset password, and `/join/<token>`. A demo user sees a banner under the header on every page and a shorter Settings page ([demo flow](flows.md#19-try-the-demo)).
 
 ### 8.2 User flows
 

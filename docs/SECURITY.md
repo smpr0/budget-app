@@ -35,6 +35,12 @@ What protects your data, what was checked, what was fixed, and what is still ope
 - **Private accounts (9.6).** `visibleAccount` and `inVisibleAccount` in `queries.ts` are part of every account and transaction query (lists, balances, net worth, totals, budgets, reports, dashboard, goals, bills, export, and every change by id, including transfers). Other members can't see, edit, split, delete or move money into them. Bill detection ignores private accounts for everyone, so a suggestion can't reveal what is bought there. Transactions record who last edited them (`updated_by`).
 - **Households on the web (9.7).** Settings → Household and `/join/<token>`, which sends signed-out visitors through sign-in or sign-up and back (`?next=`, same-site paths only). The invite secret is in the page address, so treat the link like a password until it is used; the site's referrer policy keeps it from other sites. Accounts show an owner, a Private badge and a "private accounts hidden" note under totals.
 
+## Demo mode
+
+- **A public way to create users.** `POST /api/auth/sign-in/anonymous` (Better Auth's anonymous plugin) creates a passwordless user and session for anyone, so it is rate limited (5 a minute in production, like sign-in), `demo.start` is limited to 3 a minute, and a demo user is deleted after 24 hours. It is refused (404) when `DEMO_MODE=off`, which is the default in production, so turning the demo on in production is a decision.
+- **Demo users can't reach outside their own sample data.** `nonDemoProcedure` refuses them on every bank call, export, account deletion and household change; the settings cards are hidden as well. No email is sent for them (the first device never gets a new-device notice, and the made-up address ends in `demo.budget-app.test`). A new procedure that talks to a bank, sends email or involves other people must use the non-demo guard; `packages/api/src/demo.test.ts` lists the guarded ones.
+- **Cleanup:** the user row is deleted and every table cascades. The demo's rows are scoped to the demo household like any other, so a demo user can't read or change anyone else's data (tested).
+
 ## Email
 
 - **Password reset:** "Forgot your password?" asks for the address and always answers the same ("if there is an account…"), the mail is sent in the background so timing can't reveal an account, the link works for one hour and once, and using it signs the account out everywhere (`revokeSessionsOnPasswordReset`). The reset endpoints are rate limited (3 a minute for requests, 5 for resets, in production).

@@ -1,5 +1,10 @@
 # Plan: "Try the demo" (demo mode without signing up)
 
+> **Status: implemented on `feat/demo-mode`.** Where the code differs from this plan: the migration is `0021_demo_users`;
+> `deleteExpiredDemoUsers` and the `demo:cleanup` script live in `@budget/db` (not `@budget/api`); no `onLinkAccount`
+> hook is needed because the household cascades from the user; "Exit demo" uses Better Auth's `deleteAnonymousUser`.
+> The current behaviour is described in `docs/FEATURES.md` ("Demo mode") and `docs/flows.md` (flow 19).
+
 A **Try the demo** button on the landing page (and the sign-in page) opens the app straight away, signed in as a
 throwaway demo user whose household is filled with realistic sample data, so every page (Dashboard, Accounts,
 Transactions, Budget, Cash flow, Reports, Recurring, Goals, Forecasting) has something to show. A banner inside the app

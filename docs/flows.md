@@ -520,6 +520,37 @@ flowchart TD
 
 Goal creation refinement: choose a template or custom name, optionally add a target (required for a date), monthly plan and separate saved amount, then create. Assign dollar funds on Save up; use the collapsed percentage section only when desired. Targetless savings have no progress percentage.
 
+## 19. Try the demo
+
+Requirements: ONB-5. Screens: [landing](screenshots/demo-landing.png), [dashboard with banner](screenshots/demo-dashboard.png), [settings](screenshots/demo-settings.png).
+
+1. On the landing page (top bar or hero) or under the sign-in form, the visitor presses **Try the demo**. The button says "Setting up your demo…".
+2. The browser asks Better Auth for an anonymous sign-in: a new demo user with a session cookie and no password. If the visitor already has a demo session, this step is skipped.
+3. `demo.start` fills the demo user's household with sample data (once; calling it again changes nothing) and runs the recurring-bill scan.
+4. The dashboard opens with a banner on every page: "You're exploring a demo with sample data." with **Create your own account** and **Exit demo**.
+5. The visitor uses the app normally. Settings shows only Categories, Rules and Appearance; bank, export, delete, household and password actions are refused by the server.
+6. **Exit demo** (or the user menu) deletes the demo user and its data and returns to the landing page. **Create your own account** opens sign-up: signing up or signing in to a real account deletes the demo user and carries nothing over. A demo not ended this way is deleted after 24 hours.
+
+```mermaid
+sequenceDiagram
+  participant V as Visitor
+  participant W as Web
+  participant A as Better Auth
+  participant T as demo.start
+  V->>W: Try the demo
+  W->>A: sign-in/anonymous
+  A-->>W: session cookie (isAnonymous)
+  W->>T: demo.start
+  T->>T: delete expired demos, seed sample data, scan recurring
+  T-->>W: ok
+  W->>V: dashboard with demo banner
+  V->>W: Exit demo or sign up
+  W->>A: delete-anonymous-user / sign-up
+  A-->>V: demo user and data deleted
+```
+
+**Not in the original design images:** the demo has no counterpart there.
+
 ## Initial forecasting cash scenario
 1. Open Forecasting from navigation.
 2. Enter monthly net income and expenses, years ahead and cash interest assumption.

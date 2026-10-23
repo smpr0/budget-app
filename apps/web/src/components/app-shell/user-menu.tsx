@@ -6,7 +6,7 @@ import { NavUser } from "./nav-user";
 /** Reads the session, so render it inside <Suspense fallback={<UserMenuSkeleton />}>. */
 export async function UserMenu() {
   const user = await requireUser();
-  return <NavUser name={user.name} email={user.email} image={user.image} />;
+  return <NavUser name={user.name} email={user.email} image={user.image} isDemo={user.isAnonymous === true} />;
 }
 
 // Fixed sizes: random widths (like SidebarMenuSkeleton) break prerendering.
