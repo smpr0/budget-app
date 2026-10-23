@@ -207,6 +207,8 @@ export async function downloadSvgAsPng(svg: SVGSVGElement, filename: string): Pr
     canvas.height = svg.clientHeight * scale;
     const context = canvas.getContext("2d");
     if (!context) throw new Error("No canvas");
+    context.fillStyle = style.getPropertyValue("--card").trim() || "#fff";
+    context.fillRect(0, 0, canvas.width, canvas.height);
     context.scale(scale, scale);
     context.drawImage(image, 0, 0, svg.clientWidth, svg.clientHeight);
     const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));

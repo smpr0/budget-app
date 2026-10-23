@@ -1,4 +1,4 @@
-import { BUCKET_TYPES, CASH_FLOW_PERIODS, isValidBucketKey, isValidPeriodKey } from "@budget/core";
+﻿import { BUCKET_TYPES, CASH_FLOW_PERIODS, isValidBucketKey, isValidCustomRange, isValidDateString, isValidPeriodKey, REPORT_TABS, RELATIVE_RANGES, type RelativeRangeId } from "@budget/core";
 import { z } from "zod";
 
 /** In `categoryIds`, this stands for transactions without a category (the same word the transaction filter uses). */
@@ -11,6 +11,8 @@ export const CASH_FLOW_MAX_PERIODS = { month: 120, quarter: 40, year: 10 } as co
 export const cashFlowFilterInput = z.object({
   accountIds: z.array(z.string().min(1)).max(200).optional(),
   categoryIds: z.array(z.string().min(1)).max(500).optional(),
+  /** Merchant names, lower case and trimmed. */
+  merchants: z.array(z.string().min(1).max(200)).max(200).optional(),
 });
 export type CashFlowFilter = z.infer<typeof cashFlowFilterInput>;
 
@@ -63,3 +65,38 @@ export const categoryUpdateInput = z.object({
   id: z.string().min(1),
   name: z.string().trim().min(1, "Enter a name").max(60),
 });
+
+// ---- Reports page: any date range, saved reports ------------------------------------------------------------------------
+
+const calendarDate = z.string().refine(isValidDateString, { message: "Not a date" });
+
+/** Start and End dates (inclusive), at most five years apart. */
+export const reportDatesInput = z
+  .object({ from: calendarDate, to: calendarDate, filters: cashFlowFilterInput.optional() })
+  .refine((v) => isValidCustomRange(v.from, v.to), { message: "Pick a start on or before the end, within five years", path: ["to"] });
+
+const rangeSpec = z.union([
+  z.object({ kind: z.literal("preset"), preset: z.custom<RelativeRangeId>((value) => RELATIVE_RANGES.some((r) => r.id === value)) }),
+  z.object({ kind: z.literal("custom"), from: calendarDate, to: calendarDate }).refine((v) => isValidCustomRange(v.from, v.to), { message: "Invalid range" }),
+]);
+
+/** Everything needed to reopen a report exactly. A preset stays relative ("Last month" is last month whenever it is opened). */
+export const savedReportConfig = z.object({
+  tab: z.custom<(typeof REPORT_TABS)[number]["id"]>((value) => REPORT_TABS.some((t) => t.id === value)),
+  range: rangeSpec,
+  filters: cashFlowFilterInput,
+  /** The chart type (trend, sankey, pie, breakdown, treemap). */
+  chart: z.string().max(20),
+  /** Category, group or merchant. */
+  grouping: z.enum(["category", "group", "merchant"]),
+  /** What shows under the Cash flow chart. */
+  below: z.enum(["breakdown", "transactions"]),
+  /** The trend bars' period; null picks one to fit the range. */
+  bucket: z.enum(BUCKET_TYPES).nullable(),
+  stacked: z.boolean(),
+});
+export type SavedReportConfig = z.infer<typeof savedReportConfig>;
+
+export const MAX_SAVED_REPORTS = 50;
+export const savedReportInput = z.object({ name: z.string().trim().min(1, "Enter a name").max(60), config: savedReportConfig });
+export const savedReportIdInput = z.object({ id: z.string().min(1) });

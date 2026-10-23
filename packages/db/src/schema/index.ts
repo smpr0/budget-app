@@ -7,4 +7,5 @@ export * from "./devices";
 export * from "./finance";
 export * from "./households";
 export * from "./planning";
+export * from "./saved-reports";
 

@@ -1,4 +1,4 @@
-@import "tailwindcss";
+﻿@import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
@@ -91,6 +91,16 @@
   --viz-spending: #eb6834;
   --viz-networth: #1baf7a;
   --viz-muted: #898781;
+  /* Categorical steps for pies, treemaps and stacked bars (series that are not one of the entities above). Not yet
+     run through the palette validator: every chart that uses them also prints the values and separates the segments. */
+  --viz-cat-1: #2a78d6;
+  --viz-cat-2: #eb6834;
+  --viz-cat-3: #1baf7a;
+  --viz-cat-4: #8a5bd1;
+  --viz-cat-5: #c99a0a;
+  --viz-cat-6: #d6457a;
+  --viz-cat-7: #5f9e2f;
+  --viz-cat-8: #0e8fa8;
 }
 
 .dark {
@@ -130,6 +140,14 @@
   --viz-income: #3987e5;
   --viz-spending: #d95926;
   --viz-networth: #199e70;
+  --viz-cat-1: #3987e5;
+  --viz-cat-2: #d95926;
+  --viz-cat-3: #199e70;
+  --viz-cat-4: #a07ae0;
+  --viz-cat-5: #d7ac2b;
+  --viz-cat-6: #e0608f;
+  --viz-cat-7: #74b34a;
+  --viz-cat-8: #2aa5be;
 }
 
 @layer base {

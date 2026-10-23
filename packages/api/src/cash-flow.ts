@@ -26,6 +26,7 @@ function parentConditions(scope: Scope, range: Range, filters: CashFlowFilter | 
     lte(transactions.date, range.to),
     isNull(transactions.transferId),
     filters?.accountIds?.length ? inArray(transactions.accountId, filters.accountIds) : undefined,
+    filters?.merchants?.length ? inArray(sql`lower(trim(${transactions.merchant}))`, filters.merchants.map((m) => m.trim().toLowerCase())) : undefined,
   ];
 }
 
@@ -125,10 +126,12 @@ const NONE = CASH_FLOW_UNCATEGORIZED;
  * can open the usual edit dialog. A merchant counts whole transactions whatever their category. Same rules as the rest
  * of the page: transfers out, private accounts of others hidden, filters applied.
  */
-export async function drillRows(db: Database, scope: Scope, range: { from: string; to: string }, target: DrillTarget, filters?: CashFlowFilter) {
-  const merchantKey = target.id.trim().toLowerCase();
+export async function drillRows(db: Database, scope: Scope, range: { from: string; to: string }, target: DrillTarget | null, filters?: CashFlowFilter) {
+  const merchantKey = target?.id.trim().toLowerCase() ?? "";
   const wholeTarget =
-    target.kind === "merchant"
+    target === null
+      ? sql`not ${hasSplits}`
+      : target.kind === "merchant"
       ? sql`lower(trim(${transactions.merchant})) = ${merchantKey}`
       : target.id === NONE
         ? and(isNull(transactions.categoryId), sql`not ${hasSplits}`)
@@ -158,7 +161,7 @@ export async function drillRows(db: Database, scope: Scope, range: { from: strin
     .where(and(...parentConditions(scope, range, filters), notTransferKind, wholeTarget, categoryCondition(transactions.categoryId, filters)));
 
   const parts =
-    target.kind === "merchant"
+    target?.kind === "merchant"
       ? []
       : await db
           .select({ ...common, shareCents: transactionSplits.amountCents, shareCategoryId: transactionSplits.categoryId, shareCategoryName: categories.name, categoryKind: categoryGroups.kind })
@@ -172,7 +175,9 @@ export async function drillRows(db: Database, scope: Scope, range: { from: strin
             and(
               ...parentConditions(scope, range, filters),
               notTransferKind,
-              target.id === NONE
+              target === null
+                ? undefined
+                : target.id === NONE
                 ? isNull(transactionSplits.categoryId)
                 : target.kind === "category"
                   ? eq(transactionSplits.categoryId, target.id)
@@ -190,3 +195,51 @@ export async function drillRows(db: Database, scope: Scope, range: { from: strin
 }
 
 export type DrillRowResult = Awaited<ReturnType<typeof drillRows>>[number];
+
+// ---- Reports page ----------------------------------------------------------------------------------------------------
+
+/**
+ * Money in and out per day and category between two dates (split parts under their own category, transfers out), for
+ * the trend bars: the page buckets the days into weeks, months and so on itself.
+ */
+export async function flowByDay(db: Database, scope: Scope, range: Range, filters?: CashFlowFilter) {
+  const [whole, parts] = await Promise.all([
+    db
+      .select({ date: transactions.date, categoryId: transactions.categoryId, incomeCents: incomeSum(transactions.amountCents), spentCents: spentSum(transactions.amountCents) })
+      .from(transactions)
+      .leftJoin(categories, eq(categories.id, transactions.categoryId))
+      .leftJoin(categoryGroups, eq(categoryGroups.id, categories.groupId))
+      .where(and(...parentConditions(scope, range, filters), notTransferKind, sql`not ${hasSplits}`, categoryCondition(transactions.categoryId, filters)))
+      .groupBy(transactions.date, transactions.categoryId),
+    db
+      .select({ date: transactions.date, categoryId: transactionSplits.categoryId, incomeCents: incomeSum(transactionSplits.amountCents), spentCents: spentSum(transactionSplits.amountCents) })
+      .from(transactionSplits)
+      .innerJoin(transactions, eq(transactions.id, transactionSplits.transactionId))
+      .leftJoin(categories, eq(categories.id, transactionSplits.categoryId))
+      .leftJoin(categoryGroups, eq(categoryGroups.id, categories.groupId))
+      .where(and(...parentConditions(scope, range, filters), notTransferKind, categoryCondition(transactionSplits.categoryId, filters)))
+      .groupBy(transactions.date, transactionSplits.categoryId),
+  ]);
+  const merged = new Map<string, { date: string; categoryId: string | null; incomeCents: number; spentCents: number }>();
+  for (const row of [...whole, ...parts]) {
+    const key = `${row.date}|${row.categoryId ?? ""}`;
+    const existing = merged.get(key) ?? { date: row.date, categoryId: row.categoryId, incomeCents: 0, spentCents: 0 };
+    existing.incomeCents += Number(row.incomeCents);
+    existing.spentCents += Number(row.spentCents);
+    merged.set(key, existing);
+  }
+  return [...merged.values()].filter((row) => row.incomeCents > 0 || row.spentCents > 0);
+}
+
+/** The merchants the caller can see (transfers left out), most used first, for the Filters panel. Names as first written. */
+export async function merchantList(db: Database, scope: Scope, limit = 300) {
+  const key = sql<string>`lower(trim(${transactions.merchant}))`;
+  const rows = await db
+    .select({ key, name: sql<string>`min(${transactions.merchant})`, count: sql<string>`count(*)` })
+    .from(transactions)
+    .where(and(eq(transactions.householdId, scope.householdId), inVisibleAccount(scope), isNull(transactions.transferId)))
+    .groupBy(key)
+    .orderBy(sql`count(*) desc`, key)
+    .limit(limit);
+  return rows.map((row) => ({ key: row.key, name: row.name.trim(), count: Number(row.count) }));
+}

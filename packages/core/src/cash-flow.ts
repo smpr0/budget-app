@@ -188,7 +188,7 @@ export function yearBoundaries(points: readonly { year: number }[]): { index: nu
 
 /** Money in and out for one category and merchant over the period (both positive numbers). */
 export type FlowRow = { categoryId: string | null; merchant: string; incomeCents: Cents; spentCents: Cents };
-export type FlowCategory = { id: string; name: string; groupId: string; groupName: string };
+export type FlowCategory = { id: string; name: string; groupId: string; groupName: string; /** "income", "expense" or "transfer"; the Reports tabs need it to tell spending from income. */ kind?: string };
 /** "both" names each item "Group: Category". */
 export type FlowGroupBy = "category" | "group" | "merchant" | "both";
 export type FlowSide = "income" | "expense";

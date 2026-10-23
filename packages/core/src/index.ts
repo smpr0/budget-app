@@ -17,3 +17,5 @@ export * from "./households";
 export * from "./dashboard";
 export * from "./cash-flow";
 export * from "./drilldown";
+export * from "./report-ranges";
+export * from "./report-views";

@@ -24,10 +24,10 @@
   type DrillSide,
 } from "@budget/core";
 import { and, budgets, categories, categoryGroups, eq, type Database, type Scope } from "@budget/db";
-import { CASH_FLOW_UNCATEGORIZED, cashFlowBreakdownInput, cashFlowPeriodsInput, drillDetailInput, drillPeriodsInput, type DrillTarget } from "@budget/validators";
+import { CASH_FLOW_UNCATEGORIZED, cashFlowBreakdownInput, cashFlowPeriodsInput, drillDetailInput, drillPeriodsInput, reportDatesInput, type DrillTarget } from "@budget/validators";
 import { TRPCError } from "@trpc/server";
 
-import { drillRows, earliestTransactionDate, flowByMonth, flowDetail } from "../cash-flow";
+import { drillRows, earliestTransactionDate, flowByDay, flowByMonth, flowDetail, merchantList } from "../cash-flow";
 import { categoryMonthlyTotals, countHiddenAccounts } from "../queries";
 import { createTRPCRouter, protectedProcedure } from "../trpc";
 
@@ -82,6 +82,35 @@ export const cashFlowRouter = createTRPCRouter({
       hiddenAccountCount,
     };
   }),
+
+  /**
+   * The Reports page for any date range: money in and out per category and merchant (the page groups it, nets it and
+   * draws it), the household's categories with their kinds, and the totals.
+   */
+  range: protectedProcedure.input(reportDatesInput).query(async ({ ctx, input }) => {
+    const range = { from: input.from, to: input.to };
+    const [rows, categoryRows, hiddenAccountCount] = await Promise.all([
+      flowDetail(ctx.db, ctx.scope, range, input.filters),
+      categoryList(ctx.db, ctx.scope),
+      countHiddenAccounts(ctx.db, ctx.scope),
+    ]);
+    return { ...range, rows, categories: categoryRows, ...sumFlow(rows), hiddenAccountCount };
+  }),
+
+  /** Money in and out per day and category in the range, for the trend bars. */
+  daily: protectedProcedure.input(reportDatesInput).query(async ({ ctx, input }) => {
+    const [rows, categoryRows] = await Promise.all([flowByDay(ctx.db, ctx.scope, { from: input.from, to: input.to }, input.filters), categoryList(ctx.db, ctx.scope)]);
+    return { rows, categories: categoryRows };
+  }),
+
+  /** Every transaction in the range (a split once per part), newest first, at most 3000; the page picks the tab's side. */
+  rangeTransactions: protectedProcedure.input(reportDatesInput).query(async ({ ctx, input }) => {
+    const rows = await drillRows(ctx.db, ctx.scope, { from: input.from, to: input.to }, null, input.filters);
+    return { rows: rows.slice(0, 3000), truncated: rows.length > 3000 };
+  }),
+
+  /** Merchants for the Filters panel. */
+  merchants: protectedProcedure.query(({ ctx }) => merchantList(ctx.db, ctx.scope)),
 
   /**
    * One category, group or merchant over time: its money per bucket (day, week, month, quarter or year, the current
@@ -145,6 +174,15 @@ export const cashFlowRouter = createTRPCRouter({
     return { side, rows: sorted, summary, budget, from: range.from, to: range.to };
   }),
 });
+
+/** The household's categories with their group and kind. */
+async function categoryList(db: Database, scope: Scope) {
+  return db
+    .select({ id: categories.id, name: categories.name, groupId: categoryGroups.id, groupName: categoryGroups.name, kind: categoryGroups.kind })
+    .from(categories)
+    .innerJoin(categoryGroups, eq(categoryGroups.id, categories.groupId))
+    .where(eq(categories.householdId, scope.householdId));
+}
 
 /** What the target is called and which direction it is about; the category or group must belong to the household. */
 async function resolveTarget(

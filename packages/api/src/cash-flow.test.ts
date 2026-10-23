@@ -1,5 +1,6 @@
 ﻿import { addMonths, groupFlow, monthOf, periodKeyOf, toUtcDateString } from "@budget/core";
 import type { Database } from "@budget/db";
+import type { SavedReportConfig } from "@budget/validators";
 import { beforeAll, describe, expect, it } from "vitest";
 
 import { callerFor, createTestDb, createUser } from "./test-utils";
@@ -352,5 +353,134 @@ describe("category.update", () => {
     const bob = await person("Bob");
     await expect(bob.caller.category.update({ id: groceries.id, name: "Mine now" })).rejects.toMatchObject({ code: "NOT_FOUND" });
     expect((await category(alice, "Groceries")).id).toBe(groceries.id);
+  });
+});
+
+describe("reports page: any range", () => {
+  const from = inMonth(lastMonth);
+  const to = today;
+
+  it("returns the range's money per category and merchant, with category kinds", async () => {
+    const { alice, paychecks } = await seed();
+    const result = await alice.caller.cashFlow.range({ from, to });
+    expect(result).toMatchObject({ incomeCents: 800_000, spentCents: 175_000, savingsCents: 625_000 });
+    expect(result.categories.find((c) => c.id === paychecks.id)).toMatchObject({ kind: "income", groupName: "Income" });
+    expect(result.rows.map((r) => r.merchant).sort()).toEqual(["Acme Corp", "Landlord", "Safeway", "Trader Joes"]);
+  });
+
+  it("buckets the same money per day and category", async () => {
+    const { alice } = await seed();
+    const { rows } = await alice.caller.cashFlow.daily({ from, to });
+    expect(rows.reduce((sum, r) => sum + r.incomeCents, 0)).toBe(800_000);
+    expect(rows.reduce((sum, r) => sum + r.spentCents, 0)).toBe(175_000);
+    expect(rows.every((r) => r.date >= from && r.date <= to)).toBe(true);
+  });
+
+  it("lists every transaction in the range, a split once per part, never a transfer", async () => {
+    const { alice, checking, groceries, rent } = await seed();
+    const tx = await post(alice, checking.id, inMonth(thisMonth), -10_000, "Target", groceries.id);
+    await alice.caller.transaction.setSplits({
+      transactionId: tx.id,
+      parts: [
+        { categoryId: groceries.id, amountCents: -7_000, notes: null },
+        { categoryId: rent.id, amountCents: -3_000, notes: null },
+      ],
+    });
+    const { rows, truncated } = await alice.caller.cashFlow.rangeTransactions({ from, to });
+    expect(truncated).toBe(false);
+    expect(rows.filter((r) => r.merchant === "Target").map((r) => r.shareCents).sort((a, b) => a - b)).toEqual([-7_000, -3_000]);
+    expect(rows.some((r) => r.categoryKind === "transfer")).toBe(false);
+    expect(rows).toHaveLength(7); // 5 plain, 2 parts
+  });
+
+  it("filters by merchant, ignoring case", async () => {
+    const { alice } = await seed();
+    const result = await alice.caller.cashFlow.range({ from, to, filters: { merchants: ["safeway", " ACME CORP "] } });
+    expect(result.rows.map((r) => r.merchant).sort()).toEqual(["Acme Corp", "Acme Corp", "Safeway"].filter((_, i, a) => a.indexOf(_) === i));
+  });
+
+  it("lists merchants for the filter panel, most used first", async () => {
+    const { alice } = await seed();
+    const merchants = await alice.caller.cashFlow.merchants();
+    expect(merchants[0]).toMatchObject({ key: "acme corp", name: "Acme Corp", count: 2 });
+    expect(merchants.map((m) => m.name)).not.toContain("Savings");
+  });
+
+  it("rejects bad or oversized ranges", async () => {
+    const { alice } = await seed();
+    await expect(alice.caller.cashFlow.range({ from: "2026-02-01", to: "2026-01-01" })).rejects.toThrow();
+    await expect(alice.caller.cashFlow.range({ from: "2000-01-01", to: "2026-01-01" })).rejects.toThrow();
+    await expect(alice.caller.cashFlow.range({ from: "nope", to: "2026-01-01" })).rejects.toThrow();
+  });
+
+  it("another household sees none of it, and other members' private accounts stay hidden", async () => {
+    const { alice } = await seed();
+    const bob = await person("Bob");
+    expect((await bob.caller.cashFlow.range({ from, to })).rows).toEqual([]);
+    expect((await bob.caller.cashFlow.daily({ from, to })).rows).toEqual([]);
+    expect((await bob.caller.cashFlow.rangeTransactions({ from, to })).rows).toEqual([]);
+    expect(await bob.caller.cashFlow.merchants()).toEqual([]);
+
+    const { token } = await alice.caller.household.createInvite();
+    const carol = await person("Carol");
+    await carol.caller.household.join({ token });
+    const vault = await newAccount(carol, "Vault");
+    await post(carol, vault.id, inMonth(thisMonth), -9_999, "Secret");
+    await carol.caller.account.setPrivate({ id: vault.id, isPrivate: true });
+    expect((await alice.caller.cashFlow.range({ from, to })).rows.map((r) => r.merchant)).not.toContain("Secret");
+    expect((await alice.caller.cashFlow.merchants()).map((m) => m.name)).not.toContain("Secret");
+    expect((await alice.caller.cashFlow.rangeTransactions({ from, to })).rows.map((r) => r.merchant)).not.toContain("Secret");
+    expect((await carol.caller.cashFlow.range({ from, to })).rows.map((r) => r.merchant)).toContain("Secret");
+  });
+});
+
+describe("saved reports", () => {
+  const config: SavedReportConfig = {
+    tab: "spending",
+    range: { kind: "preset", preset: "last-month" },
+    filters: { accountIds: ["a1"], merchants: ["safeway"] },
+    chart: "pie",
+    grouping: "group",
+    below: "breakdown",
+    bucket: null,
+    stacked: false,
+  };
+
+  it("saves, lists and deletes, keeping a relative preset relative", async () => {
+    const alice = await person("Alice");
+    const saved = await alice.caller.report.saved.save({ name: "  Last month spending ", config });
+    expect(saved).toMatchObject({ name: "Last month spending", config });
+    expect(saved.config.range).toEqual({ kind: "preset", preset: "last-month" });
+    expect((await alice.caller.report.saved.list()).map((r) => r.id)).toEqual([saved.id]);
+    await alice.caller.report.saved.delete({ id: saved.id });
+    expect(await alice.caller.report.saved.list()).toEqual([]);
+  });
+
+  it("is per person: a second user (even in the same household) can't read or delete it", async () => {
+    const alice = await person("Alice");
+    const { token } = await alice.caller.household.createInvite();
+    const bob = await person("Bob");
+    await bob.caller.household.join({ token });
+    const stranger = await person("Stranger");
+    const saved = await alice.caller.report.saved.save({ name: "Mine", config });
+    for (const other of [bob, stranger]) {
+      expect(await other.caller.report.saved.list()).toEqual([]);
+      await expect(other.caller.report.saved.delete({ id: saved.id })).rejects.toMatchObject({ code: "NOT_FOUND" });
+    }
+    expect(await alice.caller.report.saved.list()).toHaveLength(1);
+  });
+
+  it("validates the name and the config, and caps how many a person keeps", async () => {
+    const alice = await person("Alice");
+    await expect(alice.caller.report.saved.save({ name: "   ", config })).rejects.toThrow();
+    await expect(alice.caller.report.saved.save({ name: "x", config: { ...config, tab: "bogus" as never } })).rejects.toThrow();
+    await expect(alice.caller.report.saved.save({ name: "x", config: { ...config, range: { kind: "custom", from: "2026-03-01", to: "2026-01-01" } } })).rejects.toThrow();
+    await expect(alice.caller.report.saved.save({ name: "x", config: { ...config, range: { kind: "preset", preset: "next-year" as never } } })).rejects.toThrow();
+    for (let i = 0; i < 50; i++) await alice.caller.report.saved.save({ name: `r${i}`, config });
+    await expect(alice.caller.report.saved.save({ name: "one too many", config })).rejects.toMatchObject({ code: "BAD_REQUEST" });
+  });
+
+  it("needs a session", async () => {
+    await expect(callerFor(db, null).report.saved.list()).rejects.toMatchObject({ code: "UNAUTHORIZED" });
   });
 });

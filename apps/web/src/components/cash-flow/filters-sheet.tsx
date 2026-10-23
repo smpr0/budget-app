@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { checkState, selectionToFilter, toggleIds } from "@budget/core";
 import { CASH_FLOW_UNCATEGORIZED, type CashFlowFilter } from "@budget/validators";
@@ -6,9 +6,11 @@ import { SlidersHorizontalIcon } from "lucide-react";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 
 export type FilterAccount = { id: string; name: string };
+export type FilterMerchant = { key: string; name: string; count: number };
 export type FilterGroup = { id: string; name: string; categories: { id: string; name: string }[] };
 
 function Check({ label, state, onChange, indent }: { label: string; state: "checked" | "unchecked" | "indeterminate"; onChange: () => void; indent?: boolean }) {
@@ -35,11 +37,14 @@ function Check({ label, state, onChange, indent }: { label: string; state: "chec
 export function FiltersSheet({
   accounts,
   groups,
+  merchants,
   value,
   onApply,
 }: {
   accounts: readonly FilterAccount[];
   groups: readonly FilterGroup[];
+  /** When given, the panel also offers "only these merchants". */
+  merchants?: readonly FilterMerchant[];
   value: CashFlowFilter;
   onApply: (value: CashFlowFilter) => void;
 }) {
@@ -48,13 +53,18 @@ export function FiltersSheet({
   const allCategoryIds = [...groups.flatMap((g) => g.categories.map((c) => c.id)), CASH_FLOW_UNCATEGORIZED];
   const [accountSel, setAccountSel] = useState<Set<string>>(new Set());
   const [categorySel, setCategorySel] = useState<Set<string>>(new Set());
+  const [merchantSel, setMerchantSel] = useState<Set<string>>(new Set());
+  const [search, setSearch] = useState("");
 
-  const activeCount = (value.accountIds ? 1 : 0) + (value.categoryIds ? 1 : 0);
+  const activeCount = (value.accountIds ? 1 : 0) + (value.categoryIds ? 1 : 0) + (value.merchants?.length ? 1 : 0);
+  const shownMerchants = (merchants ?? []).filter((m) => m.name.toLowerCase().includes(search.trim().toLowerCase())).slice(0, 60);
 
   function onOpenChange(next: boolean) {
     if (next) {
       setAccountSel(new Set(value.accountIds ?? allAccountIds));
       setCategorySel(new Set(value.categoryIds ?? allCategoryIds));
+      setMerchantSel(new Set(value.merchants ?? []));
+      setSearch("");
     }
     setOpen(next);
   }
@@ -97,6 +107,16 @@ export function FiltersSheet({
             })}
             <Check label="Uncategorized" state={categorySel.has(CASH_FLOW_UNCATEGORIZED) ? "checked" : "unchecked"} onChange={() => setCategorySel(toggleIds([CASH_FLOW_UNCATEGORIZED], categorySel))} />
           </section>
+          {merchants && (
+            <section aria-labelledby="cf-merchants">
+              <h3 id="cf-merchants" className="mb-1 text-sm font-semibold">Merchants</h3>
+              <p className="mb-2 text-xs text-muted-foreground">{merchantSel.size === 0 ? "All merchants. Tick some to count only those." : `${merchantSel.size} chosen`}</p>
+              <Input type="search" aria-label="Search merchants" placeholder="Search merchants" value={search} onChange={(event) => setSearch(event.target.value)} className="mb-1" />
+              {shownMerchants.map((merchant) => (
+                <Check key={merchant.key} indent label={`${merchant.name} (${merchant.count})`} state={merchantSel.has(merchant.key) ? "checked" : "unchecked"} onChange={() => setMerchantSel(toggleIds([merchant.key], merchantSel))} />
+              ))}
+            </section>
+          )}
         </div>
         <SheetFooter className="flex-row justify-between gap-2 border-t">
           <Button
@@ -111,7 +131,7 @@ export function FiltersSheet({
           <Button
             disabled={nothingChosen}
             onClick={() => {
-              onApply({ accountIds: selectionToFilter(allAccountIds, accountSel), categoryIds: selectionToFilter(allCategoryIds, categorySel) });
+              onApply({ accountIds: selectionToFilter(allAccountIds, accountSel), categoryIds: selectionToFilter(allCategoryIds, categorySel), merchants: merchantSel.size > 0 ? [...merchantSel] : undefined });
               setOpen(false);
             }}
           >

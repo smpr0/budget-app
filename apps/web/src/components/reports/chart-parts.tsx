@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { type ReactNode, useCallback, useState, useSyncExternalStore } from "react";
 
@@ -99,12 +99,12 @@ export function ChartCard({
 }
 
 /** One row per series. A single series needs no legend: the card title already names it. */
-export function Legend({ items }: { items: { label: string; className: string }[] }) {
+export function Legend({ items }: { items: { label: string; className?: string; /** A CSS color, for series that have no Tailwind color class. */ color?: string }[] }) {
   return (
     <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
       {items.map((item) => (
         <li key={item.label} className="flex items-center gap-1.5">
-          <span aria-hidden className={cn("size-2.5 rounded-[3px]", item.className)} />
+          <span aria-hidden className={cn("size-2.5 rounded-[3px]", item.className)} style={item.color ? { background: item.color } : undefined} />
           {item.label}
         </li>
       ))}
