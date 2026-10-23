@@ -10,12 +10,10 @@ import {
   netWorthDailySeries,
   netWorthRangeStart,
   percentChange,
-  recapWeeks,
   setWidgetEnabled,
   spendingTrendSeries,
   splitColumns,
   visibleWidgets,
-  weekStart,
 } from "./dashboard";
 
 describe("default layout", () => {
@@ -85,15 +83,15 @@ describe("isCompleteDashboardLayout", () => {
 
 describe("editing a layout", () => {
   it("shows only enabled widgets, in order", () => {
-    const layout = setWidgetEnabled(moveWidget(defaultDashboardLayout(), 7, 0), "transactions", false);
-    expect(visibleWidgets(layout)).toEqual(["net_worth", "weekly_recap", "budget", "investments", "goals", "recurring", "spending_trend"]);
+    const layout = setWidgetEnabled(moveWidget(defaultDashboardLayout(), 6, 0), "transactions", false);
+    expect(visibleWidgets(layout)).toEqual(["net_worth", "budget", "investments", "goals", "recurring", "spending_trend"]);
   });
 
   it("moves a widget up and down without changing the others' settings", () => {
     const layout = defaultDashboardLayout();
-    expect(moveWidget(layout, 0, 2).map((item) => item.id).slice(0, 3)).toEqual(["weekly_recap", "budget", "transactions"]);
-    expect(moveWidget(layout, 2, 0).map((item) => item.id).slice(0, 3)).toEqual(["budget", "transactions", "weekly_recap"]);
-    expect(moveWidget(layout, 3, 99).at(-1)?.id).toBe("investments");
+    expect(moveWidget(layout, 0, 2).map((item) => item.id).slice(0, 3)).toEqual(["budget", "investments", "transactions"]);
+    expect(moveWidget(layout, 2, 0).map((item) => item.id).slice(0, 3)).toEqual(["investments", "transactions", "budget"]);
+    expect(moveWidget(layout, 3, 99).at(-1)?.id).toBe("goals");
     expect(moveWidget(layout, 99, 0)).toEqual(layout);
     expect(moveWidget(layout, 0, 3)).toHaveLength(layout.length);
   });
@@ -126,21 +124,6 @@ describe("splitColumns", () => {
     const [left, right] = splitColumns(["transactions", "budget", "recurring", "goals"]);
     expect(left).toEqual(["transactions", "budget"]);
     expect(right).toEqual(["recurring", "goals"]);
-  });
-});
-
-describe("weeks", () => {
-  it("starts a week on Sunday", () => {
-    expect(weekStart("2026-10-22")).toBe("2026-10-18"); // a Thursday
-    expect(weekStart("2026-10-18")).toBe("2026-10-18"); // the Sunday itself
-    expect(weekStart("2026-10-24")).toBe("2026-10-18"); // the Saturday
-  });
-
-  it("finds the last full week and the one before it", () => {
-    expect(recapWeeks("2026-10-22")).toEqual({ from: "2026-10-11", to: "2026-10-17", previousFrom: "2026-10-04", previousTo: "2026-10-10" });
-    // On a Sunday the week that just ended is the last full one.
-    expect(recapWeeks("2026-10-18").to).toBe("2026-10-17");
-    expect(recapWeeks("2026-01-02")).toMatchObject({ from: "2025-12-21", to: "2025-12-27" });
   });
 });
 

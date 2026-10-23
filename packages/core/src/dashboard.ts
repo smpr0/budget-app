@@ -5,7 +5,6 @@ import type { Cents } from "./money";
 /** Every widget the dashboard can show, in the order a new person sees them. */
 export const DASHBOARD_WIDGET_IDS = [
   "transactions",
-  "weekly_recap",
   "budget",
   "investments",
   "goals",
@@ -26,7 +25,6 @@ export type DashboardWidgetInfo = {
 
 export const DASHBOARD_WIDGETS: Record<DashboardWidgetId, DashboardWidgetInfo> = {
   transactions: { label: "Transactions", defaultEnabled: true, weight: 6 },
-  weekly_recap: { label: "Weekly Recap", defaultEnabled: true, weight: 4 },
   budget: { label: "Budget", defaultEnabled: true, weight: 5 },
   investments: { label: "Investments", defaultEnabled: true, weight: 5 },
   goals: { label: "Savings goals", defaultEnabled: true, weight: 5 },
@@ -112,26 +110,6 @@ export function splitColumns(ids: readonly DashboardWidgetId[]): [DashboardWidge
   // A lone widget stays on the left; with two or more, both columns get at least one.
   const cut = ids.length >= 2 ? Math.min(Math.max(best, 1), ids.length - 1) : ids.length;
   return [ids.slice(0, cut), ids.slice(cut)];
-}
-
-// ---------------------------------------------------------------------------------------------------------------------
-// Weeks
-// ---------------------------------------------------------------------------------------------------------------------
-
-/** Weeks run Sunday to Saturday. The day of the week of a date: 0 is Sunday. */
-export function dayOfWeek(date: DateString): number {
-  return new Date(`${date}T00:00:00Z`).getUTCDay();
-}
-
-/** The Sunday that starts the week containing `date`. */
-export function weekStart(date: DateString): DateString {
-  return addDays(date, -dayOfWeek(date));
-}
-
-/** The last full week (Sunday to Saturday) before `today`, and the one before it, for comparing. */
-export function recapWeeks(today: DateString): { from: DateString; to: DateString; previousFrom: DateString; previousTo: DateString } {
-  const from = addDays(weekStart(today), -7);
-  return { from, to: addDays(from, 6), previousFrom: addDays(from, -7), previousTo: addDays(from, -1) };
 }
 
 // ---------------------------------------------------------------------------------------------------------------------

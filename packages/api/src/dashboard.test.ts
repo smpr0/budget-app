@@ -1,4 +1,4 @@
-import { addDays, addMonths, defaultDashboardLayout, monthOf, recapWeeks, toUtcDateString } from "@budget/core";
+import { addDays, addMonths, defaultDashboardLayout, monthOf, toUtcDateString } from "@budget/core";
 import { accounts, dashboardLayouts, eq, type Database } from "@budget/db";
 import { beforeAll, describe, expect, it } from "vitest";
 
@@ -77,7 +77,7 @@ describe("dashboard layout", () => {
     const { token } = await a.caller.household.createInvite();
     await b.caller.household.join({ token });
     await a.caller.dashboard.saveLayout({ layout: defaultDashboardLayout().map((item) => ({ ...item, enabled: item.id === "goals" })) });
-    expect((await b.caller.dashboard.layout()).filter((item) => item.enabled)).toHaveLength(8);
+    expect((await b.caller.dashboard.layout()).filter((item) => item.enabled)).toHaveLength(7);
   });
 
   it("is removed with the person", async () => {
@@ -161,63 +161,6 @@ describe("dashboard.netWorthTrend", () => {
     const b = await person("Bob");
     await newAccount(a, "Checking", "checking", 5_000_00);
     expect(await b.caller.dashboard.netWorthTrend({ range: "1m" })).toMatchObject({ hasAccounts: false, netWorthCents: 0 });
-  });
-});
-
-describe("dashboard.weeklyRecap", () => {
-  it("compares the last full week with the week before and lists what is coming", async () => {
-    const a = await person();
-    const checking = await newAccount(a, "Checking", "checking", 1_000_00);
-    const weeks = recapWeeks(today);
-    await spend(a, checking.id, weeks.from, -30_00);
-    await spend(a, checking.id, weeks.to, -20_00);
-    await spend(a, checking.id, weeks.to, 200_00, "Paycheck");
-    await spend(a, checking.id, weeks.previousFrom, -40_00);
-    await spend(a, checking.id, today, -999_00, "This week"); // after the recap week
-
-    const recap = await a.caller.dashboard.weeklyRecap();
-    expect(recap).toMatchObject({
-      from: weeks.from,
-      to: weeks.to,
-      hasData: true,
-      spentCents: 50_00,
-      incomeCents: 200_00,
-      previousSpentCents: 40_00,
-      netWorthChangeCents: 150_00,
-      previousNetWorthChangeCents: -40_00,
-    });
-    expect(recap.netWorthCents).toBe(1_000_00 - 40_00 - 50_00 + 200_00);
-    expect(recap.upcoming).toEqual([]);
-  });
-
-  it("lists confirmed bills due in the next seven days, and nobody else's", async () => {
-    const a = await person("Alice");
-    const b = await person("Bob");
-    const checking = await newAccount(a, "Checking", "checking", 500_00);
-    await a.caller.recurring.create({
-      merchant: "Rent",
-      kind: "expense",
-      frequency: "monthly",
-      amountCents: 90_00,
-      variable: false,
-      nextDate: addDays(today, 2),
-      accountId: checking.id,
-      categoryId: null,
-    });
-    await a.caller.recurring.create({
-      merchant: "Gym",
-      kind: "expense",
-      frequency: "monthly",
-      amountCents: 30_00,
-      variable: false,
-      nextDate: addDays(today, 20),
-      accountId: checking.id,
-      categoryId: null,
-    });
-
-    const recap = await a.caller.dashboard.weeklyRecap();
-    expect(recap.upcoming.map((item) => [item.merchant, item.amountCents, item.nextDate])).toEqual([["Rent", 90_00, addDays(today, 2)]]);
-    expect((await b.caller.dashboard.weeklyRecap()).upcoming).toEqual([]);
   });
 });
 

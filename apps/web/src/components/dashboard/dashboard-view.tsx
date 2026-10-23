@@ -21,11 +21,9 @@ import { NetWorthWidget } from "./net-worth-widget";
 import { RecurringWidget } from "./recurring-widget";
 import { SpendingTrendWidget } from "./spending-trend-widget";
 import { TransactionsWidget } from "./transactions-widget";
-import { WeeklyRecapWidget } from "./weekly-recap-widget";
 
 const WIDGETS: Record<DashboardWidgetId, ComponentType> = {
   transactions: TransactionsWidget,
-  weekly_recap: WeeklyRecapWidget,
   budget: BudgetWidget,
   investments: InvestmentsWidget,
   goals: GoalsWidget,

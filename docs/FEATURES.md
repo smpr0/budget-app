@@ -156,7 +156,7 @@ All procedures except sign-in are `protectedProcedure`: they require a session, 
 | `rule` | `list`, `create`, `update`, `delete`, `reorder`, `applyToUncategorized` |
 | `budget` | `month` (also returns `hiddenAccountCount`, `goals`, one line per active goal, plus `goalsCents` and `leftCents`), `set`, `clear` |
 | `report` | `netWorth`, `cashFlow`, `spendingByCategory` (each also returns `hiddenAccountCount`) |
-| `dashboard` | `summary`, `layout` / `saveLayout` (the person's widget layout), `netWorthTrend` (daily net worth over 1M / 3M / 6M / 1Y), `spendingTrend`, `weeklyRecap`, `investments`, `gettingStarted` |
+| `dashboard` | `summary`, `layout` / `saveLayout` (the person's widget layout), `netWorthTrend` (daily net worth over 1M / 3M / 6M / 1Y), `spendingTrend`, `investments`, `gettingStarted` |
 | `recurring` | `list` (with status for today; dismissed on request), `scan`, `confirm`, `dismiss`, `create`, `update`, `acknowledgePrice`, `delete` |
 | `goal` | `list` (with progress, needed amount, pace, projection and standing; archived on request), `create`, `update` (links replaced as a whole), `complete`, `archive`, `reopen`, `delete` |
 | `bank` | `status` (is it configured), `list` (connections with their accounts; never the token), `linkToken` (new bank, or `itemId` to sign in again), `exchange`, `sync`, `syncAll`, `remove` |
@@ -174,7 +174,6 @@ The dashboard (`/dashboard`) is a set of widgets in two columns on wide screens 
 | Widget | What it shows |
 | --- | --- |
 | Transactions | The 5 most recent, with a filter (all, spending, income, uncategorized); each row links to Transactions. |
-| Weekly Recap | The last full week (Sunday to Saturday): net worth and spending against the week before, income, and the recurring bills and paychecks due in the next 7 days. |
 | Budget | This month: income earned (only spending is budgeted, so income has no plan), expenses spent against budgeted with a bar, what is left after goals, and spending outside the budget. |
 | Investments | The investment accounts and their balances. **The app has no holdings or prices yet**, so there is no "today's change" and no top movers: the widget says so instead of showing numbers. |
 | Savings goals | Active and completed goals with status, progress bar and pace ("a month lately", from the linked accounts' last three full months). |

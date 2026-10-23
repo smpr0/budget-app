@@ -1,5 +1,4 @@
 import {
-  addDays,
   addMonths,
   gettingStartedSteps,
   mergeDashboardLayout,
@@ -8,7 +7,6 @@ import {
   netWorthDailySeries,
   netWorthRangeStart,
   percentChange,
-  recapWeeks,
   spendingTrendSeries,
   toUtcDateString,
 } from "@budget/core";
@@ -16,7 +14,6 @@ import { and, budgets, count, dashboardLayouts, eq, gte, goals, isNull, lt, recu
 import { dashboardLayoutInput, netWorthTrendInput } from "@budget/validators";
 
 import { accountDailyHistory, countHiddenAccounts, dailyCashFlow, inVisibleAccount, listAccountsWithBalances, listTransactions } from "../queries";
-import { listRecurring } from "../recurring";
 import { createTRPCRouter, protectedProcedure } from "../trpc";
 
 // "Today" is the UTC date until there is a per-user time zone, like "this month" elsewhere.
@@ -130,45 +127,6 @@ export const dashboardRouter = createTRPCRouter({
       thisMonthCents: todayPoint?.thisMonthCents ?? 0,
       /** Spent last month by this day of the month. */
       lastMonthSameDayCents: todayPoint?.lastMonthCents ?? 0,
-      hiddenAccountCount,
-    };
-  }),
-
-  /**
-   * Last full week (Sunday to Saturday) against the week before: how net worth and spending moved, and which
-   * recurring bills and paychecks fall in the next seven days.
-   */
-  weeklyRecap: protectedProcedure.query(async ({ ctx }) => {
-    const now = today();
-    const weeks = recapWeeks(now);
-    const startOfSeries = addDays(weeks.previousFrom, -1);
-    const [accounts, flow, recurring, hiddenAccountCount] = await Promise.all([
-      accountDailyHistory(ctx.db, ctx.scope, { from: startOfSeries, to: weeks.to }),
-      dailyCashFlow(ctx.db, ctx.scope, { from: weeks.previousFrom, to: weeks.to }),
-      listRecurring({ db: ctx.db, scope: ctx.scope, today: now, includeDismissed: false }),
-      countHiddenAccounts(ctx.db, ctx.scope),
-    ]);
-
-    const netWorthOn = new Map(netWorthDailySeries(accounts, startOfSeries, weeks.to).map((point) => [point.date, point.netWorthCents]));
-    const nw = (date: string) => netWorthOn.get(date) ?? 0;
-    const sum = (from: string, to: string, field: "spentCents" | "incomeCents") =>
-      flow.filter((row) => row.date >= from && row.date <= to).reduce((total, row) => total + row[field], 0);
-
-    const horizon = addDays(now, 6);
-    return {
-      from: weeks.from,
-      to: weeks.to,
-      hasData: accounts.length > 0,
-      netWorthCents: nw(weeks.to),
-      netWorthChangeCents: nw(weeks.to) - nw(weeks.previousTo),
-      previousNetWorthChangeCents: nw(weeks.previousTo) - nw(startOfSeries),
-      spentCents: sum(weeks.from, weeks.to, "spentCents"),
-      previousSpentCents: sum(weeks.previousFrom, weeks.previousTo, "spentCents"),
-      incomeCents: sum(weeks.from, weeks.to, "incomeCents"),
-      upcoming: recurring
-        .filter((item) => item.status === "confirmed" && item.billStatus !== "paid" && item.nextDate >= now && item.nextDate <= horizon)
-        .sort((a, b) => a.nextDate.localeCompare(b.nextDate))
-        .map((item) => ({ id: item.id, merchant: item.merchant, kind: item.kind, amountCents: Math.abs(item.expectedAmountCents), nextDate: item.nextDate })),
       hiddenAccountCount,
     };
   }),
