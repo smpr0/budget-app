@@ -5,6 +5,7 @@ import {
   isLiability,
   summarizeNetWorth,
   type CategorizationRule,
+  type DailyNetWorthAccount,
   type NetWorthAccount,
 } from "@budget/core";
 import {
@@ -326,5 +327,64 @@ export async function netWorthInputs(db: Database, scope: Scope, range: { from: 
     isLiability,
     balanceBeforeCents,
     changeByMonth,
+  }));
+}
+
+/**
+ * Money in and money out per calendar day between two dates (inclusive), leaving out transfers, defined like
+ * `monthlyCashFlow`. Days with no transactions are absent; `date` is "YYYY-MM-DD".
+ */
+export async function dailyCashFlow(db: Database, scope: Scope, range: { from: string; to: string }) {
+  const rows = await db
+    .select({
+      date: transactions.date,
+      incomeCents: sql<string>`coalesce(sum(case when ${transactions.amountCents} > 0 then ${transactions.amountCents} else 0 end), 0)`,
+      spentCents: sql<string>`coalesce(sum(case when ${transactions.amountCents} < 0 then -${transactions.amountCents} else 0 end), 0)`,
+    })
+    .from(transactions)
+    .leftJoin(categories, eq(categories.id, transactions.categoryId))
+    .leftJoin(categoryGroups, eq(categoryGroups.id, categories.groupId))
+    .where(
+      and(
+        eq(transactions.householdId, scope.householdId),
+        inVisibleAccount(scope),
+        gte(transactions.date, range.from),
+        lte(transactions.date, range.to),
+        isNull(transactions.transferId),
+        sql`${categoryGroups.kind} is distinct from 'transfer'`,
+      ),
+    )
+    .groupBy(transactions.date);
+  return rows.map((row) => ({ date: row.date, incomeCents: Number(row.incomeCents), spentCents: Number(row.spentCents) }));
+}
+
+/**
+ * Like `accountBalanceHistory`, but the change is per day: each account's balance before `range.from` and what its
+ * transactions added on each date of the range. Transfers are included. The daily net worth chart reads this.
+ */
+export async function accountDailyHistory(db: Database, scope: Scope, range: { from: string; to: string }): Promise<DailyNetWorthAccount[]> {
+  const [accountRows, before, changes] = await Promise.all([
+    db
+      .select({ id: accounts.id, type: accounts.type, openingBalanceCents: accounts.openingBalanceCents })
+      .from(accounts)
+      .where(visibleAccount(scope))
+      .orderBy(accounts.createdAt),
+    db
+      .select({ accountId: transactions.accountId, totalCents: sql<string>`sum(${transactions.amountCents})` })
+      .from(transactions)
+      .where(and(eq(transactions.householdId, scope.householdId), inVisibleAccount(scope), lt(transactions.date, range.from)))
+      .groupBy(transactions.accountId),
+    db
+      .select({ accountId: transactions.accountId, date: transactions.date, totalCents: sql<string>`sum(${transactions.amountCents})` })
+      .from(transactions)
+      .where(and(eq(transactions.householdId, scope.householdId), inVisibleAccount(scope), gte(transactions.date, range.from), lte(transactions.date, range.to)))
+      .groupBy(transactions.accountId, transactions.date),
+  ]);
+
+  const beforeByAccount = new Map(before.map((row) => [row.accountId, Number(row.totalCents)]));
+  return accountRows.map((account) => ({
+    isLiability: isLiability(account.type),
+    balanceBeforeCents: account.openingBalanceCents + (beforeByAccount.get(account.id) ?? 0),
+    changeByDate: Object.fromEntries(changes.filter((row) => row.accountId === account.id).map((row) => [row.date, Number(row.totalCents)])),
   }));
 }

@@ -65,6 +65,7 @@ export function ChartCard({
   chart,
   table,
   updating,
+  action,
 }: {
   title: string;
   summary?: ReactNode;
@@ -72,6 +73,8 @@ export function ChartCard({
   chart: ReactNode;
   table: ReactNode;
   updating?: boolean;
+  /** An extra control beside the chart/table switch, such as a range picker. */
+  action?: ReactNode;
 }) {
   const [view, setView] = useState<"chart" | "table">("chart");
 
@@ -82,7 +85,10 @@ export function ChartCard({
           <CardTitle>{title}</CardTitle>
           {summary && <CardDescription>{summary}</CardDescription>}
         </div>
-        <ViewToggle view={view} onChange={setView} />
+        <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
+          {action}
+          <ViewToggle view={view} onChange={setView} />
+        </div>
       </CardHeader>
       <CardContent className={cn("flex flex-col gap-3 transition-opacity", updating && "opacity-60")}>
         {view === "chart" && legend}

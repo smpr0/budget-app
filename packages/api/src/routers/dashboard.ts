@@ -1,8 +1,23 @@
-import { monthBounds, toUtcDateString } from "@budget/core";
-import { and, categories, categoryGroups, eq, gte, isNull, lt, sql, transactions } from "@budget/db";
+import {
+  addMonths,
+  gettingStartedSteps,
+  mergeDashboardLayout,
+  monthBounds,
+  monthOf,
+  netWorthDailySeries,
+  netWorthRangeStart,
+  percentChange,
+  spendingTrendSeries,
+  toUtcDateString,
+} from "@budget/core";
+import { and, budgets, count, dashboardLayouts, eq, gte, goals, isNull, lt, recurringItems, sql, transactions, categories, categoryGroups } from "@budget/db";
+import { dashboardLayoutInput, netWorthTrendInput } from "@budget/validators";
 
-import { inVisibleAccount, listAccountsWithBalances, listTransactions } from "../queries";
+import { accountDailyHistory, countHiddenAccounts, dailyCashFlow, inVisibleAccount, listAccountsWithBalances, listTransactions } from "../queries";
 import { createTRPCRouter, protectedProcedure } from "../trpc";
+
+// "Today" is the UTC date until there is a per-user time zone, like "this month" elsewhere.
+const today = () => toUtcDateString(new Date());
 
 export const dashboardRouter = createTRPCRouter({
   /**
@@ -48,5 +63,110 @@ export const dashboardRouter = createTRPCRouter({
       cashFlowCents: incomeCents - spentCents,
       recent: recent.items,
     };
+  }),
+
+  /**
+   * The signed-in person's dashboard layout: every widget, in order, with whether it is on. Someone who never
+   * customized gets the default; widgets added since they saved appear at the end.
+   */
+  layout: protectedProcedure.query(async ({ ctx }) => {
+    const [row] = await ctx.db.select({ layout: dashboardLayouts.layout }).from(dashboardLayouts).where(eq(dashboardLayouts.userId, ctx.scope.userId));
+    return mergeDashboardLayout(row?.layout);
+  }),
+
+  /** Saves the signed-in person's dashboard layout (one row per person; household members have their own). */
+  saveLayout: protectedProcedure.input(dashboardLayoutInput).mutation(async ({ ctx, input }) => {
+    const { userId } = ctx.scope;
+    await ctx.db
+      .insert(dashboardLayouts)
+      .values({ userId, layout: input.layout })
+      .onConflictDoUpdate({ target: dashboardLayouts.userId, set: { layout: input.layout, updatedAt: new Date() } });
+    return mergeDashboardLayout(input.layout);
+  }),
+
+  /**
+   * Net worth at the end of each day over a range ending today, with the change from the first day. The percentage
+   * is null when the net worth at the start was zero.
+   */
+  netWorthTrend: protectedProcedure.input(netWorthTrendInput).query(async ({ ctx, input }) => {
+    const to = today();
+    const from = netWorthRangeStart(input.range, to);
+    const [accounts, hiddenAccountCount] = await Promise.all([accountDailyHistory(ctx.db, ctx.scope, { from, to }), countHiddenAccounts(ctx.db, ctx.scope)]);
+    const points = netWorthDailySeries(accounts, from, to);
+    const first = points[0]?.netWorthCents ?? 0;
+    const last = points[points.length - 1]?.netWorthCents ?? 0;
+    return {
+      points,
+      netWorthCents: last,
+      changeCents: last - first,
+      changePercent: percentChange(first, last),
+      hasAccounts: accounts.length > 0,
+      hiddenAccountCount,
+    };
+  }),
+
+  /**
+   * Spending so far this month against last month, day by day (running totals, transfers left out). Also what had
+   * been spent by this day of last month, to compare like with like.
+   */
+  spendingTrend: protectedProcedure.query(async ({ ctx }) => {
+    const now = today();
+    const month = monthOf(now);
+    const lastMonth = addMonths(month, -1);
+    const [rows, hiddenAccountCount] = await Promise.all([
+      dailyCashFlow(ctx.db, ctx.scope, { from: `${lastMonth}-01`, to: now }),
+      countHiddenAccounts(ctx.db, ctx.scope),
+    ]);
+    const points = spendingTrendSeries(rows.map((row) => ({ date: row.date, spentCents: row.spentCents })), now);
+    const todayPoint = points[Number(now.slice(8, 10)) - 1];
+    return {
+      month,
+      lastMonth,
+      points,
+      /** Spent so far this month. */
+      thisMonthCents: todayPoint?.thisMonthCents ?? 0,
+      /** Spent last month by this day of the month. */
+      lastMonthSameDayCents: todayPoint?.lastMonthCents ?? 0,
+      hiddenAccountCount,
+    };
+  }),
+
+  /**
+   * Investment accounts and their balances. The app doesn't track holdings or prices yet, so there is no daily change
+   * and no list of movers: `holdingsAvailable` says so, and the widget has to say it too instead of showing numbers.
+   */
+  investments: protectedProcedure.query(async ({ ctx }) => {
+    const { items, hiddenAccountCount } = await listAccountsWithBalances(ctx.db, ctx.scope);
+    const accounts = items
+      .filter((account) => account.type === "investment")
+      .map((account) => ({ id: account.id, name: account.name, balanceCents: account.balanceCents }))
+      .sort((a, b) => b.balanceCents - a.balanceCents);
+    return {
+      accounts,
+      totalCents: accounts.reduce((total, account) => total + account.balanceCents, 0),
+      holdingsAvailable: false as const,
+      hiddenAccountCount,
+    };
+  }),
+
+  /** The first steps in the app and which ones this household has done. */
+  gettingStarted: protectedProcedure.query(async ({ ctx }) => {
+    const { householdId } = ctx.scope;
+    const countOf = async (query: PromiseLike<{ n: number }[]>) => (await query)[0]?.n ?? 0;
+    const [accountList, transactionCount, budgetCount, goalCount, trackedRecurring] = await Promise.all([
+      listAccountsWithBalances(ctx.db, ctx.scope),
+      countOf(ctx.db.select({ n: count() }).from(transactions).where(and(eq(transactions.householdId, householdId), inVisibleAccount(ctx.scope)))),
+      countOf(ctx.db.select({ n: count() }).from(budgets).where(eq(budgets.householdId, householdId))),
+      countOf(ctx.db.select({ n: count() }).from(goals).where(eq(goals.householdId, householdId))),
+      countOf(ctx.db.select({ n: count() }).from(recurringItems).where(and(eq(recurringItems.householdId, householdId), eq(recurringItems.status, "confirmed")))),
+    ]);
+    const steps = gettingStartedSteps({
+      accounts: accountList.items.length,
+      transactions: transactionCount,
+      budgets: budgetCount,
+      goals: goalCount,
+      trackedRecurring,
+    });
+    return { steps, doneCount: steps.filter((step) => step.done).length };
   }),
 });

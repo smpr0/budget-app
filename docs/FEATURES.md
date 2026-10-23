@@ -24,7 +24,7 @@ What is built, how it behaves, and which tRPC procedures back it. Architecture i
 | `/forgot-password`, `/reset-password` | Ask for a reset link by email (the answer is the same for any address), then choose a new password from the link (works for one hour, once; signs you out everywhere). |
 | `/sign-in`, `/sign-up`, `/two-factor` | Email + password auth; with two-factor on, a second step takes the 6-digit code or a recovery code. Both forms keep a `?next=` page (an invite link, for example). |
 | `/join/<token>` | An invite link: who invited you, what joining means, and a Join button (needs a fresh account). Signed-out visitors go through sign-in or sign-up and come back. |
-| `/dashboard` | Net worth with its change and a 12-month sparkline, spent / income / cash flow this month, top spending categories this month, recent transactions, and an **Upcoming bills** card (overdue and due within 14 days, plus a link to review newly found recurring charges). |
+| `/dashboard` | A customizable set of widgets (see "Dashboard" below): **Customize** in the header opens a dialog to show or hide each widget and drag them into order; the choice is saved per person. |
 | `/accounts` | Add / edit / delete accounts grouped by type, with balances and assets / liabilities / net worth. Liability accounts take "amount owed" as a positive number. Accounts that came from a bank show a "Synced" badge. In a shared household each shows its owner, a **Private** badge, a menu item to make your own account private or shared, and "N private accounts hidden" under the totals. |
 | `/transactions` | Search and filter, bulk edit, add / edit / delete, add transfer, split, import CSV. |
 | `/transactions/import` | CSV import: pick account and file, map columns, preview with duplicate flags, import. |
@@ -84,7 +84,7 @@ Signing out clears the app's cached data and revokes the session on the server.
 ### Reports
 - **Range:** one preset row above everything (3 / 6 / 12 months, year to date, 24 months, ending at the current UTC month; default 6 months). Everything below re-renders for that range, and while new data loads the previous charts stay on screen dimmed instead of flashing a skeleton. The choice isn't remembered across reloads.
 - **Summary tiles:** net worth at the end of the range with its change since the end of the first month, plus money in, money out and net cash flow. The change is hidden when there are no balances yet.
-- **Charts** (Recharts, `apps/web` only): net worth as a line over a faint wash with the latest month marked; cash flow as paired columns (money in, money out); spending by category as horizontal bars with the value at the tip. Spending shows the top 7 categories and folds the rest into a gray "Other" bar (the dashboard shows the top 5). Hovering shows every value for that month; the same details appear on keyboard focus.
+- **Charts** (Recharts, `apps/web` only): net worth as a line over a faint wash with the latest month marked; cash flow as paired columns (money in, money out); spending by category as horizontal bars with the value at the tip. Spending shows the top 7 categories and folds the rest into a gray "Other" bar. Hovering shows every value for that month; the same details appear on keyboard focus.
 - **Table view:** every chart has a Chart / Table switch. The tables list every value (the category table is not folded), so nothing is reachable only through a tooltip.
 - **Colors:** income blue, spending orange, net worth aqua, "Other" gray. Each entity keeps its color on every page, in light and dark mode. See ARCHITECTURE.md ("Charts").
 - **What the report API computes** (the numbers behind the charts):
@@ -156,13 +156,31 @@ All procedures except sign-in are `protectedProcedure`: they require a session, 
 | `rule` | `list`, `create`, `update`, `delete`, `reorder`, `applyToUncategorized` |
 | `budget` | `month` (also returns `hiddenAccountCount`, `goals`, one line per active goal, plus `goalsCents` and `leftCents`), `set`, `clear` |
 | `report` | `netWorth`, `cashFlow`, `spendingByCategory` (each also returns `hiddenAccountCount`) |
-| `dashboard` | `summary` |
+| `dashboard` | `summary`, `layout` / `saveLayout` (the person's widget layout), `netWorthTrend` (daily net worth over 1M / 3M / 6M / 1Y), `spendingTrend`, `investments`, `gettingStarted` |
 | `recurring` | `list` (with status for today; dismissed on request), `scan`, `confirm`, `dismiss`, `create`, `update`, `acknowledgePrice`, `delete` |
 | `goal` | `list` (with progress, needed amount, pace, projection and standing; archived on request), `create`, `update` (links replaced as a whole), `complete`, `archive`, `reopen`, `delete` |
 | `bank` | `status` (is it configured), `list` (connections with their accounts; never the token), `linkToken` (new bank, or `itemId` to sign in again), `exchange`, `sync`, `syncAll`, `remove` |
 
 Shared queries used by several routers (list filters, duplicate detection, rules loading, per-category totals, cash flow, net-worth inputs) are in `packages/api/src/queries.ts`.
 
+## Dashboard
+
+The dashboard (`/dashboard`) is a set of widgets in two columns on wide screens and one column on a phone. **Customize** (top right) opens "Customize dashboard": one row per widget with a drag handle, its name and an on/off switch, in two columns. Changes apply and save immediately.
+
+- **Reordering:** drag a row (mouse), or focus its handle and press the up or down arrow, or (touch screens) use the small up / down buttons that appear there.
+- **Remembered per person, on the server** (`dashboard_layouts`, one row per user; household members arrange their own). A new person sees every widget except the Getting started guide. Widgets added later appear at the end with their default setting. There is deliberately **no credit score widget**.
+- **Layout:** the shown widgets are cut into a left and a right column where their estimated heights come out closest (`splitColumns` in core); stacked on a phone, left then right is exactly the chosen order.
+
+| Widget | What it shows |
+| --- | --- |
+| Transactions | The 5 most recent, with a filter (all, spending, income, uncategorized); each row links to Transactions. |
+| Budget | This month: income earned (only spending is budgeted, so income has no plan), expenses spent against budgeted with a bar, what is left after goals, and spending outside the budget. |
+| Investments | The investment accounts and their balances. **The app has no holdings or prices yet**, so there is no "today's change" and no top movers: the widget says so instead of showing numbers. |
+| Savings goals | Active and completed goals with status, progress bar and pace ("a month lately", from the linked accounts' last three full months). |
+| Recurring transactions | What is still due this month (overdue included) and the total remaining; scans for new recurring charges when the dashboard opens. |
+| Spending trend | A running total of spending by day, this month against last month (chart plus table twin). |
+| Net worth | Headline, change and percentage over the range, and a daily chart with a range picker (1 month, 3 months, 6 months, 1 year). |
+| Getting started guide | Off by default: five first steps (account, transactions, budget, recurring, goal), ticked off from the household's data. |
 ## What's next
 
 1. **Phase 6 remainder:** run the app on a real iPhone, deploy (Vercel + Neon), then release builds. (Mobile charts will be rebuilt there with a native chart library; the report API, range presets, folding and label helpers in `core` are shared.)

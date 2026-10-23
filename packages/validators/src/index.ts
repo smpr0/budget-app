@@ -1,5 +1,7 @@
 import {
   ACCOUNT_TYPES,
+  DASHBOARD_WIDGET_IDS,
+  NET_WORTH_RANGES,
   isValidDateString,
   isValidMonthString,
   MAX_REPORT_MONTHS,
@@ -282,3 +284,14 @@ export const goalUpdateInput = goalInput.and(z.object({ id }));
 export const goalListInput = z.object({ includeArchived: z.boolean().default(false) }).optional();
 
 export const recurringListInput =z.object({ includeDismissed: z.boolean().default(false) }).optional();
+
+/** The whole dashboard layout, saved as one: every widget exactly once, in the order to show them. */
+export const dashboardLayoutInput = z.object({
+  layout: z
+    .array(z.object({ id: z.enum(DASHBOARD_WIDGET_IDS), enabled: z.boolean() }))
+    .length(DASHBOARD_WIDGET_IDS.length)
+    .refine((items) => new Set(items.map((item) => item.id)).size === items.length, "List each widget once"),
+});
+export type DashboardLayoutInput = z.infer<typeof dashboardLayoutInput>;
+
+export const netWorthTrendInput = z.object({ range: z.enum(NET_WORTH_RANGES.map((item) => item.id) as ["1m", "3m", "6m", "1y"]) });
