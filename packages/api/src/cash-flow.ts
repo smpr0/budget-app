@@ -1,6 +1,6 @@
-import type { FlowRow } from "@budget/core";
-import { and, categories, categoryGroups, eq, gte, inArray, isNull, lte, or, sql, transactionSplits, transactions, type Database, type Scope } from "@budget/db";
-import { CASH_FLOW_UNCATEGORIZED, type CashFlowFilter } from "@budget/validators";
+﻿import type { FlowRow } from "@budget/core";
+import { accounts, and, categories, categoryGroups, eq, gte, inArray, isNull, lte, or, sql, transactionSplits, transactions, user, type Database, type Scope } from "@budget/db";
+import { CASH_FLOW_UNCATEGORIZED, type CashFlowFilter, type DrillTarget } from "@budget/validators";
 
 import { hasSplits, inVisibleAccount } from "./queries";
 
@@ -113,3 +113,80 @@ export async function earliestTransactionDate(db: Database, scope: Scope): Promi
     .where(and(eq(transactions.householdId, scope.householdId), inVisibleAccount(scope)));
   return row?.date ?? null;
 }
+
+// ---- Drill-down ------------------------------------------------------------------------------------------------------
+
+const NONE = CASH_FLOW_UNCATEGORIZED;
+
+/**
+ * The transactions behind one category, group or merchant between two dates, newest first. A split transaction shows
+ * up once per matching part: `shareCents` is the part's amount (or the whole amount for an unsplit one), while
+ * `amountCents`, `categoryId` and `splitCount` describe the transaction itself, like the Transactions list, so a row
+ * can open the usual edit dialog. A merchant counts whole transactions whatever their category. Same rules as the rest
+ * of the page: transfers out, private accounts of others hidden, filters applied.
+ */
+export async function drillRows(db: Database, scope: Scope, range: { from: string; to: string }, target: DrillTarget, filters?: CashFlowFilter) {
+  const merchantKey = target.id.trim().toLowerCase();
+  const wholeTarget =
+    target.kind === "merchant"
+      ? sql`lower(trim(${transactions.merchant})) = ${merchantKey}`
+      : target.id === NONE
+        ? and(isNull(transactions.categoryId), sql`not ${hasSplits}`)
+        : and(target.kind === "category" ? eq(transactions.categoryId, target.id) : eq(categories.groupId, target.id), sql`not ${hasSplits}`);
+
+  const common = {
+    id: transactions.id,
+    accountId: transactions.accountId,
+    accountName: accounts.name,
+    date: transactions.date,
+    amountCents: transactions.amountCents,
+    merchant: transactions.merchant,
+    notes: transactions.notes,
+    transferId: transactions.transferId,
+    updatedAt: transactions.updatedAt,
+    editedByName: user.name,
+    splitCount: sql<number>`(select count(*)::int from ${transactionSplits} where ${transactionSplits.transactionId} = ${transactions.id})`,
+  };
+
+  const whole = await db
+    .select({ ...common, categoryId: transactions.categoryId, categoryName: categories.name, categoryKind: categoryGroups.kind })
+    .from(transactions)
+    .innerJoin(accounts, eq(accounts.id, transactions.accountId))
+    .leftJoin(categories, eq(categories.id, transactions.categoryId))
+    .leftJoin(categoryGroups, eq(categoryGroups.id, categories.groupId))
+    .leftJoin(user, eq(user.id, transactions.updatedBy))
+    .where(and(...parentConditions(scope, range, filters), notTransferKind, wholeTarget, categoryCondition(transactions.categoryId, filters)));
+
+  const parts =
+    target.kind === "merchant"
+      ? []
+      : await db
+          .select({ ...common, shareCents: transactionSplits.amountCents, shareCategoryId: transactionSplits.categoryId, shareCategoryName: categories.name, categoryKind: categoryGroups.kind })
+          .from(transactionSplits)
+          .innerJoin(transactions, eq(transactions.id, transactionSplits.transactionId))
+          .innerJoin(accounts, eq(accounts.id, transactions.accountId))
+          .leftJoin(categories, eq(categories.id, transactionSplits.categoryId))
+          .leftJoin(categoryGroups, eq(categoryGroups.id, categories.groupId))
+          .leftJoin(user, eq(user.id, transactions.updatedBy))
+          .where(
+            and(
+              ...parentConditions(scope, range, filters),
+              notTransferKind,
+              target.id === NONE
+                ? isNull(transactionSplits.categoryId)
+                : target.kind === "category"
+                  ? eq(transactionSplits.categoryId, target.id)
+                  : eq(categories.groupId, target.id),
+              categoryCondition(transactionSplits.categoryId, filters),
+            ),
+          );
+
+  const rows = [
+    ...whole.map((row) => ({ ...row, shareCents: row.amountCents, shareCategoryName: row.categoryName })),
+    // The parent of a split has no category of its own.
+    ...parts.map(({ shareCategoryId: _part, ...row }) => ({ ...row, categoryId: null as string | null, categoryName: null as string | null })),
+  ];
+  return rows.sort((a, b) => b.date.localeCompare(a.date));
+}
+
+export type DrillRowResult = Awaited<ReturnType<typeof drillRows>>[number];

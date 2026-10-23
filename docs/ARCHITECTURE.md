@@ -1,4 +1,4 @@
-# Architecture
+﻿# Architecture
 
 How the Budget App is put together and why. For day-to-day rules and conventions (what an AI assistant or a new contributor must follow), see [`CLAUDE.md`](../CLAUDE.md). For what each feature does and the API surface, see [`FEATURES.md`](FEATURES.md).
 
@@ -7,27 +7,27 @@ How the Budget App is put together and why. For day-to-day rules and conventions
 A personal finance app (accounts, transactions, budgets, reports). It is a **responsive web app today and will gain an iOS/Android app**, so the code is organised so that everything except the UI can be shared between platforms.
 
 ```
-            ┌──────────────┐        ┌────────────────┐
-            │  apps/web    │        │  apps/mobile   │  (Phase 6, in progress)
-            │  Next.js UI  │        │  Expo / RN UI  │
-            └──────┬───────┘        └───────┬────────┘
-                   │  tRPC over HTTP        │
-                   └───────────┬────────────┘
-                               ▼
-                    ┌─────────────────────┐
-                    │    packages/api     │  tRPC routers: the ONLY place app
-                    │  (session-scoped)   │  data is read or written
-                    └───┬─────────┬───────┘
-          uses          │         │          uses
-   ┌────────────────┐   │         │   ┌─────────────────────┐
-   │ packages/core  │◄──┘         └──►│    packages/db      │
-   │ pure TS logic  │                 │ Drizzle + Postgres  │
-   └────────────────┘                 └─────────────────────┘
-   ┌────────────────┐                 ┌─────────────────────┐
-   │ packages/      │                 │    packages/auth    │
-   │ validators     │                 │ Better Auth (server │
-   │ Zod schemas    │                 │ config + client)    │
-   └────────────────┘                 └─────────────────────┘
+            â”Œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”        â”Œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”
+            â”‚  apps/web    â”‚        â”‚  apps/mobile   â”‚  (Phase 6, in progress)
+            â”‚  Next.js UI  â”‚        â”‚  Expo / RN UI  â”‚
+            â””â”€â”€â”€â”€â”€â”€â”¬â”€â”€â”€â”€â”€â”€â”€â”˜        â””â”€â”€â”€â”€â”€â”€â”€â”¬â”€â”€â”€â”€â”€â”€â”€â”€â”˜
+                   â”‚  tRPC over HTTP        â”‚
+                   â””â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”¬â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”˜
+                               â–¼
+                    â”Œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”
+                    â”‚    packages/api     â”‚  tRPC routers: the ONLY place app
+                    â”‚  (session-scoped)   â”‚  data is read or written
+                    â””â”€â”€â”€â”¬â”€â”€â”€â”€â”€â”€â”€â”€â”€â”¬â”€â”€â”€â”€â”€â”€â”€â”˜
+          uses          â”‚         â”‚          uses
+   â”Œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”   â”‚         â”‚   â”Œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”
+   â”‚ packages/core  â”‚â—„â”€â”€â”˜         â””â”€â”€â–ºâ”‚    packages/db      â”‚
+   â”‚ pure TS logic  â”‚                 â”‚ Drizzle + Postgres  â”‚
+   â””â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”˜                 â””â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”˜
+   â”Œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”                 â”Œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”
+   â”‚ packages/      â”‚                 â”‚    packages/auth    â”‚
+   â”‚ validators     â”‚                 â”‚ Better Auth (server â”‚
+   â”‚ Zod schemas    â”‚                 â”‚ config + client)    â”‚
+   â””â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”˜                 â””â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”˜
 ```
 
 ## Monorepo layout (Turborepo + pnpm workspaces)
@@ -48,7 +48,7 @@ Internal packages export TypeScript source directly (`"exports": { ".": "./src/i
 
 ## Request flow
 
-1. **Browser → server.** Client Components call `useTRPC()` (TanStack Query + tRPC) and hit `POST/GET /api/trpc/[trpc]`, a thin route handler that forwards to `handleTRPCRequest` in `packages/api`. Auth requests go to `/api/auth/[...all]` → `auth.handler`.
+1. **Browser â†’ server.** Client Components call `useTRPC()` (TanStack Query + tRPC) and hit `POST/GET /api/trpc/[trpc]`, a thin route handler that forwards to `handleTRPCRequest` in `packages/api`. Auth requests go to `/api/auth/[...all]` â†’ `auth.handler`.
 2. **Auth and context.** The handler builds a context with the DB, the Better Auth session, the Plaid gateway and `reauth` (the "enter your password again" check, swapped for a fake in tests). `protectedProcedure` rejects signed-out callers and adds `ctx.scope = { userId, householdId }` (looked up from the session; created on first use). `ctx.session.user.id` is the only trusted user id.
 3. **Procedure.** Zod validates input (schemas from `@budget/validators`); the procedure scopes every query by `ctx.scope.householdId` (and hides other members' private accounts through `visibleAccount` / `inVisibleAccount`), checks ownership of any ids the client sends, calls `@budget/core` for calculations, and talks to Postgres through Drizzle.
 4. **Server Components** call procedures directly through `getApi()` (`apps/web/src/trpc/server.ts`), inside `<Suspense>`.
@@ -81,7 +81,7 @@ All finance tables are in `packages/db/src/schema/finance.ts`; auth tables (`use
 
 Bank sync adds columns to two existing tables: `accounts.plaid_item_id` (set null when the connection is removed), `accounts.plaid_account_id` (unique) and `accounts.mask`; `transactions.plaid_transaction_id` (unique per user; null for typed-in and CSV rows).
 
-Migrations are in `packages/db/drizzle/` (`0000_init_auth` … `0012_dashboard-layouts`). `known_devices` (`devices.ts`) holds the device labels used by the new-device email. `dashboard_layouts` (`dashboard.ts`) holds one row per person: a JSON list of `{ id, enabled }` in display order. It is per person, not per household, so (like `known_devices`) it has no `household_id`; always read it through `mergeDashboardLayout` in core. Never edit an applied migration; generate a new one. `0009_households` was hand-edited (before it was applied) to add the columns nullable, backfill a household per existing user, then make them required: `households.test.ts` replays migrations 0000 to 0010 on legacy rows to prove it. Two-factor (`0008`) adds the generated `two_factor` table.
+Migrations are in `packages/db/drizzle/` (`0000_init_auth` â€¦ `0012_dashboard-layouts`). `known_devices` (`devices.ts`) holds the device labels used by the new-device email. `dashboard_layouts` (`dashboard.ts`) holds one row per person: a JSON list of `{ id, enabled }` in display order. It is per person, not per household, so (like `known_devices`) it has no `household_id`; always read it through `mergeDashboardLayout` in core. Never edit an applied migration; generate a new one. `0009_households` was hand-edited (before it was applied) to add the columns nullable, backfill a household per existing user, then make them required: `households.test.ts` replays migrations 0000 to 0010 on legacy rows to prove it. Two-factor (`0008`) adds the generated `two_factor` table.
 
 ### Conventions
 
@@ -106,7 +106,7 @@ Migrations are in `packages/db/drizzle/` (`0000_init_auth` … `0012_dashboard-l
 
 Linking a bank brings its accounts and transactions in automatically, through the same tables, rules and budgets as everything else. Plaid is the provider (free in its sandbox with fake banks; real banks need a paid or Trial plan and an HTTPS deploy). The provider-specific code is isolated, so another provider could replace it.
 
-**Flow.** `bank.linkToken` (server asks Plaid for a short-lived link token) → the browser opens Plaid Link (`react-plaid-link`, only after the token is fetched) → Link returns a one-time public token → `bank.exchange` trades it for an access token, stores it **encrypted**, and runs the first sync. The connection is kept even if that first sync fails; **Sync now** (`bank.sync`, `bank.syncAll`) retries. `bank.remove` revokes the token at Plaid and unlinks the accounts but **keeps the accounts and transactions** as ordinary ones. If a bank asks for a new sign-in the item becomes `login_required`; `bank.linkToken` with an `itemId` opens Link in Plaid's update mode for that same connection, after which the app just syncs (no new token). Linking happens on the web: Plaid's phone SDK needs a native build, so the phone only lists connections and runs Sync now.
+**Flow.** `bank.linkToken` (server asks Plaid for a short-lived link token) â†’ the browser opens Plaid Link (`react-plaid-link`, only after the token is fetched) â†’ Link returns a one-time public token â†’ `bank.exchange` trades it for an access token, stores it **encrypted**, and runs the first sync. The connection is kept even if that first sync fails; **Sync now** (`bank.sync`, `bank.syncAll`) retries. `bank.remove` revokes the token at Plaid and unlinks the accounts but **keeps the accounts and transactions** as ordinary ones. If a bank asks for a new sign-in the item becomes `login_required`; `bank.linkToken` with an `itemId` opens Link in Plaid's update mode for that same connection, after which the app just syncs (no new token). Linking happens on the web: Plaid's phone SDK needs a native build, so the phone only lists connections and runs Sync now.
 
 **Files.**
 - `packages/api/src/plaid.ts`: the `PlaidGateway` interface (plain data, Plaid's decimal dollars) and the real implementation over the SDK. Failures are reduced to a `PlaidApiError` code, because the SDK's own errors carry the request, including the access token and secret. `getPlaidConfig()` returns the gateway plus the encryption key, or null when any of the four env vars is missing (then the whole feature is off). The tRPC context carries it as `ctx.plaid`, so tests inject a fake.
@@ -147,7 +147,7 @@ Two "plan" features built on the existing data, with **no AI** (AI categorisatio
 
 **Behaviours worth knowing:**
 - Detection works on the newest run of steady amounts, so a new price waits until it has repeated; the price change on a *tracked* item is caught by `findPayment` (within 20% of the old amount) instead.
-- A payment late by any amount still clears an overdue bill; the spec's ±5 days is only the early side.
+- A payment late by any amount still clears an overdue bill; the spec's Â±5 days is only the early side.
 - Twice-a-month dates are approximate (a 15th/last-day pattern drifts by a day in some months, inside the matching window).
 - A goal counts for the budget only from the month it was created to the month of its target date; completed and archived goals set nothing aside.
 - "Today" and "this month" are UTC until there is a user time zone setting.
@@ -172,7 +172,8 @@ Recharts is used in `apps/web` only (`src/components/reports/`); the mobile app 
 - **Filters sit in one row above the charts** and scope everything below. While a new range loads, the previous render stays on screen dimmed (`keepPreviousData`), so nothing flashes or jumps.
 - **Charts render only in the browser** (`ClientOnly`). They measure their container, so server rendering would produce nothing useful, and it keeps them clear of Next.js's prerender rules about unstable values. The placeholder has the chart's height, so the page doesn't jump.
 - **Axis labels fit their container**: `useLabelCapacity` measures the chart's width and `labelledMonths` picks every Nth month counted back from the latest, so spacing is even and the current month is always labelled. Letting Recharts drop colliding labels gave uneven gaps.
-- **Cash Flow page** (`src/components/cash-flow/`): all decisions are in `packages/core/src/cash-flow.ts` with tests (period keys `2026-10` / `2026-Q4` / `2026`, bounds and labels, savings rate, largest-remainder percent shares, grouping by category / group / merchant, the Sankey nodes and links builder, filter checkbox helpers). The API reads rows (`flowByMonth`, `flowDetail`) and the page groups and draws them, so switching Category / Group / Merchant needs no new request. The bar chart is a Recharts `ComposedChart` (stacked signed bars plus two `Line`s, the second dashed, so the unfinished period's segment is dashed); clicks use the chart's `onClick` (so zero-height periods are selectable), keyboard arrows move the selection. The Sankey is a small custom SVG (`sankey-chart.tsx`): Recharts' Sankey can't draw a striped shortfall node or nudge labels apart, and a hand-drawn SVG gives a `<title>`/`<desc>` and a table twin. PNG export serializes the SVG, swaps the `var(--…)` colors for their computed values and draws it on a canvas. The generic `toggleIds` / `checkState` filter helpers are deliberately separate from any other checkbox-tree helper; unify them later if both exist.
+- **Cash Flow page** (`src/components/cash-flow/`): all decisions are in `packages/core/src/cash-flow.ts` with tests (period keys `2026-10` / `2026-Q4` / `2026`, bounds and labels, savings rate, largest-remainder percent shares, grouping by category / group / merchant, the Sankey nodes and links builder, filter checkbox helpers). The API reads rows (`flowByMonth`, `flowDetail`) and the page groups and draws them, so switching Category / Group / Merchant needs no new request. The bar chart is a Recharts `ComposedChart` (stacked signed bars plus two `Line`s, the second dashed, so the unfinished period's segment is dashed); clicks use the chart's `onClick` (so zero-height periods are selectable), keyboard arrows move the selection. The Sankey is a small custom SVG (`sankey-chart.tsx`): Recharts' Sankey can't draw a striped shortfall node or nudge labels apart, and a hand-drawn SVG gives a `<title>`/`<desc>` and a table twin. PNG export serializes the SVG, swaps the `var(--â€¦)` colors for their computed values and draws it on a canvas. The generic `toggleIds` / `checkState` filter helpers are deliberately separate from any other checkbox-tree helper; unify them later if both exist.
+- **Drill-down** (`drill-view.tsx`): `packages/core/src/drilldown.ts` holds the bucket maths (weeks start Monday; keys are the date, the Monday, `2026-10`, `2026-Q4`, `2026`), the series, average, summary, sorting and CSV, all tested. `drillRows` in `packages/api/src/cash-flow.ts` is the one query behind the chart, the list and the summary: it returns each transaction once per matching part with a `shareCents`, and also the transaction's own fields so rows can open the usual edit dialog. After a period-type switch the previous type's data stays on screen (keepPreviousData); the page checks the response's `type` and ignores keys from the other type, or the label code would be given a month where it expects a date.
 - Recharts 3 notes: `Cell` is deprecated (use the `shape` prop for per-bar colors); tooltip content components take `TooltipContentProps`; `ReferenceDot` has no `isFront`.
 
 ## Testing
@@ -212,7 +213,7 @@ Counts at the time of writing: core 304, validators 18, API 346, mobile 37 tests
 - **`ensureHousehold` can race** on a user's first requests; the unique `household_members.user_id` makes the loser delete its spare household. Don't create households any other way.
 - **Dynamic routes and `usePathname`:** the app shell's nav reads the path, which a route like `/join/[token]` only knows per request, so the shell is wrapped in `<Suspense>` in `(app)/layout.tsx`.
 - **PowerShell editing:** `R` is an alias for `Invoke-History`, and a one-element array of arrays collapses; use a small Node script for multi-line replacements (a bad replace once rewrote every `a` in a file).
-- **Email sends in the background and never throws to the caller** (`sendInBackground`) for reset, verification and the new-device notice, so what the person sees can't depend on whether an address exists. Invites await the send so the owner learns it failed. Test addresses (`@example.test`, `example.com`…) can never deliver; real sending drops them, the outbox keeps them.
+- **Email sends in the background and never throws to the caller** (`sendInBackground`) for reset, verification and the new-device notice, so what the person sees can't depend on whether an address exists. Invites await the send so the owner learns it failed. Test addresses (`@example.test`, `example.com`â€¦) can never deliver; real sending drops them, the outbox keeps them.
 - **Resend without a domain only delivers to your own account address** (`onboarding@resend.dev`). A 403 from Resend for any other recipient means the domain isn't verified yet.
 - **Two network adapters on the dev PC** (Wi-Fi and a VPN). Next.js printed the VPN address as its "Network" URL; a phone can't reach it. Use the Wi-Fi address for Expo (`REACT_NATIVE_PACKAGER_HOSTNAME`) and the API URL.
 

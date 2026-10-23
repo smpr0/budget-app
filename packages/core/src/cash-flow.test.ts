@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+﻿import { describe, expect, it } from "vitest";
 
 import {
   addPeriods,
@@ -255,6 +255,13 @@ describe("buildSankey", () => {
     expect(other.name).toBe("Other (10)");
     expect(other.cents).toBe(expenses.slice(5).reduce((sum, e) => sum + e.cents, 0));
     expect(outOf(data)).toBe(5000);
+  });
+
+  it("keeps each node's item key so it can link to its page, but not for Other, savings or the shortfall", () => {
+    const withKey = (name: string, cents: number): FlowItem => ({ key: `k-${name}`, name, cents, share: 0 });
+    const data = buildSankey([withKey("Pay", 100)], [withKey("A", 30), withKey("B", 20), withKey("C", 10)], 2);
+    const keys = Object.fromEntries(data.nodes.map((n) => [n.name, n.key]));
+    expect(keys).toMatchObject({ Pay: "k-Pay", A: "k-A", "Other (2)": undefined, "Net income": undefined });
   });
 
   it("is empty with no money", () => {

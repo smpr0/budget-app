@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import {
   type CashFlowPeriodType,
@@ -24,6 +24,7 @@ import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/ca
 import { Skeleton } from "@/components/ui/skeleton";
 import { useTRPC } from "@/trpc/react";
 
+import { drillHref } from "./drill-links";
 import { FiltersSheet } from "./filters-sheet";
 import { FlowList } from "./flow-list";
 import { PeriodChart, PeriodTable, periodLegend } from "./period-chart";
@@ -234,7 +235,7 @@ export function CashFlowView() {
                   />
                 </>
               }
-              chart={<SankeyChart data={sankey} title={`Cash flow for ${label}`} svgRef={svgRef} />}
+              chart={<SankeyChart data={sankey} title={`Cash flow for ${label}`} svgRef={svgRef} hrefFor={(node) => (node.key === undefined ? null : drillHref(grouping, node.key))} />}
               table={<SankeyTable data={sankey} />}
             />
           )

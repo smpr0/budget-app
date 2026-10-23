@@ -1,4 +1,4 @@
-import { CASH_FLOW_PERIODS, isValidPeriodKey } from "@budget/core";
+import { BUCKET_TYPES, CASH_FLOW_PERIODS, isValidBucketKey, isValidPeriodKey } from "@budget/core";
 import { z } from "zod";
 
 /** In `categoryIds`, this stands for transactions without a category (the same word the transaction filter uses). */
@@ -26,4 +26,40 @@ export const cashFlowPeriodsInput = z
 export const cashFlowBreakdownInput = z.object({
   period: z.string().refine(isValidPeriodKey, { message: "Not a month, quarter or year" }),
   filters: cashFlowFilterInput.optional(),
+});
+
+// ---- Drill-down: one category, group or merchant ----------------------------------------------------------------------
+
+export const DRILL_KINDS = ["category", "group", "merchant"] as const;
+
+/** A category or group id ("none" for uncategorized), or a merchant name. */
+export const drillTargetInput = z.object({ kind: z.enum(DRILL_KINDS), id: z.string().min(1).max(200) });
+export type DrillTarget = z.infer<typeof drillTargetInput>;
+
+/** How many buckets the drill-down chart may load, per bucket type. */
+export const DRILL_MAX_BUCKETS = { day: 365, week: 156, month: 120, quarter: 40, year: 10 } as const;
+
+export const drillPeriodsInput = z
+  .object({
+    target: drillTargetInput,
+    type: z.enum(BUCKET_TYPES),
+    count: z.number().int().min(1),
+    filters: cashFlowFilterInput.optional(),
+  })
+  .refine((v) => v.count <= DRILL_MAX_BUCKETS[v.type], { message: "Too many periods", path: ["count"] });
+
+export const drillDetailInput = z
+  .object({
+    target: drillTargetInput,
+    type: z.enum(BUCKET_TYPES),
+    key: z.string(),
+    /** Whether the page is about spending or income; the page learned it from `drillPeriods`. */
+    side: z.enum(["expense", "income"]).optional(),
+    filters: cashFlowFilterInput.optional(),
+  })
+  .refine((v) => isValidBucketKey(v.type, v.key), { message: "Not a valid period", path: ["key"] });
+
+export const categoryUpdateInput = z.object({
+  id: z.string().min(1),
+  name: z.string().trim().min(1, "Enter a name").max(60),
 });

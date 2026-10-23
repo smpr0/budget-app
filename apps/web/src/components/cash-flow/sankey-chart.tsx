@@ -1,6 +1,7 @@
-"use client";
+﻿"use client";
 
 import { type SankeyData, type SankeyNode, type SankeyNodeKind, formatCents, formatPercent } from "@budget/core";
+import Link from "next/link";
 import { type RefObject, useCallback, useMemo, useState } from "react";
 
 import { DataTable } from "@/components/reports/chart-parts";
@@ -83,13 +84,24 @@ function layout(data: SankeyData, width: number) {
   return { nodes: [...placed.values()], links, height };
 }
 
-const clip = (text: string, max: number) => (text.length > max ? `${text.slice(0, Math.max(1, max - 1))}…` : text);
+const clip = (text: string, max: number) => (text.length > max ? `${text.slice(0, Math.max(1, max - 1))}â€¦` : text);
 
 /**
  * Income sources flow into one middle node, which flows out to expense items and savings. A shortfall (spending more
  * than earned) is a striped source on the left. The drawing scales to its card and scrolls inside it when very narrow.
  */
-export function SankeyChart({ data, title, svgRef }: { data: SankeyData; title: string; svgRef: RefObject<SVGSVGElement | null> }) {
+export function SankeyChart({
+  data,
+  title,
+  svgRef,
+  hrefFor,
+}: {
+  data: SankeyData;
+  title: string;
+  svgRef: RefObject<SVGSVGElement | null>;
+  /** Where clicking a node goes (its category, group or merchant page); nodes without a page are not links. */
+  hrefFor?: (node: SankeyNode) => string | null;
+}) {
   const [measured, setMeasured] = useState(0);
   const observe = useCallback((node: HTMLElement | null) => {
     if (!node) return;
@@ -128,7 +140,9 @@ export function SankeyChart({ data, title, svgRef }: { data: SankeyData; title: 
         {links.map((link) => (
           <path key={link.key} d={link.d} fill="none" stroke={link.color} strokeOpacity={0.3} strokeWidth={Math.max(link.w, 0.5)} />
         ))}
-        {nodes.map((node) => (
+        {nodes.map((node) => {
+          const href = hrefFor?.(node) ?? null;
+          const drawing = (
           <g key={node.id}>
             <rect x={node.x} y={node.y} width={NODE_W} height={Math.max(node.h, 1.5)} rx={2} fill={node.kind === "deficit" ? "url(#sankey-stripes)" : FILL[node.kind]} />
             <text
@@ -148,7 +162,15 @@ export function SankeyChart({ data, title, svgRef }: { data: SankeyData; title: 
               )}
             </text>
           </g>
-        ))}
+          );
+          return href ? (
+            <Link key={node.id} href={href} aria-label={`${node.name}: ${formatCents(node.cents)}. Open details`} className="cursor-pointer outline-none focus-visible:[&_rect]:stroke-foreground">
+              {drawing}
+            </Link>
+          ) : (
+            drawing
+          );
+        })}
       </svg>
     </div>
   );

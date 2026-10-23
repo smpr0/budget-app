@@ -238,6 +238,8 @@ export type SankeyNodeKind = "income" | "expense" | "other-income" | "other-expe
 
 export type SankeyNode = {
   id: string;
+  /** The item this node stands for (a category or group id, or a merchant), if it is one: "Other", savings and the shortfall have none. */
+  key?: string;
   name: string;
   kind: SankeyNodeKind;
   /** Left column (money coming in), the middle node, or right column (where it went). */
@@ -278,7 +280,7 @@ export function buildSankey(income: readonly FlowItem[], expenses: readonly Flow
 
   foldItems(income, maxPerSide).forEach(({ item, other }, i) => {
     const id = `in-${i}`;
-    add({ id, name: item.name, kind: other ? "other-income" : "income", column: 0, cents: item.cents });
+    add({ id, key: other ? undefined : item.key, name: item.name, kind: other ? "other-income" : "income", column: 0, cents: item.cents });
     links.push({ source: id, target: SANKEY_CENTER_ID, cents: item.cents });
   });
   if (spentCents > incomeCents) {
@@ -291,7 +293,7 @@ export function buildSankey(income: readonly FlowItem[], expenses: readonly Flow
 
   foldItems(expenses, maxPerSide).forEach(({ item, other }, i) => {
     const id = `out-${i}`;
-    add({ id, name: item.name, kind: other ? "other-expense" : "expense", column: 2, cents: item.cents });
+    add({ id, key: other ? undefined : item.key, name: item.name, kind: other ? "other-expense" : "expense", column: 2, cents: item.cents });
     links.push({ source: SANKEY_CENTER_ID, target: id, cents: item.cents });
   });
   if (incomeCents > spentCents) {

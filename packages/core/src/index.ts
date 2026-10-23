@@ -16,3 +16,4 @@ export * from "./csv-write";
 export * from "./households";
 export * from "./dashboard";
 export * from "./cash-flow";
+export * from "./drilldown";
