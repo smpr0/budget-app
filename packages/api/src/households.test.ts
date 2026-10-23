@@ -112,7 +112,7 @@ describe("households keep data apart, and share it between members", () => {
   });
 });
 
-describe("migration 0009 puts existing rows in their owner's household", () => {
+describe("migrations 0009 and 0010 put existing rows in their owner's household", () => {
   it("backfills every shared table and keeps two people's data apart", async () => {
     const folder = fileURLToPath(new URL("../../db/drizzle", import.meta.url));
     const read = (name: string) => readFileSync(`${folder}/${name}`, "utf8");
@@ -139,12 +139,17 @@ describe("migration 0009 puts existing rows in their owner's household", () => {
     }
 
     await client.exec(read("0009_households.sql"));
+    await client.exec(read("0010_private-accounts-edited-by.sql"));
 
     const one = async <T>(sql: string) => (await client.query<T>(sql)).rows;
     const households = await one<{ id: string; name: string; owner_id: string }>("select id, name, owner_id from households order by owner_id");
     expect(households.map((h) => [h.owner_id, h.name])).toEqual([["u1", "Ann's household"], ["u2", "Ben's household"]]);
     const members = await one<{ user_id: string; household_id: string; role: string }>("select user_id, household_id, role from household_members order by user_id");
     expect(members.map((m) => [m.user_id, m.role])).toEqual([["u1", "owner"], ["u2", "owner"]]);
+
+    // 0010: every transaction starts as last edited by its creator, and accounts start out shared.
+    expect((await one<{ user_id: string; updated_by: string }>("select user_id, updated_by from transactions")).every((row) => row.updated_by === row.user_id)).toBe(true);
+    expect((await one<{ is_private: boolean }>("select is_private from accounts")).every((row) => row.is_private === false)).toBe(true);
 
     const householdOf = Object.fromEntries(members.map((m) => [m.user_id, m.household_id]));
     for (const table of ["category_groups", "categories", "accounts", "transactions", "transaction_splits", "rules", "budgets", "recurring_items", "goals", "goal_accounts"]) {

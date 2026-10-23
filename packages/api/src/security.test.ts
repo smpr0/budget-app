@@ -100,11 +100,11 @@ describe("shared data is filtered by household, never by user", () => {
     );
   const apiSrc = fileURLToPath(new URL("./", import.meta.url));
 
-  it("no query in the api filters a shared table by user_id (only bank connections are per person)", () => {
+  it("no query in the api filters a shared table by user_id (only bank connections, an account's owner and household membership are per person)", () => {
     const offenders = sources(apiSrc).flatMap((file) =>
       readFileSync(file, "utf8")
         .split("\n")
-        .flatMap((line, i) => (/\b(?!plaidItems\b)\w+\.userId\b\s*,/.test(line) && /\b(eq|and|inArray)\(/.test(line) ? [`${file.slice(apiSrc.length)}:${i + 1}: ${line.trim()}`] : [])),
+        .flatMap((line, i) => (/\b(?!plaidItems\b|accounts\b|householdMembers\b)\w+\.userId\b\s*,/.test(line) && /\b(eq|and|inArray)\(/.test(line) ? [`${file.slice(apiSrc.length)}:${i + 1}: ${line.trim()}`] : [])),
     );
     expect(offenders).toEqual([]);
   });

@@ -41,12 +41,12 @@ export const goalRouter = createTRPCRouter({
    * first by date, then completed ones; archived goals only on request.
    */
   list: protectedProcedure.input(goalListInput).query(({ ctx, input }) =>
-    computeGoals({ db: ctx.db, householdId: ctx.scope.householdId, today: today(), includeArchived: input?.includeArchived ?? false }),
+    computeGoals({ db: ctx.db, scope: ctx.scope, today: today(), includeArchived: input?.includeArchived ?? false }),
   ),
 
   create: protectedProcedure.input(goalInput).mutation(async ({ ctx, input }) => {
     const { userId, householdId } = ctx.scope;
-    await assertLinksAllowed(ctx.db, householdId, null, input.links);
+    await assertLinksAllowed(ctx.db, ctx.scope, null, input.links);
     const [goal] = await ctx.db.insert(goals).values({ ...goalColumns(input), userId, householdId }).returning();
     await saveLinks(ctx.db, ctx.scope, goal!.id, input.links);
     return goal!;
@@ -57,7 +57,7 @@ export const goalRouter = createTRPCRouter({
     const { householdId } = ctx.scope;
     const goal = await findGoal(ctx.db, householdId, input.id);
     // A goal that isn't active holds no share of any account, so only active goals are checked against the others.
-    await assertLinksAllowed(ctx.db, householdId, goal.id, input.links, goal.status === "active");
+    await assertLinksAllowed(ctx.db, ctx.scope, goal.id, input.links, goal.status === "active");
     const [updated] = await ctx.db
       .update(goals)
       .set(goalColumns(input))
@@ -70,7 +70,7 @@ export const goalRouter = createTRPCRouter({
   /** Marks a goal that has reached its target as completed, keeping the date. */
   complete: protectedProcedure.input(idInput).mutation(async ({ ctx, input }) => {
     const { householdId } = ctx.scope;
-    const goal = (await computeGoals({ db: ctx.db, householdId, today: today(), includeArchived: true })).find((g) => g.id === input.id);
+    const goal = (await computeGoals({ db: ctx.db, scope: ctx.scope, today: today(), includeArchived: true })).find((g) => g.id === input.id);
     if (!goal) throw new TRPCError({ code: "NOT_FOUND", message: "Goal not found" });
     if (goal.status !== "active") throw new TRPCError({ code: "BAD_REQUEST", message: "Only an active goal can be completed." });
     if (goal.progressCents < goal.targetCents) throw new TRPCError({ code: "BAD_REQUEST", message: "This goal hasn't reached its target yet." });
@@ -102,7 +102,7 @@ export const goalRouter = createTRPCRouter({
       .select({ accountId: goalAccounts.accountId, shareBps: goalAccounts.shareBps })
       .from(goalAccounts)
       .where(and(eq(goalAccounts.goalId, input.id), eq(goalAccounts.householdId, householdId)));
-    await assertLinksAllowed(ctx.db, householdId, input.id, links);
+    await assertLinksAllowed(ctx.db, ctx.scope, input.id, links);
     const [updated] = await ctx.db
       .update(goals)
       .set({ status: "active", completedOn: null })

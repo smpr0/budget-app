@@ -70,6 +70,13 @@ export const accountUpdateInput = accountInput.extend({ id });
 
 export const idInput = z.object({ id });
 
+export const accountPrivateInput = z.object({ id, isPrivate: z.boolean() });
+
+export const householdRenameInput = z.object({ name: z.string().trim().min(1, "Enter a name").max(60) });
+/** An invite link's secret part, as it appears in `/join/<token>`. */
+export const householdTokenInput = z.object({ token: z.string().trim().min(20).max(100) });
+export const householdMemberInput = z.object({ userId: id });
+
 /** Leave `itemId` out to connect a new bank; pass it to sign in again to an existing connection. */
 export const bankLinkTokenInput = z.object({ itemId: id.optional() }).optional();
 

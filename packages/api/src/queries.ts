@@ -16,6 +16,8 @@ import {
   eq,
   getTableColumns,
   asc,
+  inArray,
+  ne,
   gte,
   ilike,
   isNull,
@@ -26,12 +28,37 @@ import {
   rules,
   transactionSplits,
   transactions,
+  user,
   type Database,
+  type Scope,
 } from "@budget/db";
 import { UNCATEGORIZED, type TransactionListInput } from "@budget/validators";
 
+/**
+ * Accounts the caller may see: every account of the household except other members' private ones. Use it in WHERE
+ * clauses on `accounts`.
+ */
+export const visibleAccount = (scope: Scope) =>
+  and(eq(accounts.householdId, scope.householdId), or(eq(accounts.isPrivate, false), eq(accounts.userId, scope.userId)));
+
+/**
+ * SQL: the transaction is in an account the caller may see (see `visibleAccount`). Like `hasSplits`, use it in WHERE
+ * clauses only. Every query over transactions must include it, so a private account never leaks into totals.
+ */
+export const inVisibleAccount = (scope: Scope) =>
+  sql`${transactions.accountId} in (select ${accounts.id} from ${accounts} where ${accounts.householdId} = ${scope.householdId} and (${accounts.isPrivate} = false or ${accounts.userId} = ${scope.userId}))`;
+
+/** How many accounts of the household are private to someone else, for the "1 private account hidden" note. */
+export async function countHiddenAccounts(db: Database, scope: Scope): Promise<number> {
+  const [row] = await db
+    .select({ count: sql<string>`count(*)` })
+    .from(accounts)
+    .where(and(eq(accounts.householdId, scope.householdId), eq(accounts.isPrivate, true), ne(accounts.userId, scope.userId)));
+  return Number(row?.count ?? 0);
+}
+
 /** Accounts with current balances (opening balance + sum of transactions). */
-export async function listAccountsWithBalances(db: Database, householdId: string) {
+export async function listAccountsWithBalances(db: Database, scope: Scope) {
   const rows = await db
     .select({
       ...getTableColumns(accounts),
@@ -40,17 +67,23 @@ export async function listAccountsWithBalances(db: Database, householdId: string
     })
     .from(accounts)
     .leftJoin(transactions, eq(transactions.accountId, accounts.id))
-    .where(eq(accounts.householdId, householdId))
+    .where(visibleAccount(scope))
     .groupBy(accounts.id)
     .orderBy(accounts.createdAt);
+
+  const ownerIds = [...new Set(rows.map((row) => row.userId))];
+  const owners = ownerIds.length ? await db.select({ id: user.id, name: user.name }).from(user).where(inArray(user.id, ownerIds)) : [];
+  const ownerName = new Map(owners.map((owner) => [owner.id, owner.name]));
 
   const items = rows.map(({ transactionTotal, transactionCount, ...account }) => ({
     ...account,
     balanceCents: account.openingBalanceCents + Number(transactionTotal),
     transactionCount: Number(transactionCount),
+    ownerName: ownerName.get(account.userId) ?? null,
+    isMine: account.userId === scope.userId,
   }));
 
-  return { items, summary: summarizeNetWorth(items) };
+  return { items, summary: summarizeNetWorth(items), hiddenAccountCount: await countHiddenAccounts(db, scope) };
 }
 
 /**
@@ -61,11 +94,12 @@ export const hasSplits = sql`exists (select 1 from ${transactionSplits} where ${
 const hasSplitIn = (categoryCondition: ReturnType<typeof sql>) =>
   sql`exists (select 1 from ${transactionSplits} where ${transactionSplits.transactionId} = ${transactions.id} and ${categoryCondition})`;
 
-function filterConditions(householdId: string, opts: TransactionListInput) {
+function filterConditions(scope: Scope, opts: TransactionListInput) {
   const amount = sql`abs(${transactions.amountCents})`;
   const pattern = opts.search ? `%${opts.search.replace(/[\\%_]/g, "\\$&")}%` : null;
   return [
-    eq(transactions.householdId, householdId),
+    eq(transactions.householdId, scope.householdId),
+    inVisibleAccount(scope),
     opts.accountId ? eq(transactions.accountId, opts.accountId) : undefined,
     // A split transaction matches a category if any of its parts does.
     opts.categoryId === UNCATEGORIZED
@@ -84,7 +118,7 @@ function filterConditions(householdId: string, opts: TransactionListInput) {
 }
 
 /** Newest first, paged by offset. */
-export async function listTransactions(db: Database, householdId: string, opts: TransactionListInput) {
+export async function listTransactions(db: Database, scope: Scope, opts: TransactionListInput) {
   const rows = await db
     .select({
       id: transactions.id,
@@ -98,13 +132,16 @@ export async function listTransactions(db: Database, householdId: string, opts: 
       merchant: transactions.merchant,
       notes: transactions.notes,
       transferId: transactions.transferId,
+      updatedAt: transactions.updatedAt,
+      editedByName: user.name,
       splitCount: sql<number>`(select count(*)::int from ${transactionSplits} where ${transactionSplits.transactionId} = ${transactions.id})`,
     })
     .from(transactions)
     .innerJoin(accounts, eq(accounts.id, transactions.accountId))
     .leftJoin(categories, eq(categories.id, transactions.categoryId))
     .leftJoin(categoryGroups, eq(categoryGroups.id, categories.groupId))
-    .where(and(...filterConditions(householdId, opts)))
+    .leftJoin(user, eq(user.id, transactions.updatedBy))
+    .where(and(...filterConditions(scope, opts)))
     .orderBy(desc(transactions.date), desc(transactions.createdAt), desc(transactions.id))
     .limit(opts.limit + 1)
     .offset(opts.cursor);
@@ -122,7 +159,7 @@ export async function listTransactions(db: Database, householdId: string, opts: 
  */
 export async function flagExistingDuplicates(
   db: Database,
-  householdId: string,
+  scope: Scope,
   accountId: string,
   rows: readonly { date: string; amountCents: number; merchant: string }[],
 ): Promise<boolean[]> {
@@ -132,7 +169,8 @@ export async function flagExistingDuplicates(
     .from(transactions)
     .where(
       and(
-        eq(transactions.householdId, householdId),
+        eq(transactions.householdId, scope.householdId),
+        inVisibleAccount(scope),
         eq(transactions.accountId, accountId),
         gte(transactions.date, dates[0]!),
         lte(transactions.date, dates[dates.length - 1]!),
@@ -164,10 +202,11 @@ export { categoryFromRules };
  * transaction under its own category and leaving out transfers. `categoryId` is null for uncategorized amounts and
  * `month` is "YYYY-MM". Amounts are signed: spending is negative.
  */
-export async function categoryMonthlyTotals(db: Database, householdId: string, range: { from: string; to: string }) {
+export async function categoryMonthlyTotals(db: Database, scope: Scope, range: { from: string; to: string }) {
   const notTransfer = sql`${categoryGroups.kind} is distinct from 'transfer'`;
   const inRange = and(
-    eq(transactions.householdId, householdId),
+    eq(transactions.householdId, scope.householdId),
+    inVisibleAccount(scope),
     gte(transactions.date, range.from),
     lte(transactions.date, range.to),
     isNull(transactions.transferId),
@@ -203,9 +242,9 @@ export async function categoryMonthlyTotals(db: Database, householdId: string, r
 }
 
 /** Money in and out per category between two dates: `categoryMonthlyTotals` summed over the months. */
-export async function categoryTotals(db: Database, householdId: string, range: { from: string; to: string }) {
+export async function categoryTotals(db: Database, scope: Scope, range: { from: string; to: string }) {
   const totals = new Map<string | null, number>();
-  for (const row of await categoryMonthlyTotals(db, householdId, range)) {
+  for (const row of await categoryMonthlyTotals(db, scope, range)) {
     totals.set(row.categoryId, (totals.get(row.categoryId) ?? 0) + row.totalCents);
   }
   return [...totals].map(([categoryId, totalCents]) => ({ categoryId, totalCents }));
@@ -216,7 +255,7 @@ export async function categoryTotals(db: Database, householdId: string, range: {
  * is the sum of positive amounts and spending the sum of negative ones (as a positive number), so a refund counts as
  * income here rather than reducing spending. Months with no transactions are absent.
  */
-export async function monthlyCashFlow(db: Database, householdId: string, range: { from: string; to: string }) {
+export async function monthlyCashFlow(db: Database, scope: Scope, range: { from: string; to: string }) {
   const month = sql<string>`to_char(${transactions.date}, 'YYYY-MM')`;
   const rows = await db
     .select({
@@ -229,7 +268,8 @@ export async function monthlyCashFlow(db: Database, householdId: string, range: 
     .leftJoin(categoryGroups, eq(categoryGroups.id, categories.groupId))
     .where(
       and(
-        eq(transactions.householdId, householdId),
+        eq(transactions.householdId, scope.householdId),
+        inVisibleAccount(scope),
         gte(transactions.date, range.from),
         lte(transactions.date, range.to),
         isNull(transactions.transferId),
@@ -247,7 +287,7 @@ export async function monthlyCashFlow(db: Database, householdId: string, range: 
  */
 export async function accountBalanceHistory(
   db: Database,
-  householdId: string,
+  scope: Scope,
   range: { from: string; to: string },
 ): Promise<(NetWorthAccount & { id: string })[]> {
   const month = sql<string>`to_char(${transactions.date}, 'YYYY-MM')`;
@@ -255,17 +295,17 @@ export async function accountBalanceHistory(
     db
       .select({ id: accounts.id, type: accounts.type, openingBalanceCents: accounts.openingBalanceCents })
       .from(accounts)
-      .where(eq(accounts.householdId, householdId))
+      .where(visibleAccount(scope))
       .orderBy(accounts.createdAt),
     db
       .select({ accountId: transactions.accountId, totalCents: sql<string>`sum(${transactions.amountCents})` })
       .from(transactions)
-      .where(and(eq(transactions.householdId, householdId), lt(transactions.date, range.from)))
+      .where(and(eq(transactions.householdId, scope.householdId), inVisibleAccount(scope), lt(transactions.date, range.from)))
       .groupBy(transactions.accountId),
     db
       .select({ accountId: transactions.accountId, month, totalCents: sql<string>`sum(${transactions.amountCents})` })
       .from(transactions)
-      .where(and(eq(transactions.householdId, householdId), gte(transactions.date, range.from), lte(transactions.date, range.to)))
+      .where(and(eq(transactions.householdId, scope.householdId), inVisibleAccount(scope), gte(transactions.date, range.from), lte(transactions.date, range.to)))
       .groupBy(transactions.accountId, month),
   ]);
 
@@ -281,8 +321,8 @@ export async function accountBalanceHistory(
 }
 
 /** What `netWorthSeries` needs for each account: the same history without the account ids. */
-export async function netWorthInputs(db: Database, householdId: string, range: { from: string; to: string }): Promise<NetWorthAccount[]> {
-  return (await accountBalanceHistory(db, householdId, range)).map(({ isLiability, balanceBeforeCents, changeByMonth }) => ({
+export async function netWorthInputs(db: Database, scope: Scope, range: { from: string; to: string }): Promise<NetWorthAccount[]> {
+  return (await accountBalanceHistory(db, scope, range)).map(({ isLiability, balanceBeforeCents, changeByMonth }) => ({
     isLiability,
     balanceBeforeCents,
     changeByMonth,
