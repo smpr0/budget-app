@@ -25,12 +25,17 @@ import {
 } from "@budget/db";
 import { TRPCError } from "@trpc/server";
 
+import { env } from "./env";
+
 /** Runs `work` in a database transaction. The transaction has the same query methods as the database itself. */
 export const inTransaction = <T>(db: Database, work: (tx: Database) => Promise<T>): Promise<T> =>
   db.transaction((tx) => work(tx as unknown as Database));
 
 /** A fresh invite token: 256 random bits, safe in a URL. Only `hashInviteToken(token)` is ever stored. */
 export const newInviteToken = () => randomBytes(32).toString("base64url");
+
+/** Where links in emails point: the web app's public address (BETTER_AUTH_URL), with no trailing slash. */
+export const webBaseUrl = () => (env.BETTER_AUTH_URL ?? "http://localhost:3000").replace(/\/+$/, "");
 
 export const hashInviteToken = (token: string) => createHash("sha256").update(token).digest("hex");
 

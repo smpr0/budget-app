@@ -3,6 +3,8 @@ import { accounts, eq, householdInvites, householdMembers, households, transacti
 import { strFromU8, unzipSync } from "fflate";
 import { beforeAll, describe, expect, it } from "vitest";
 
+import { createOutbox } from "@budget/email";
+
 import { hashInviteToken } from "./households";
 import { callerFor, createTestDb, createUser, TEST_PASSWORD } from "./test-utils";
 
@@ -432,6 +434,62 @@ describe("household: who edited a transaction", () => {
     await bob.caller.transaction.update({ id: row.id, accountId: checking.id, categoryId: groceries.id, date: today, amountCents: -4_000, merchant: "Market", notes: "x" });
     await bob.caller.data.deleteAccount({ password: TEST_PASSWORD, confirmEmail: bob.email });
     expect((await alice.caller.transaction.list({ limit: 10, cursor: 0 })).items[0]!.editedByName).toBeNull();
+  });
+});
+
+describe("household: emailed invites", () => {
+  const outboxOf = async (name: string) => {
+    const alice = await createUser(db, name);
+    const outbox = createOutbox();
+    return { alice, outbox, caller: callerFor(db, alice, null, undefined, outbox) };
+  };
+
+  it("emails the link to the address given, and still returns it", async () => {
+    const { alice, outbox, caller } = await outboxOf("Dev Owner");
+    const result = await caller.household.createInvite({ email: "  Partner@Mail.Test  " });
+
+    expect(result.emailed).toBe(true);
+    expect(outbox.sent).toHaveLength(1);
+    const mail = outbox.sent[0]!;
+    expect(mail.to).toBe("partner@mail.test");
+    expect(mail.subject).toContain("Dev Owner invited you");
+    expect(mail.text).toContain(`http://localhost:3000/join/${result.token}`);
+    expect(mail.text).toContain("Dev's household");
+    // The mailed link really joins.
+    const joiner = await createUser(db, "Partner");
+    await callerFor(db, joiner).household.join({ token: result.token });
+  });
+
+  it("sends nothing without an address", async () => {
+    const { outbox, caller } = await outboxOf("Quiet");
+    expect((await caller.household.createInvite()).emailed).toBe(false);
+    expect(outbox.sent).toEqual([]);
+  });
+
+  it("rejects an address that isn't one", async () => {
+    const { outbox, caller } = await outboxOf("Typo");
+    await expect(caller.household.createInvite({ email: "not-an-email" })).rejects.toThrow();
+    expect(outbox.sent).toEqual([]);
+  });
+
+  it("keeps the invite when the email can't be sent, and says so", async () => {
+    const alice = await createUser(db, "Unlucky");
+    const failing = { send: async () => Promise.reject(new Error("provider down")) };
+    const caller = callerFor(db, alice, null, undefined, failing);
+    const result = await caller.household.createInvite({ email: "partner@mail.test" });
+    expect(result.emailed).toBe(false);
+    expect((await caller.household.get()).invites).toHaveLength(1);
+    expect(result.token.length).toBeGreaterThan(20);
+  });
+
+  it("only the owner can send one", async () => {
+    const { alice, outbox } = await outboxOf("Boss");
+    const bob = await createUser(db, "Member");
+    const owner = callerFor(db, alice);
+    await callerFor(db, bob).household.join({ token: (await owner.household.createInvite()).token });
+    const memberCaller = callerFor(db, bob, null, undefined, outbox);
+    await expect(memberCaller.household.createInvite({ email: "x@mail.test" })).rejects.toMatchObject({ code: "FORBIDDEN" });
+    expect(outbox.sent).toEqual([]);
   });
 });
 

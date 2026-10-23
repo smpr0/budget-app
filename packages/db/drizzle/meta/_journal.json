@@ -78,6 +78,13 @@
       "when": 1792714512092,
       "tag": "0010_private-accounts-edited-by",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1792720911135,
+      "tag": "0011_known-devices",
+      "breakpoints": true
     }
   ]
 }

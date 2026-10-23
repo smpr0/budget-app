@@ -34,6 +34,7 @@ export function HouseholdCard() {
   // The link is only known right after it is created (the server keeps just a hash), so it is held here until dismissed.
   const [fresh, setFresh] = useState<{ url: string; expiresAt: Date } | null>(null);
   const [copied, setCopied] = useState(false);
+  const [inviteEmail, setInviteEmail] = useState("");
 
   const done = (message: string) => () => {
     refresh();
@@ -44,10 +45,15 @@ export function HouseholdCard() {
 
   const createInvite = useMutation(
     trpc.household.createInvite.mutationOptions({
-      onSuccess: (invite) => {
+      onSuccess: (invite, sent) => {
         refresh();
         setCopied(false);
         setFresh({ url: `${window.location.origin}/join/${invite.token}`, expiresAt: invite.expiresAt });
+        if (sent?.email) {
+          if (invite.emailed) toast.success(`Invitation emailed to ${sent.email}`);
+          else toast.warning("Couldn't send the email. Copy the link and send it yourself.");
+          setInviteEmail("");
+        }
       },
       onError: failed,
     }),
@@ -181,11 +187,28 @@ export function HouseholdCard() {
             {full ? (
               <p className="text-sm text-muted-foreground">The household is full ({data.maxMembers} people).</p>
             ) : (
-              <div>
-                <Button variant="outline" disabled={createInvite.isPending} onClick={() => createInvite.mutate()}>
-                  {createInvite.isPending ? "Creating…" : "Create invite link"}
-                </Button>
-              </div>
+              <form
+                className="flex flex-col gap-2"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  createInvite.mutate(inviteEmail.trim() ? { email: inviteEmail.trim() } : undefined);
+                }}
+              >
+                <Label htmlFor="invite-email">Email it to (optional)</Label>
+                <div className="flex flex-col gap-2 sm:flex-row">
+                  <Input
+                    id="invite-email"
+                    type="email"
+                    autoComplete="off"
+                    placeholder="partner@example.com"
+                    value={inviteEmail}
+                    onChange={(event) => setInviteEmail(event.target.value)}
+                  />
+                  <Button type="submit" variant="outline" disabled={createInvite.isPending}>
+                    {createInvite.isPending ? "Creating…" : inviteEmail.trim() ? "Email invite link" : "Create invite link"}
+                  </Button>
+                </div>
+              </form>
             )}
           </div>
         )}

@@ -19,6 +19,7 @@ packages/
   auth/           Better Auth server config + client                     @budget/auth
   api/            tRPC routers: the only place app data is read/written  @budget/api
   validators/     Zod schemas shared by forms (web + mobile) and the API @budget/validators
+  email/          EmailSender (Resend or dev outbox) and email templates  @budget/email
 tooling/
   typescript/     Shared tsconfig (base.json)                            @budget/tsconfig
 ```
@@ -71,7 +72,7 @@ Create a package only when a feature needs it. Internal packages export TypeScri
 - Local test account: `packages/auth/src/dev-user.ts` (local database only).
 - **Two-factor** is Better Auth's `twoFactor` plugin (authenticator app + 10 recovery codes); the `two_factor` table in `auth.ts` is generated (`pnpm dlx auth generate --config packages/auth/src/index.ts --output packages/db/src/schema/auth.ts -y`, with `.env.local` loaded), then `pnpm db:generate`. Sign-in forms check `twoFactorRedirect`. Passwords are at least `MIN_PASSWORD_LENGTH` (10, validators) to create; sign-in has no length rule. Production adds the breached-password check and rate limits (5 a minute for sign-in, sign-up and change-password).
 - **Sensitive actions** (export, delete account) call `ctx.reauth({ password, code })`; use `limitedProcedure(name, { max, windowMs })` for anything expensive or password-checking. Tests pass a fake `reauth` through `callerFor` (password `TEST_PASSWORD`).
-- **Security checks** run in `packages/api/src/security.test.ts` (every procedure needs a session, every table scoped, no household data filtered by user) and `pnpm security:bundles` (secrets in the built bundles). Details and open items: `docs/SECURITY.md`. **To-do after the deploy: an email service (Resend)** for password reset, emailed invites and alerts.
+- **Security checks** run in `packages/api/src/security.test.ts` (every procedure needs a session, every table scoped, no household data filtered by user) and `pnpm security:bundles` (secrets in the built bundles). Details and open items: `docs/SECURITY.md`. **Email** (`@budget/email`): reset, verification, emailed invites and the new-device notice. Send reset/verification/notices with `sendInBackground` (the caller must not learn whether an address exists); `ctx.email` is the sender in tRPC (tests pass an outbox through `callerFor`). With no `RESEND_API_KEY` (or `EMAIL_DELIVERY=outbox`) mail goes to `.data/outbox`. Real sending needs a verified domain in `EMAIL_FROM`; `pnpm --filter @budget/email send-test <address>` checks the key. Still to do after the deploy: bill and sync alerts and an "export ready" email.
 
 ## Bank sync (Plaid)
 
@@ -126,7 +127,7 @@ Create a package only when a feature needs it. Internal packages export TypeScri
 ## Environment
 
 - One `.env.local` at the repo root (copy `.env.example`). The web app loads it via `pnpm with-env`; db scripts via `packages/db/src/load-env.ts`.
-- Each package validates its own vars with Zod in `src/env.ts`. When adding a var: add it to that schema, `.env.example`, `turbo.json` `globalPassThroughEnv`, and the CI workflow placeholders (not needed for optional vars such as the `PLAID_*` ones: the feature is simply off in CI).
+- `RESEND_API_KEY`, `EMAIL_FROM`, `EMAIL_DELIVERY` are optional (email is simply off, into the outbox, without a key). Each package validates its own vars with Zod in `src/env.ts`. When adding a var: add it to that schema, `.env.example`, `turbo.json` `globalPassThroughEnv`, and the CI workflow placeholders (not needed for optional vars such as the `PLAID_*` ones: the feature is simply off in CI).
 
 ## Commands (run from repo root)
 

@@ -7,7 +7,8 @@ A personal finance and budgeting app for web and (soon) mobile, built as a Turbo
 | `apps/web` | Next.js 16 web app: dashboard, accounts, transactions, budgets, recurring bills, goals, reports (Recharts), settings, auth |
 | `apps/mobile` | Expo (React Native) iPhone app, in progress: sign in / sign up / sign out and Home, Accounts, Activity, Budget and More tabs, with add / edit / delete for transactions and accounts, budget editing, bank connections with Sync now, and read-mostly Recurring and Goals screens |
 | `packages/api` | tRPC API: the one place app data is read and written (shared by the web and mobile apps), including the Plaid bank-sync engine |
-| `packages/auth` | Better Auth (email + password, two-factor) |
+| `packages/auth` | Better Auth (email + password, two-factor, reset and verification) |
+| `packages/email` | Email sending (Resend, or a development outbox) and the email templates |
 | `packages/db` | Drizzle ORM schema, migrations and Postgres client |
 | `packages/core` | Shared business logic (money, dates, accounts, CSV import and export writing, rules, splits, budgets, report series and chart helpers, Plaid mapping, recurring-bill detection, goals, households, device descriptions) |
 | `packages/validators` | Zod schemas shared by forms and the API |
@@ -23,6 +24,7 @@ A personal finance and budgeting app for web and (soon) mobile, built as a Turbo
 - **Savings goals**: a target, an optional date, and the accounts you save in (a share of each, never more than 100% of an account across goals). Each goal shows progress, the monthly amount needed and a projected finish, and sets aside its monthly amount in the Budget.
 - **Households**: invite a partner with a link, share accounts, budgets, goals and bills, mark any account private, and see who last edited a transaction. Anyone can leave and keep their own accounts.
 - **Security and your data**: two-factor sign-in (authenticator app), a list of signed-in devices you can sign out, change password, download everything as a ZIP of CSVs, and delete your account. See [docs/SECURITY.md](docs/SECURITY.md).
+- **Email** (optional, Resend): password reset, email confirmation, emailed household invites and a new-device sign-in notice. Without a key, mail is written to `.data/outbox` so you can try every flow locally.
 - **Dashboard** with net worth and this month's spending, income and cash flow.
 - **Reports**: pick a range (3, 6, 12 or 24 months, or year to date) to see net worth over time, cash flow by month and spending by category, each as a chart with a table view. The dashboard shows a net-worth trend and your top spending categories this month.
 
@@ -89,8 +91,11 @@ All apps and packages read one `.env.local` at the repo root (copy [`.env.exampl
 | `PLAID_CLIENT_ID`, `PLAID_SECRET` | Optional: your Plaid **sandbox** keys | Optional: production keys, once you have a Plaid plan for real banks |
 | `PLAID_ENV` | `sandbox` | `production` |
 | `PLAID_TOKEN_ENCRYPTION_KEY` | Optional: 32 random bytes, base64 | A different one. Back it up: changing it makes linked banks unreadable |
+| `RESEND_API_KEY` | Optional: a [Resend](https://resend.com) key (sending access); empty means mail goes to `.data/outbox` | Optional, same |
+| `EMAIL_FROM` | Optional: Resend's test sender (only delivers to your own Resend address) | `Budget App <noreply@yourdomain.com>` on a domain you verified |
+| `EMAIL_DELIVERY` | Optional: `outbox` to keep mail local even with a key | Leave empty |
 
-The Plaid variables are all optional: with any of them missing, bank sync is simply off.
+The Plaid and email variables are all optional: with any Plaid one missing, bank sync is simply off; with no Resend key, email goes to `.data/outbox`. `pnpm --filter @budget/email send-test you@yourdomain.com` sends one real test message.
 
 ### Bank sync (optional)
 

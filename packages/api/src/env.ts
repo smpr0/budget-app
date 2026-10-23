@@ -8,6 +8,8 @@ const optional = <T extends z.ZodType>(schema: T) =>
 
 // Bank sync is optional: with these unset the app works as before and the Bank connections screen says so.
 const schema = z.object({
+  /** The public address of the web app, for links in emails (the same value the auth package reads). */
+  BETTER_AUTH_URL: optional(z.url()),
   PLAID_CLIENT_ID: optional(z.string().min(1)),
   PLAID_SECRET: optional(z.string().min(1)),
   PLAID_ENV: optional(z.enum(["sandbox", "production"])),

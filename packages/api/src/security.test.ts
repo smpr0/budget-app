@@ -58,7 +58,7 @@ describe("every table of user data is scoped to a user and a household", () => {
   // Tables about households themselves: the column that ties each to a user, and (for invites) to the household.
   const HOUSEHOLD_TABLES: Record<string, string> = { households: "owner_id", household_members: "user_id", household_invites: "created_by" };
   // Owned by the person (the bank they linked, their authenticator secret), not by a household.
-  const USER_ONLY_TABLES = new Set(["plaid_items", "two_factor"]);
+  const USER_ONLY_TABLES = new Set(["plaid_items", "two_factor", "known_devices"]);
 
   /** `column` is not null and its foreign key to `target` is removed together with the parent. */
   const expectCascading = (name: string, column: string) => {

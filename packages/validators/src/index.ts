@@ -76,6 +76,8 @@ export const householdRenameInput = z.object({ name: z.string().trim().min(1, "E
 /** An invite link's secret part, as it appears in `/join/<token>`. */
 export const householdTokenInput = z.object({ token: z.string().trim().min(20).max(100) });
 export const householdMemberInput = z.object({ userId: id });
+/** An invite link, optionally emailed to the person it is for. */
+export const householdInviteInput = z.object({ email: z.string().trim().toLowerCase().pipe(z.email("Enter a valid email address").max(254)).optional() }).optional();
 
 /** Leave `itemId` out to connect a new bank; pass it to sign in again to an existing connection. */
 export const bankLinkTokenInput = z.object({ itemId: id.optional() }).optional();
