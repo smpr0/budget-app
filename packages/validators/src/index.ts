@@ -379,7 +379,19 @@ export const goalUpdateInput = goalInput.and(z.object({ id }));
 
 export const goalListInput = z.object({ includeArchived: z.boolean().default(false) }).optional();
 
-export const recurringListInput =z.object({ includeDismissed: z.boolean().default(false) }).optional();
+export const recurringListInput = z.object({ includeDismissed: z.boolean().default(false) }).optional();
+export const recurringMonthInput = z.object({ month: monthString });
+/** "Mark as paid" or "Skip" for one date of an item; `paidOn` and `amountCents` (unsigned) only matter for paid. */
+export const recurringMarkInput = z.object({
+  id,
+  date: dateString,
+  kind: z.enum(["paid", "skipped"]),
+  paidOn: dateString.nullish(),
+  amountCents: cents.min(1, "Amount must be more than zero").nullish(),
+});
+export const recurringClearInput = z.object({ id, date: dateString });
+/** At least 3 characters, like the "Search for a merchant" box. */
+export const recurringMerchantSearchInput = z.object({ query: z.string().trim().min(3, "Enter 3 characters or more").max(60) });
 
 /** The whole dashboard layout, saved as one: every widget exactly once, in the order to show them. */
 export const dashboardLayoutInput = z.object({

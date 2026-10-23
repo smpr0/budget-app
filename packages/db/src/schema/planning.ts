@@ -57,6 +57,8 @@ export const recurringItems = pgTable(
     /** The most recent payment seen, if any. */
     lastDate: date("last_date", { mode: "string" }),
     nextDate: date("next_date", { mode: "string" }).notNull(),
+    /** No month shows an occurrence before this date: the oldest payment recognised, or the first date typed by hand. */
+    startDate: date("start_date", { mode: "string" }),
     accountId: text("account_id").references(() => accounts.id, { onDelete: "set null" }),
     categoryId: text("category_id").references(() => categories.id, { onDelete: "set null" }),
     status: recurringStatusEnum("status").notNull().default("suggested"),
@@ -73,6 +75,33 @@ export const recurringItems = pgTable(
     unique("recurring_items_household_merchant_kind_unique").on(table.householdId, table.merchantKey, table.kind),
     index("recurring_items_household_idx").on(table.householdId, table.status),
     check("recurring_items_amount_sign", sql`(${table.kind} = 'expense' and ${table.expectedAmountCents} < 0) or (${table.kind} = 'income' and ${table.expectedAmountCents} > 0)`),
+  ],
+);
+
+/**
+ * What a person said about one date of a recurring item: marked paid (when, and how much) or skipped. Month views read
+ * these before looking at transactions; scans never touch them. One row per item and date.
+ */
+export const recurringOverrides = pgTable(
+  "recurring_overrides",
+  {
+    id: id(),
+    userId: userId(),
+    householdId: householdId(),
+    itemId: text("item_id")
+      .notNull()
+      .references(() => recurringItems.id, { onDelete: "cascade" }),
+    /** The occurrence this is about (a date the item falls on). */
+    date: date("date", { mode: "string" }).notNull(),
+    kind: text("kind", { enum: ["paid", "skipped"] }).notNull(),
+    /** For "paid": when it was paid, and the signed amount. */
+    paidOn: date("paid_on", { mode: "string" }),
+    amountCents: bigint("amount_cents", { mode: "number" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    unique("recurring_overrides_item_date_unique").on(table.itemId, table.date),
+    index("recurring_overrides_household_idx").on(table.householdId, table.date),
   ],
 );
 

@@ -10,8 +10,10 @@ import {
   priceChange,
   type BillStatus,
   type RecurringCandidate,
+  type RecurringGroup,
   type RecurringItemState,
 } from "@budget/core";
+import { itemDescriber } from "./recurring-month";
 import { accounts, and, eq, gte, isNull, ne, recurringItems, sql, transactions, type Database, type Scope } from "@budget/db";
 
 /** How far back a scan reads: about 18 months, enough for a yearly charge to show up three times only after years. */
@@ -75,6 +77,7 @@ export async function scanRecurring(opts: { db: Database; scope: Scope; today: s
           frequency: found.frequency,
           expectedAmountCents: found.expectedAmountCents,
           variable: found.variable,
+          startDate: found.firstDate,
           lastDate: found.lastDate,
           nextDate: found.nextDate,
         })
@@ -89,11 +92,19 @@ export async function scanRecurring(opts: { db: Database; scope: Scope; today: s
           frequency: found.frequency,
           expectedAmountCents: found.expectedAmountCents,
           variable: found.variable,
+          startDate: found.firstDate,
           lastDate: found.lastDate,
           nextDate: found.nextDate,
         })
         .where(and(eq(recurringItems.id, existing.id), eq(recurringItems.householdId, householdId)));
       result.refreshed++;
+    } else if (existing.status === "confirmed" && existing.source === "detected" && (existing.startDate === null || found.firstDate < existing.startDate)) {
+      // Older payments than we knew of: the month views reach back to them.
+      await db
+        .update(recurringItems)
+        .set({ startDate: found.firstDate })
+        .where(and(eq(recurringItems.id, existing.id), eq(recurringItems.householdId, householdId)));
+      existing.startDate = found.firstDate;
     }
     // Confirmed items follow their payments below; dismissed ones are left alone for good.
   }
@@ -147,6 +158,10 @@ export type ListedRecurring = Item & {
   /** Only for confirmed items: paid, upcoming, due or overdue. */
   billStatus: BillStatus | null;
   possiblyCancelled: boolean;
+  /** Which summary block it counts in (see `recurringGroup`), and the names of its account and category. */
+  group: RecurringGroup;
+  accountName: string | null;
+  categoryName: string | null;
   /** Days until the next one (negative when it is past). */
   daysUntilNext: number;
 };
@@ -167,6 +182,7 @@ export async function listRecurring(opts: { db: Database; scope: Scope; today: s
     ).map((account) => account.id),
   );
   const rows = all.filter((item) => item.accountId === null || !hidden.has(item.accountId));
+  const describe = await itemDescriber(opts.db, opts.scope);
   const rank: Record<string, number> = { overdue: 0, due: 1, upcoming: 2, paid: 3 };
   const group: Record<string, number> = { confirmed: 0, suggested: 1, dismissed: 2 };
 
@@ -178,6 +194,7 @@ export async function listRecurring(opts: { db: Database; scope: Scope; today: s
         ...item,
         billStatus: confirmed ? billStatus(item, opts.today) : null,
         possiblyCancelled: confirmed && isPossiblyCancelled(item, opts.today),
+        ...describe(item),
         daysUntilNext: daysUntil(opts.today, item.nextDate),
       };
     })

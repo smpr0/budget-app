@@ -1,37 +1,68 @@
 "use client";
 
-import { FREQUENCY_LABELS, formatDateString, monthlyEquivalentCents } from "@budget/core";
-import { useMutation, useQuery } from "@tanstack/react-query";
-import { CheckIcon, MoreHorizontalIcon, PencilIcon, PlusIcon, RefreshCwIcon, RepeatIcon, Trash2Icon, XIcon } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import {
+  addMonths,
+  countRecurringFilters,
+  EMPTY_RECURRING_FILTERS,
+  formatMonth,
+  matchesRecurringFilters,
+  RECURRING_GROUP_BY,
+  RECURRING_GROUP_BY_LABELS,
+  summarizeMonth,
+  type RecurringFilterState,
+  type RecurringGroupBy,
+} from "@budget/core";
+import { skipToken, useMutation, useQuery } from "@tanstack/react-query";
+import { CalendarIcon, ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, ListIcon, SettingsIcon } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
-import { PageHeader } from "@/components/app-shell/page-header";
 import { ConfirmDialog } from "@/components/confirm-dialog";
-import { Money } from "@/components/money";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Card } from "@/components/ui/card";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useCurrentMonth } from "@/lib/use-current-month";
 import { useRefreshData } from "@/lib/use-refresh-data";
 import { useTRPC } from "@/trpc/react";
 
-import { BillStatusBadge, priceChangeText } from "./bill-status";
-import { RecurringDialog, type RecurringRow } from "./recurring-dialog";
+import { AllRecurring } from "./all-recurring";
+import { FoundForYou } from "./found-for-you";
+import { AddRecurringDialog, MerchantSearchDialog, type MerchantPick } from "./manage-dialogs";
+import { MonthCalendar } from "./month-calendar";
+import { MonthList, SummaryStrip } from "./month-list";
+import { RecurringDialog, type RecurringDefaults, type RecurringRow } from "./recurring-dialog";
+import { RecurringFilters } from "./recurring-filters";
+import { useRecurringActions } from "./use-recurring-actions";
+
+type Tab = "monthly" | "all";
+type Mode = "list" | "calendar";
 
 export function RecurringView() {
   const trpc = useTRPC();
   const refresh = useRefreshData();
-  const { data, isPending, isError } = useQuery(trpc.recurring.list.queryOptions({ includeDismissed: true }));
+  const currentMonth = useCurrentMonth();
+  const [tab, setTab] = useState<Tab>("monthly");
+  const [mode, setMode] = useState<Mode>("list");
+  const [pickedMonth, setMonth] = useState<string | null>(null);
+  const month = pickedMonth ?? currentMonth;
+  const [groupBy, setGroupBy] = useState<RecurringGroupBy>("status");
+  const [filters, setFilters] = useState<RecurringFilterState>(EMPTY_RECURRING_FILTERS);
 
-  const [dialog, setDialog] = useState<{ open: boolean; item?: RecurringRow }>({ open: false });
-  const [deleting, setDeleting] = useState<RecurringRow | null>(null);
-  const [showDismissed, setShowDismissed] = useState(false);
+  const monthQuery = useQuery(trpc.recurring.month.queryOptions(month ? { month } : skipToken));
+  const listQuery = useQuery(trpc.recurring.list.queryOptions({ includeDismissed: true }));
+  const items = useMemo(() => listQuery.data ?? [], [listQuery.data]);
 
-  const scan = useMutation(trpc.recurring.scan.mutationOptions({ onSuccess: refresh, onError: (e) => toast.error(e.message) }));
+  const [manage, setManage] = useState(false);
+  const [searching, setSearching] = useState(false);
+  const [form, setForm] = useState<{ open: boolean; id: number; item?: RecurringRow; defaults?: RecurringDefaults }>({ open: false, id: 0 });
+  const [deleting, setDeleting] = useState<{ id: string; merchant: string } | null>(null);
+  const { remove } = useRecurringActions();
+
+  const scan = useMutation(trpc.recurring.scan.mutationOptions({ onSuccess: refresh }));
   const { mutate: runScan } = scan;
-  // Look for new suggestions and move tracked bills forward whenever the page opens.
+  // Look for new suggestions and move tracked bills forward whenever the page opens (quietly).
   const scanned = useRef(false);
   useEffect(() => {
     if (scanned.current) return;
@@ -39,253 +70,172 @@ export function RecurringView() {
     runScan();
   }, [runScan]);
 
-  const confirm = useMutation(trpc.recurring.confirm.mutationOptions({ onSuccess: refresh, onError: (e) => toast.error(e.message) }));
-  const dismiss = useMutation(
-    trpc.recurring.dismiss.mutationOptions({
-      onSuccess: () => {
-        refresh();
-        toast.success("Dismissed. It won't be suggested again.");
-      },
-      onError: (e) => toast.error(e.message),
-    }),
-  );
-  const acknowledge = useMutation(trpc.recurring.acknowledgePrice.mutationOptions({ onSuccess: refresh, onError: (e) => toast.error(e.message) }));
-  const remove = useMutation(
-    trpc.recurring.delete.mutationOptions({
-      onSuccess: () => {
-        refresh();
-        toast.success("Removed");
-        setDeleting(null);
-      },
-      onError: (e) => toast.error(e.message),
-    }),
-  );
-
-  function scanNow() {
+  function findMerchants() {
+    setManage(false);
+    const id = toast.loading("Finding recurring merchants…", { description: "This may take a few minutes. Feel free to leave this page and come back later." });
     scan.mutate(undefined, {
       onSuccess: (result) =>
-        toast.success(
-          result.suggested + result.followed === 0
-            ? "Nothing new found"
-            : `${result.suggested} new ${result.suggested === 1 ? "suggestion" : "suggestions"}, ${result.followed} ${result.followed === 1 ? "bill" : "bills"} updated`,
-        ),
+        toast.success(result.suggested === 0 ? "No new recurring merchants found" : `Found ${result.suggested} recurring ${result.suggested === 1 ? "merchant" : "merchants"}`, {
+          id,
+          description: result.suggested > 0 ? "They are under Found for you." : "",
+        }),
+      onError: (error) => toast.error(error.message, { id, description: "" }),
     });
   }
 
-  const items = data ?? [];
-  const suggested = items.filter((item) => item.status === "suggested");
-  const bills = items.filter((item) => item.status === "confirmed" && item.kind === "expense");
-  const income = items.filter((item) => item.status === "confirmed" && item.kind === "income");
-  const dismissed = items.filter((item) => item.status === "dismissed");
-
-  const perMonth = (rows: RecurringRow[]) => rows.reduce((sum, row) => sum + monthlyEquivalentCents(Math.abs(row.expectedAmountCents), row.frequency), 0);
-  const dueSoon = bills.filter((bill) => bill.daysUntilNext <= 30 && bill.billStatus !== "paid").reduce((sum, bill) => sum + Math.abs(bill.expectedAmountCents), 0);
-
-  const rowProps = {
-    onEdit: (item: RecurringRow) => setDialog({ open: true, item }),
-    onConfirm: (item: RecurringRow) => confirm.mutate({ id: item.id }),
-    onDismiss: (item: RecurringRow) => dismiss.mutate({ id: item.id }),
-    onDelete: (item: RecurringRow) => setDeleting(item),
-    onAcknowledge: (item: RecurringRow) => acknowledge.mutate({ id: item.id }),
+  const openForm = (patch: { item?: RecurringRow; defaults?: RecurringDefaults } = {}) => setForm((current) => ({ open: true, id: current.id + 1, ...patch }));
+  const rowActions = {
+    onEdit: (itemId: string) => {
+      const item = items.find((i) => i.id === itemId);
+      if (item) openForm({ item });
+    },
+    onDelete: (id: string, merchant: string) => setDeleting({ id, merchant }),
   };
+
+  const filterCount = countRecurringFilters(filters);
+  const monthData = useMemo(() => {
+    const data = monthQuery.data;
+    if (!data) return null;
+    const rows = data.rows.filter((row) => matchesRecurringFilters(row, filters));
+    return { ...data, rows, summary: summarizeMonth(rows) };
+  }, [monthQuery.data, filters]);
+  const shownItems = useMemo(() => items.filter((item) => matchesRecurringFilters(item, filters)), [items, filters]);
+  const suggested = items.filter((item) => item.status === "suggested");
 
   return (
     <>
-      <PageHeader title="Recurring" description="Bills, subscriptions and paychecks that repeat.">
-        <Button variant="outline" onClick={scanNow} disabled={scan.isPending}>
-          <RefreshCwIcon data-icon="inline-start" className={scan.isPending ? "animate-spin" : ""} />
-          {scan.isPending ? "Scanning…" : "Scan now"}
-        </Button>
-        <Button onClick={() => setDialog({ open: true })}>
-          <PlusIcon data-icon="inline-start" />
-          Add
-        </Button>
-      </PageHeader>
-
-      {isPending ? (
-        <div className="flex flex-col gap-3">
-          <Skeleton className="h-20" />
-          <Skeleton className="h-48" />
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-4">
+          <h1 className="text-2xl font-semibold tracking-tight">Recurring</h1>
+          <Tabs value={tab} onValueChange={(value) => setTab(value as Tab)}>
+            <TabsList variant="line" aria-label="Recurring views">
+              <TabsTrigger value="monthly">Monthly</TabsTrigger>
+              <TabsTrigger value="all">All recurring</TabsTrigger>
+            </TabsList>
+          </Tabs>
         </div>
-      ) : isError ? (
+        <div className="flex items-center gap-2">
+          {tab === "all" && (
+            <DropdownMenu>
+              <DropdownMenuTrigger render={<Button variant="outline" aria-label="Group by" />}>
+                {RECURRING_GROUP_BY_LABELS[groupBy]}
+                <ChevronDownIcon data-icon="inline-end" />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuRadioGroup value={groupBy} onValueChange={(value) => setGroupBy(value as RecurringGroupBy)}>
+                  {RECURRING_GROUP_BY.map((by) => (
+                    <DropdownMenuRadioItem key={by} value={by} closeOnClick>
+                      {RECURRING_GROUP_BY_LABELS[by]}
+                    </DropdownMenuRadioItem>
+                  ))}
+                </DropdownMenuRadioGroup>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
+          <RecurringFilters value={filters} onApply={setFilters} />
+          <Button onClick={() => setManage(true)}>
+            <SettingsIcon data-icon="inline-start" />
+            <span className="hidden sm:inline">Manage recurring</span>
+            <span className="sm:hidden">Manage</span>
+          </Button>
+        </div>
+      </div>
+
+      {listQuery.isError || monthQuery.isError ? (
         <p className="text-sm text-destructive">Couldn&apos;t load your recurring items. Try refreshing the page.</p>
-      ) : items.length === 0 ? (
-        <Card>
-          <CardContent className="flex flex-col items-center gap-3 py-12 text-center">
-            <div className="flex size-12 items-center justify-center rounded-full bg-muted">
-              <RepeatIcon className="size-6 text-muted-foreground" />
-            </div>
-            <p className="max-w-sm text-sm text-muted-foreground">
-              Nothing recurring found yet. A bill or subscription shows up here once it has been charged 3 times at a regular interval. You can also add one yourself.
-            </p>
-            <Button onClick={() => setDialog({ open: true })}>Add a recurring item</Button>
-          </CardContent>
-        </Card>
       ) : (
         <>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <SummaryCard label="Bills per month" cents={perMonth(bills)} />
-            <SummaryCard label="Income per month" cents={perMonth(income)} />
-            <SummaryCard label="Due in the next 30 days" cents={dueSoon} />
-          </div>
-
-          {suggested.length > 0 && (
-            <Card>
-              <CardHeader>
-                <CardTitle>Found for you</CardTitle>
-                <CardDescription>
-                  These repeat at a regular interval. Keep the ones you want to track; dismiss the rest and they won&apos;t come back.
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="flex flex-col divide-y">
-                {suggested.map((item) => (
-                  <ItemRow key={item.id} item={item} {...rowProps} />
-                ))}
-              </CardContent>
-            </Card>
-          )}
-
-          <ItemsCard title="Bills and subscriptions" description="What you pay on a schedule." items={bills} empty="No bills tracked yet. Keep a suggestion above, or add one." {...rowProps} />
-          <ItemsCard title="Income" description="Paychecks and other money that repeats." items={income} empty="No recurring income tracked." {...rowProps} />
-
-          {dismissed.length > 0 && (
-            <div className="flex flex-col gap-3">
-              <div>
-                <Button variant="ghost" size="sm" onClick={() => setShowDismissed((shown) => !shown)}>
-                  {showDismissed ? "Hide" : "Show"} dismissed ({dismissed.length})
-                </Button>
-              </div>
-              {showDismissed && (
-                <ItemsCard title="Dismissed" description="Never suggested again. Bring one back if you change your mind." items={dismissed} empty="" {...rowProps} />
+          <FoundForYou items={suggested} />
+          {tab === "monthly" ? (
+            <>
+              <Card className="flex-row flex-wrap items-center justify-between gap-3 px-4 py-3">
+                <h2 className="text-lg font-semibold" aria-live="polite">
+                  {month ? formatMonth(month) : <Skeleton className="h-6 w-36" />}
+                </h2>
+                <div className="flex items-center gap-2">
+                  <Button variant="outline" size="icon" aria-label="Previous month" disabled={!month} onClick={() => month && setMonth(addMonths(month, -1))}>
+                    <ChevronLeftIcon />
+                  </Button>
+                  <Button variant="outline" size="icon" aria-label="Next month" disabled={!month} onClick={() => month && setMonth(addMonths(month, 1))}>
+                    <ChevronRightIcon />
+                  </Button>
+                  <Button variant="outline" disabled={!currentMonth} onClick={() => setMonth(null)}>
+                    Today
+                  </Button>
+                  <div role="group" aria-label="View" className="inline-flex rounded-lg border p-0.5">
+                    {(
+                      [
+                        ["list", "List", ListIcon],
+                        ["calendar", "Calendar", CalendarIcon],
+                      ] as const
+                    ).map(([value, label, Icon]) => (
+                      <Button key={value} variant={mode === value ? "secondary" : "ghost"} size="sm" aria-pressed={mode === value} onClick={() => setMode(value)}>
+                        <Icon data-icon="inline-start" />
+                        {label}
+                      </Button>
+                    ))}
+                  </div>
+                </div>
+              </Card>
+              {!monthData || !month ? (
+                <div className="flex flex-col gap-3">
+                  <Skeleton className="h-24" />
+                  <Skeleton className="h-48" />
+                </div>
+              ) : (
+                <>
+                  {monthData.hiddenAccountCount > 0 && (
+                    <p className="text-xs text-muted-foreground">
+                      {monthData.hiddenAccountCount} private account{monthData.hiddenAccountCount === 1 ? "" : "s"} hidden
+                    </p>
+                  )}
+                  <SummaryStrip summary={monthData.summary} onAddIncome={() => openForm({ defaults: { kind: "income" } })} />
+                  {mode === "list" ? <MonthList data={monthData} {...rowActions} /> : <MonthCalendar data={monthData} month={month} {...rowActions} />}
+                  {filterCount > 0 && <p className="text-xs text-muted-foreground">Filters are on: totals cover only what matches.</p>}
+                </>
               )}
-            </div>
+            </>
+          ) : listQuery.isPending || !monthQuery.data ? (
+            <Skeleton className="h-48" />
+          ) : (
+            <AllRecurring items={shownItems} groupBy={groupBy} today={monthQuery.data.today} {...rowActions} />
           )}
         </>
       )}
 
-      <RecurringDialog
-        key={dialog.item?.id ?? "new"}
-        open={dialog.open}
-        onOpenChange={(open) => setDialog((current) => ({ ...current, open }))}
-        item={dialog.item}
+      <AddRecurringDialog
+        open={manage}
+        onOpenChange={setManage}
+        onManual={() => {
+          setManage(false);
+          openForm();
+        }}
+        onFind={findMerchants}
+        onSearch={() => {
+          setManage(false);
+          setSearching(true);
+        }}
+        finding={scan.isPending}
       />
+      <MerchantSearchDialog
+        open={searching}
+        onOpenChange={setSearching}
+        onPick={(pick: MerchantPick) => {
+          setSearching(false);
+          openForm({ defaults: { merchant: pick.merchant, kind: pick.kind, amountCents: pick.amountCents, frequency: pick.frequency ?? "monthly", nextDate: pick.nextDate } });
+        }}
+      />
+      <RecurringDialog key={form.id} open={form.open} onOpenChange={(open) => setForm((current) => ({ ...current, open }))} item={form.item} defaults={form.defaults} />
       <ConfirmDialog
         open={deleting !== null}
         onOpenChange={(open) => !open && setDeleting(null)}
-        title={`Remove ${deleting?.merchant ?? "this item"}?`}
-        description="It stops being tracked. A regular charge like this may be suggested again; dismiss it instead to hide it for good."
-        confirmLabel="Remove"
-        pendingLabel="Removing…"
+        title={`Delete ${deleting?.merchant ?? "this item"}?`}
+        description="It is removed along with any paid or skipped marks. A regular charge like this may be suggested again; use Stop tracking to hide it for good."
+        confirmLabel="Delete"
+        pendingLabel="Deleting…"
         pending={remove.isPending}
-        onConfirm={() => deleting && remove.mutate({ id: deleting.id })}
+        onConfirm={() => deleting && remove.mutate({ id: deleting.id }, { onSuccess: () => setDeleting(null) })}
       />
     </>
-  );
-}
-
-type RowHandlers = {
-  onEdit: (item: RecurringRow) => void;
-  onConfirm: (item: RecurringRow) => void;
-  onDismiss: (item: RecurringRow) => void;
-  onDelete: (item: RecurringRow) => void;
-  onAcknowledge: (item: RecurringRow) => void;
-};
-
-function ItemsCard({ title, description, items, empty, ...handlers }: { title: string; description: string; items: RecurringRow[]; empty: string } & RowHandlers) {
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{title}</CardTitle>
-        <CardDescription>{description}</CardDescription>
-      </CardHeader>
-      <CardContent className="flex flex-col divide-y">
-        {items.length === 0 ? <p className="text-sm text-muted-foreground">{empty}</p> : items.map((item) => <ItemRow key={item.id} item={item} {...handlers} />)}
-      </CardContent>
-    </Card>
-  );
-}
-
-function ItemRow({ item, onEdit, onConfirm, onDismiss, onDelete, onAcknowledge }: { item: RecurringRow } & RowHandlers) {
-  const priceText = item.status === "confirmed" ? priceChangeText(item) : null;
-  return (
-    <div className="flex flex-col gap-2 py-3 first:pt-0 last:pb-0">
-      <div className="flex items-center gap-3">
-        <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <span className="truncate font-medium">{item.merchant}</span>
-          <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-            <Badge variant="secondary">{FREQUENCY_LABELS[item.frequency]}</Badge>
-            {item.status === "confirmed" && <BillStatusBadge item={item} />}
-            {item.status === "suggested" && <span>Next expected {formatDateString(item.nextDate)}</span>}
-            {item.status === "dismissed" && <Badge variant="outline">Dismissed</Badge>}
-            {item.possiblyCancelled && <Badge variant="destructive">Possibly cancelled</Badge>}
-            {item.variable && <span>Varies</span>}
-            {item.lastDate && item.status !== "dismissed" && <span>Last {formatDateString(item.lastDate)}</span>}
-          </div>
-        </div>
-        <Money cents={item.expectedAmountCents} signed className="font-medium" />
-        <DropdownMenu>
-          <DropdownMenuTrigger render={<Button variant="ghost" size="icon" aria-label={`Actions for ${item.merchant}`} />}>
-            <MoreHorizontalIcon />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-44">
-            <DropdownMenuItem onClick={() => onEdit(item)}>
-              <PencilIcon />
-              Edit
-            </DropdownMenuItem>
-            {item.status === "confirmed" && (
-              <DropdownMenuItem onClick={() => onDismiss(item)}>
-                <XIcon />
-                Stop tracking
-              </DropdownMenuItem>
-            )}
-            <DropdownMenuItem variant="destructive" onClick={() => onDelete(item)}>
-              <Trash2Icon />
-              Remove
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </div>
-      {/* Their own row, so a phone-width screen keeps room for the name. */}
-      {item.status === "suggested" && (
-        <div className="flex gap-2">
-          <Button size="sm" onClick={() => onConfirm(item)} aria-label={`Track ${item.merchant}`}>
-            <CheckIcon data-icon="inline-start" />
-            Track
-          </Button>
-          <Button size="sm" variant="outline" onClick={() => onDismiss(item)} aria-label={`Dismiss ${item.merchant}`}>
-            <XIcon data-icon="inline-start" />
-            Dismiss
-          </Button>
-        </div>
-      )}
-      {item.status === "dismissed" && (
-        <div>
-          <Button size="sm" variant="outline" onClick={() => onConfirm(item)} aria-label={`Bring back ${item.merchant}`}>
-            Bring back
-          </Button>
-        </div>
-      )}
-      {priceText && (
-        <div className="flex items-center gap-2 rounded-lg bg-muted px-3 py-2 text-sm">
-          <span className="flex-1">{priceText}</span>
-          <Button size="sm" variant="ghost" onClick={() => onAcknowledge(item)}>
-            Got it
-          </Button>
-        </div>
-      )}
-    </div>
-  );
-}
-
-function SummaryCard({ label, cents }: { label: string; cents: number }) {
-  return (
-    <Card size="sm">
-      <CardHeader>
-        <CardDescription>{label}</CardDescription>
-        <CardTitle className="text-xl">
-          <Money cents={cents} />
-        </CardTitle>
-      </CardHeader>
-    </Card>
   );
 }
