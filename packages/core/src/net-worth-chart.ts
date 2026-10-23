@@ -6,7 +6,7 @@ import { monthRange } from "./reports";
 
 // ---------- Ranges (Performance view) ----------
 
-export const NET_WORTH_RANGES = [
+export const NET_WORTH_CHART_RANGES = [
   { id: "1m", label: "1 month", phrase: "in the last month" },
   { id: "3m", label: "3 months", phrase: "in the last 3 months" },
   { id: "6m", label: "6 months", phrase: "in the last 6 months" },
@@ -15,8 +15,8 @@ export const NET_WORTH_RANGES = [
   { id: "all", label: "All time", phrase: "all time" },
 ] as const;
 
-export type NetWorthRangeId = (typeof NET_WORTH_RANGES)[number]["id"];
-export const NET_WORTH_RANGE_IDS = NET_WORTH_RANGES.map((range) => range.id) as [NetWorthRangeId, ...NetWorthRangeId[]];
+export type NetWorthChartRangeId = (typeof NET_WORTH_CHART_RANGES)[number]["id"];
+export const NET_WORTH_CHART_RANGE_IDS = NET_WORTH_CHART_RANGES.map((range) => range.id) as [NetWorthChartRangeId, ...NetWorthChartRangeId[]];
 
 export type Granularity = "day" | "month";
 
@@ -26,7 +26,7 @@ export type Granularity = "day" | "month";
  * "All time" never ships every day. "All time" starts at `firstDate` (the first transaction or account), or today.
  */
 export function netWorthRange(
-  range: NetWorthRangeId,
+  range: NetWorthChartRangeId,
   today: DateString,
   firstDate: DateString | null,
 ): { from: DateString; to: DateString; granularity: Granularity } {

@@ -1,13 +1,15 @@
 import {
   ACCOUNT_TYPES,
   BREAKDOWN_PERIOD_IDS,
+  DASHBOARD_WIDGET_IDS,
+  NET_WORTH_RANGES,
   isValidDateString,
   isValidMonthString,
   MAX_REPORT_MONTHS,
   MAX_SPLITS,
   merchantKey,
   monthsBetween,
-  NET_WORTH_RANGE_IDS,
+  NET_WORTH_CHART_RANGE_IDS,
   RECURRING_FREQUENCIES,
   RECURRING_KINDS,
   RULE_DIRECTIONS,
@@ -234,7 +236,7 @@ export const budgetClearInput = z.object({ categoryId: id, month: monthString })
 /** Ids of the accounts to include; omitted or empty means all of them. Only accounts the caller can see count. */
 const accountIdFilter = z.array(id).max(500).optional();
 
-export const netWorthPerformanceInput = z.object({ range: z.enum(NET_WORTH_RANGE_IDS), accountIds: accountIdFilter });
+export const netWorthPerformanceInput = z.object({ range: z.enum(NET_WORTH_CHART_RANGE_IDS), accountIds: accountIdFilter });
 export const netWorthBreakdownInput = z.object({ period: z.enum(BREAKDOWN_PERIOD_IDS), accountIds: accountIdFilter });
 
 /** An inclusive range of months for reports: `from` <= `to`, at most MAX_REPORT_MONTHS long. */
@@ -297,3 +299,14 @@ export const goalUpdateInput = goalInput.and(z.object({ id }));
 export const goalListInput = z.object({ includeArchived: z.boolean().default(false) }).optional();
 
 export const recurringListInput =z.object({ includeDismissed: z.boolean().default(false) }).optional();
+
+/** The whole dashboard layout, saved as one: every widget exactly once, in the order to show them. */
+export const dashboardLayoutInput = z.object({
+  layout: z
+    .array(z.object({ id: z.enum(DASHBOARD_WIDGET_IDS), enabled: z.boolean() }))
+    .length(DASHBOARD_WIDGET_IDS.length)
+    .refine((items) => new Set(items.map((item) => item.id)).size === items.length, "List each widget once"),
+});
+export type DashboardLayoutInput = z.infer<typeof dashboardLayoutInput>;
+
+export const netWorthTrendInput = z.object({ range: z.enum(NET_WORTH_RANGES.map((item) => item.id) as ["1m", "3m", "6m", "1y"]) });

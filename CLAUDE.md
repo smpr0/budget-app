@@ -95,6 +95,11 @@ Create a package only when a feature needs it. Internal packages export TypeScri
 - Tests for these use the real current date, so build dates relative to today; a fixture that looks cancelled (last charge over two intervals ago) is correctly not suggested.
 - Phone: Recurring and Goals open from the More tab (read-mostly: Track, Dismiss and "Got it" work; editing, adding and goal changes are web-only).
 
+## Dashboard
+
+- **Customizable per person.** `dashboard_layouts` (one row per user, not per household: it has no `household_id`; `security.test.ts` lists it with the other user-only tables) holds the widgets in order with on/off. Read it through `mergeDashboardLayout` in core; save only a complete layout (`dashboardLayoutInput`). Widget ids, defaults and layout logic are in `packages/core/src/dashboard.ts`; each widget is a client component in `apps/web/src/components/dashboard/` that loads its own data. Add new widgets in core first (see docs/ARCHITECTURE.md, "Dashboard widgets"). No credit score widget, on purpose.
+- **Investments is balances only** (no holdings or prices exist yet); never invent a daily change or top movers.
+
 ## Households
 
 - **Model** (`packages/db/src/schema/households.ts`): `households`, `household_members` (`user_id` unique: one household per person; role owner / member), `household_invites` (only the SHA-256 of the token). Every user gets a personal household at sign-up (`ensureHousehold`, also called lazily by `protectedProcedure`; never create one any other way). Shared tables: accounts, transactions, splits, categories and groups, rules, budgets, recurring items, goals and goal links. `plaid_items` stay with the person who linked the bank.

@@ -12,8 +12,8 @@ import {
   formatMonth,
   formatMonthTick,
   labelledMonths,
-  NET_WORTH_RANGES,
-  type NetWorthRangeId,
+  NET_WORTH_CHART_RANGES,
+  type NetWorthChartRangeId,
   netWorthChange,
 } from "@budget/core";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
@@ -75,7 +75,7 @@ export function NetWorthCard({ accountIds }: { accountIds?: string[] }) {
   const trpc = useTRPC();
   const [view, setView] = useState<View>("performance");
   const [display, setDisplay] = useState<"chart" | "table">("chart");
-  const [range, setRange] = useState<NetWorthRangeId>("1m");
+  const [range, setRange] = useState<NetWorthChartRangeId>("1m");
   const [period, setPeriod] = useState<BreakdownPeriodId>("monthly");
 
   const performance = useQuery({
@@ -95,7 +95,7 @@ export function NetWorthCard({ accountIds }: { accountIds?: string[] }) {
   let change: { changeCents: number; percent: number | null; phrase: string } | null = null;
   if (view === "performance" && performance.data) {
     total = performance.data.currentCents;
-    change = { ...performance.data, phrase: NET_WORTH_RANGES.find((r) => r.id === range)!.phrase };
+    change = { ...performance.data, phrase: NET_WORTH_CHART_RANGES.find((r) => r.id === range)!.phrase };
   } else if (view === "breakdown" && breakdown.data) {
     const points = breakdown.data.points;
     const last = points.at(-1);
@@ -142,8 +142,8 @@ export function NetWorthCard({ accountIds }: { accountIds?: string[] }) {
             <MenuSelect
               label="Range"
               value={range}
-              onChange={(value) => setRange(value as NetWorthRangeId)}
-              items={NET_WORTH_RANGES.map((r) => ({ value: r.id, label: r.label }))}
+              onChange={(value) => setRange(value as NetWorthChartRangeId)}
+              items={NET_WORTH_CHART_RANGES.map((r) => ({ value: r.id, label: r.label }))}
             />
           ) : (
             <MenuSelect

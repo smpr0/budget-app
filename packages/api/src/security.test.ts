@@ -58,7 +58,7 @@ describe("every table of user data is scoped to a user and a household", () => {
   // Tables about households themselves: the column that ties each to a user, and (for invites) to the household.
   const HOUSEHOLD_TABLES: Record<string, string> = { households: "owner_id", household_members: "user_id", household_invites: "created_by" };
   // Owned by the person (the bank they linked, their authenticator secret), not by a household.
-  const USER_ONLY_TABLES = new Set(["plaid_items", "two_factor", "known_devices"]);
+  const USER_ONLY_TABLES = new Set(["plaid_items", "two_factor", "known_devices", "dashboard_layouts"]);
 
   /** `column` is not null and its foreign key to `target` is removed together with the parent. */
   const expectCascading = (name: string, column: string) => {
@@ -100,11 +100,11 @@ describe("shared data is filtered by household, never by user", () => {
     );
   const apiSrc = fileURLToPath(new URL("./", import.meta.url));
 
-  it("no query in the api filters a shared table by user_id (only bank connections, an account's owner and household membership are per person)", () => {
+  it("no query in the api filters a shared table by user_id (only bank connections, an account's owner, household membership and dashboard layouts are per person)", () => {
     const offenders = sources(apiSrc).flatMap((file) =>
       readFileSync(file, "utf8")
         .split("\n")
-        .flatMap((line, i) => (/\b(?!plaidItems\b|accounts\b|householdMembers\b)\w+\.userId\b\s*,/.test(line) && /\b(eq|and|inArray)\(/.test(line) ? [`${file.slice(apiSrc.length)}:${i + 1}: ${line.trim()}`] : [])),
+        .flatMap((line, i) => (/\b(?!plaidItems\b|accounts\b|householdMembers\b|dashboardLayouts\b)\w+\.userId\b\s*,/.test(line) && /\b(eq|and|inArray)\(/.test(line) ? [`${file.slice(apiSrc.length)}:${i + 1}: ${line.trim()}`] : [])),
     );
     expect(offenders).toEqual([]);
   });
@@ -151,3 +151,4 @@ describe("source code never logs what it shouldn't", () => {
     expect(offenders).toEqual([]);
   });
 });
+

@@ -1,5 +1,5 @@
 {
-  "id": "de6a1bce-6f27-469e-b4ad-e1ca4776c414",
+  "id": "3bb583b7-2eed-47ab-8aa3-898b418bc8b3",
   "prevId": "76742202-e77c-4144-aaa5-8124c9d7eaf7",
   "version": "7",
   "dialect": "postgresql",
@@ -576,6 +576,66 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
+    "public.dashboard_layouts": {
+      "name": "dashboard_layouts",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "layout": {
+          "name": "layout",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "dashboard_layouts_user_id_user_id_fk": {
+          "name": "dashboard_layouts_user_id_user_id_fk",
+          "tableFrom": "dashboard_layouts",
+          "tableTo": "user",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "dashboard_layouts_user_id_unique": {
+          "name": "dashboard_layouts_user_id_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "user_id"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
     "public.known_devices": {
       "name": "known_devices",
       "schema": "",
@@ -714,12 +774,6 @@
           "primaryKey": false,
           "notNull": true,
           "default": 0
-        },
-        "credit_limit_cents": {
-          "name": "credit_limit_cents",
-          "type": "bigint",
-          "primaryKey": false,
-          "notNull": false
         },
         "plaid_item_id": {
           "name": "plaid_item_id",
@@ -2506,7 +2560,6 @@
         "credit_card",
         "loan",
         "investment",
-        "real_estate",
         "other"
       ]
     },
