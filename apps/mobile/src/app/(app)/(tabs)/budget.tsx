@@ -61,7 +61,7 @@ export default function BudgetScreen() {
                     {data.flex.remainingCents < 0 ? `${formatCents(-data.flex.remainingCents)} over` : `${formatCents(data.flex.remainingCents)} left`}
                   </Text>
                 </View>
-                <Bar percent={barPercent(data.flex.actualCents, data.flex.availableCents)} color={data.flex.remainingCents < 0 ? "bg-red-600" : "bg-orange-500"} />
+                <Bar percent={barPercent(data.flex.actualCents, data.flex.availableCents)} color={data.flex.remainingCents < 0 ? "bg-destructive dark:bg-dark-destructive" : "bg-primary dark:bg-dark-primary"} />
                 <Muted>
                   {formatCents(data.flex.actualCents)} of {formatCents(data.flex.availableCents)} · change it on the web
                 </Muted>
@@ -137,7 +137,7 @@ export default function BudgetScreen() {
                         <>
                           <Bar
                             percent={barPercent(progress.spentCents, progress.availableCents)}
-                            color={over ? "bg-red-600" : "bg-orange-500"}
+                            color={over ? "bg-destructive dark:bg-dark-destructive" : "bg-primary dark:bg-dark-primary"}
                           />
                           <Muted>
                             {formatCents(progress.spentCents)} of {formatCents(progress.availableCents)}

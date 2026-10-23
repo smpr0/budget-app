@@ -12,7 +12,7 @@ FIRE makes five promises: **Track** (net worth, spending, cash flow), **Budget**
 | --- | --- |
 | Document type | Business Requirements Document (BRD) |
 | Product | FIRE: responsive web first, then iOS and Android |
-| Version | 0.3: FIRE brand and Ember light/dark theme; existing functional scope retained |
+| Version | 0.3: FIRE brand and Green light/dark theme; existing functional scope retained |
 | Sources | Product research and general product knowledge |
 | Approvers | Product owner, engineering lead, security lead (to be named) |
 
@@ -953,7 +953,7 @@ No acceptance criteria in this module can be met yet.
 | SET-3 | Help center, in-app support chat, "What's new" changelog | S |
 | SET-4 | Calculators: financial health, debt payoff, mortgage | C |
 | SET-5 | Email: reset link, confirmation link, emailed household invite, new-device sign-in notice; provider Resend behind an `EmailSender` interface, local outbox without a key (added after build) | M |
-| SET-7 | Consistent FIRE identity and Ember light/dark theme across web, native, install surfaces, email and exports. Approved web/native logo: orange flame with transparent dollar cutout, matching orange FIRE wordmark on right; standalone flame for install icons (added after build) | M |
+| SET-7 | Consistent FIRE identity and Green light/dark theme across web, native, install surfaces, email and exports. Approved web/native logo: bright green flame with transparent dollar cutout, matching bright green FIRE wordmark on right; standalone flame for install icons (added after build) | M |
 | SET-6 | Security hardening: security headers and CSP, rate limits on sign-in and expensive calls, safe error logs, breached-password check, automated cross-user and public-procedure tests (added after build) | M |
 
 **Status as built** (Done, Partly, Not built, Deliberately not built)
@@ -965,7 +965,7 @@ No acceptance criteria in this module can be met yet.
 | SET-3 | Not built |  | Help centre, support chat, changelog. |
 | SET-4 | Not built |  | Calculators. |
 | SET-5 | Done | Needs `RESEND_API_KEY` and a verified `EMAIL_FROM` domain for real delivery; without one mail goes to `.data/outbox`. | A verified sending domain (after the deploy); bill and sync alerts and an "export ready" email. |
-| SET-7 | Done | FIRE identity, Ember CSS/NativeWind light/dark tokens, current logo, install metadata/icons, email and exports. [Verification](BRANDING-VERIFICATION.md): 72 web captures, contrast and interaction checks; native web export compiled. | Physical iOS/Android visual checks remain part of release QA. |
+| SET-7 | Done | FIRE identity, Green CSS/NativeWind light/dark tokens, current logo, install metadata/icons, email and exports. [Verification](BRANDING-VERIFICATION.md): 72 web captures, contrast and interaction checks; native web export compiled. | Physical iOS/Android visual checks remain part of release QA. |
 | SET-6 | Done | `packages/api/src/security.test.ts`, `error-log.test.ts`, `rate-limit.test.ts`; `pnpm security:bundles`; findings in [`SECURITY.md`](SECURITY.md). | Shared rate-limit store, nonce-based CSP, external penetration test. |
 
 **Acceptance criteria check.** AC-SET-1 partly met (the 6-digit code is asked; the one-time email passcode for an unrecognised device is replaced by a notice email). AC-SET-2 partly met (the ZIP contains accounts, balance history, transactions, splits, categories, rules, budgets, goals and more, but it downloads at once instead of by email). AC-SET-3 partly met (sign-in is refused and connections are revoked before deletion; no 30-day window).
@@ -995,7 +995,7 @@ No acceptance criteria in this module can be met yet.
 | --- | --- | --- | --- |
 | AC-SET-1 | 2FA enabled | The user signs in on a new device | They are asked for the 6-digit code, then a one-time email passcode for an unrecognised device |
 | AC-SET-2 | A user requests export | The job completes | An email arrives with a link; the ZIP contains every listed CSV |
-| AC-SET-4 | A user opens FIRE on desktop or a 375 px phone | They view navigation, auth, settings or change appearance | FIRE stays legible; Ember light/dark controls use semantic colors; primary labels meet 4.5:1 contrast; no horizontal page overflow |
+| AC-SET-4 | A user opens FIRE on desktop or a 375 px phone | They view navigation, auth, settings or change appearance | FIRE stays legible; Green light/dark controls use semantic colors; primary labels meet 4.5:1 contrast; no horizontal page overflow |
 | AC-SET-3 | A user deletes their account | They try to sign in next day | Sign-in fails and the aggregator shows the connection revoked |
 
 **Edge cases**
@@ -1196,28 +1196,31 @@ The design goal is that a user finds out where they stand in one glance, then fi
 | Phone bottom tabs | Dashboard, Transactions, Budget, Goals, More (the rest) |
 | Global | Search, "Add transaction", assistant button, household switcher and profile menu |
 
-## FIRE brand and Ember theme
+## FIRE brand and Green theme
 
 **FIRE — Financial Independence** is the public identity. The tagline is **Build your freedom.**
 The promise is: budget with purpose, track your progress, and work toward financial independence.
 Independence means more choice over how users live and work; early retirement is optional. The descriptor is not a redefinition of the established FIRE acronym.
 
-Use a simple flame, confident typography, warm surfaces and restrained orange accents.
+Use a simple flame, confident typography, mostly neutral surfaces with very light green hints and restrained sage accents.
 Apply the identity on landing/authentication screens, app navigation, browser titles, install metadata,
 native app identity, email, recovery-code downloads and data-export readme.
 
-| Role | Ember light | Ember dark |
+| Role | Green light | Green dark |
 | --- | --- | --- |
-| Background | Warm ivory `#FFF8EF` | Charcoal `#20242A` |
-| Card | `#FFFCF7` | `#292E35` |
-| Text | `#20242A` | `#FFF8EF` |
-| Decorative ember | `#C45D32` | `#C45D32` |
-| Primary action / link | Accessible ember `#B84F28` with white text | `#F19A70` with charcoal text |
-| Positive progress | Forest `#34785C` | `#82CCA5` |
-| Muted text | `#70665C` | `#C1B7AC` |
-| Warning / destructive | `#926000` / `#B42332` | `#E9BB68` / `#FF9099` |
+| Background | Soft white `#F8FAF8` | Neutral charcoal `#191E1C` |
+| Card | `#FFFFFF` | Neutral charcoal `#252B27` |
+| Text | `#27332B` | `#F2F5F2` |
+| Brand green | `#22C55E` | `#22C55E` |
+| Primary action / link | Muted green `#356B4B` with white text | `#A3C8AC` with charcoal text |
+| Positive progress | Muted green `#4D7759` | `#A0C4A8` |
+| Muted text | `#657169` | `#BDC7BF` |
+| Warning / destructive | `#8B651C` / `#B42332` | `#D8B775` / `#F19C9D` |
 
-Semantic tokens control light/dark surfaces, controls, focus rings and positive states. Orange actions must not replace
+
+**Color hierarchy:** neutral surfaces dominate; green is reserved for small accents. The chosen `#22C55E` stays in the logo. Muted green `#356B4B` anchors actions and links; off-white `#F5F8F5` distinguishes navigation; a very light green hint `#EDF4EE` marks selections. Dark mode uses neutral charcoal `#191E1C`, `#252B27` cards and restrained sage `#A3C8AC` controls. Muted blue, copper, lavender and rose distinguish chart series. Warnings retain amber and destructive actions retain red, with text/icons providing meaning beyond color.
+
+Semantic tokens control light/dark surfaces, controls, focus rings and positive states. Green actions must not replace
 warning/error labels. Charts retain consistent entity colors (income blue, spending orange, net worth aqua), labels and
 table alternatives. Normal text and primary button labels must meet 4.5:1 contrast. No financial outcome or retirement date is guaranteed.
 
@@ -1282,7 +1285,7 @@ Screenshots: [income](screenshots/budget-walkthrough-income.png), [two ways to t
 
 **FIRE brand evidence (SET-7 / AC-SET-4):** [full verification and screenshot index](BRANDING-VERIFICATION.md). Landing: [desktop](screenshots/fire-landing.png) / [phone](screenshots/fire-landing-mobile.png). Dashboard: [light](screenshots/dashboard-home.png) / [dark](screenshots/dashboard-home-dark.png).
 
-**Approved FIRE logo (SET-7):** [horizontal artwork](../apps/web/public/brand/fire-logo.png), [standalone mark](../apps/web/public/brand/fire-mark.png). Acceptance: the dollar sign reveals the current surface; FIRE is orange on the right; web landing/auth/navigation and native headers use the approved artwork, while browser/PWA/native icons use its flame. Logo integration is verified on web: [72 refreshed desktop/375px light/dark captures](BRANDING-VERIFICATION.md#captures), with no browser errors or horizontal overflow. Primary control contrast is 5.02:1 light and 7.12:1 dark. Native theme and logo compile in the Expo web export; physical-device visual QA remains pending. Other screenshots remain historical scenario references. User steps remain as described in [brand entry flow](flows.md#fire-brand-entry-and-appearance).
+**Approved FIRE logo (SET-7):** [horizontal artwork](../apps/web/public/brand/fire-logo.png), [standalone mark](../apps/web/public/brand/fire-mark.png). Acceptance: the dollar sign reveals the current surface; FIRE is green on the right; web landing/auth/navigation and native headers use the approved artwork, while browser/PWA/native icons use its flame. Logo integration is verified on web: [72 refreshed desktop/375px light/dark captures](BRANDING-VERIFICATION.md#captures), with no browser errors or horizontal overflow. Primary control contrast is 6.26:1 light and 9.18:1 dark. Native theme and logo use the same green palette; physical-device visual QA remains pending. Other screenshots remain historical scenario references. User steps remain as described in [brand entry flow](flows.md#fire-brand-entry-and-appearance).
 
 **Goals upgrade screens:** Save up includes dollar assignments/activity; Pay down includes payment details/scenarios. Assignments: [desktop](screenshots/goals-allocations.png) / [375px](screenshots/goals-allocations-mobile.png). Debt: [desktop](screenshots/goals-debt.png) / [375px](screenshots/goals-debt-mobile.png). [flows.md](flows.md#goal-dollar-assignments) is the current flow reference.
 

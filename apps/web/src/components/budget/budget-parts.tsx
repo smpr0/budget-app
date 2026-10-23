@@ -138,7 +138,7 @@ export function ProgressLine({ actualCents, availableCents, label }: { actualCen
       aria-valuenow={Math.round(percent)}
       className="absolute inset-x-0 bottom-0 h-0.5 bg-muted"
     >
-      <div className={cn("h-full", over ? "bg-destructive" : percent >= 85 ? "bg-amber-500" : "bg-success")} style={{ width: `${percent}%` }} />
+      <div className={cn("h-full", over ? "bg-destructive" : percent >= 85 ? "bg-warning" : "bg-success")} style={{ width: `${percent}%` }} />
     </div>
   );
 }

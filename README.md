@@ -2,7 +2,7 @@
 
 **Build your freedom.** Budget with purpose, track your progress, and work toward financial independence.
 
-Ember uses warm ivory, charcoal, ember orange and forest green, with light and dark appearances. See [brand requirements](docs/BRD.md#fire-brand-and-ember-theme).
+The Green theme uses mostly white and neutral surfaces, very light green background hints and restrained sage accents, with light and dark appearances. See [brand requirements](docs/BRD.md#fire-brand-and-green-theme).
 
 A personal finance and budgeting app for web and (soon) mobile, built as a Turborepo monorepo.
 

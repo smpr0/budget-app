@@ -1,6 +1,6 @@
 # FIRE — Features and API reference
 
-## FIRE brand and Ember theme
+## FIRE brand and Green theme
 
 Current visual evidence: [FIRE branding verification](BRANDING-VERIFICATION.md).
 
@@ -8,23 +8,26 @@ Current visual evidence: [FIRE branding verification](BRANDING-VERIFICATION.md).
 The promise is: budget with purpose, track your progress, and work toward financial independence.
 Independence means more choice over how users live and work; early retirement is optional. The descriptor is not a redefinition of the established FIRE acronym.
 
-The approved logo is an orange flame with a transparent dollar-sign cutout and matching orange FIRE wordmark on its right. Web landing, authentication and navigation, and native screen headers use the horizontal artwork. Browser, PWA and native install icons and native splash use the flame alone on charcoal (transparent foreground for adaptive icons). The dollar cutout reveals the surrounding surface in both themes. The Financial Independence descriptor remains separate text.
-Use confident typography, warm surfaces and restrained orange accents.
+The approved logo is a bright green flame with a transparent dollar-sign cutout and matching bright green FIRE wordmark on its right. Web landing, authentication and navigation, and native screen headers use the horizontal artwork. Browser, PWA and native install icons and native splash use the flame alone on charcoal (transparent foreground for adaptive icons). The dollar cutout reveals the surrounding surface in both themes. The Financial Independence descriptor remains separate text.
+Use confident typography, mostly neutral surfaces with very light green hints and restrained sage accents.
 Apply the identity on landing/authentication screens, app navigation, browser titles, install metadata,
 native app identity, email, recovery-code downloads and data-export readme.
 
-| Role | Ember light | Ember dark |
+| Role | Green light | Green dark |
 | --- | --- | --- |
-| Background | Warm ivory `#FFF8EF` | Charcoal `#20242A` |
-| Card | `#FFFCF7` | `#292E35` |
-| Text | `#20242A` | `#FFF8EF` |
-| Decorative ember | `#C45D32` | `#C45D32` |
-| Primary action / link | Accessible ember `#B84F28` with white text | `#F19A70` with charcoal text |
-| Positive progress | Forest `#34785C` | `#82CCA5` |
-| Muted text | `#70665C` | `#C1B7AC` |
-| Warning / destructive | `#926000` / `#B42332` | `#E9BB68` / `#FF9099` |
+| Background | Soft white `#F8FAF8` | Neutral charcoal `#191E1C` |
+| Card | `#FFFFFF` | Neutral charcoal `#252B27` |
+| Text | `#27332B` | `#F2F5F2` |
+| Brand green | `#22C55E` | `#22C55E` |
+| Primary action / link | Muted green `#356B4B` with white text | `#A3C8AC` with charcoal text |
+| Positive progress | Muted green `#4D7759` | `#A0C4A8` |
+| Muted text | `#657169` | `#BDC7BF` |
+| Warning / destructive | `#8B651C` / `#B42332` | `#D8B775` / `#F19C9D` |
 
-Semantic tokens control light/dark surfaces, controls, focus rings and positive states. Orange actions must not replace
+
+**Color hierarchy:** neutral surfaces dominate; green is reserved for small accents. The chosen `#22C55E` stays in the logo. Muted green `#356B4B` anchors actions and links; off-white `#F5F8F5` distinguishes navigation; a very light green hint `#EDF4EE` marks selections. Dark mode uses neutral charcoal `#191E1C`, `#252B27` cards and restrained sage `#A3C8AC` controls. Muted blue, copper, lavender and rose distinguish chart series. Warnings retain amber and destructive actions retain red, with text/icons providing meaning beyond color.
+
+Semantic tokens control light/dark surfaces, controls, focus rings and positive states. Green actions must not replace
 warning/error labels. Charts retain consistent entity colors (income blue, spending orange, net worth aqua), labels and
 table alternatives. Normal text and primary button labels must meet 4.5:1 contrast. No financial outcome or retirement date is guaranteed.
 
@@ -82,7 +85,7 @@ Requirements and their built status are in [`BRD.md`](BRD.md); every user flow i
 | `/budget` | Monarch-style budget: Month / Year / Decade views, a Planned / Actual / Remaining table with Income and Expenses sections (a **Category budget** or a **Flex budget**), a Left to budget card with Summary / Income / Expenses progress bars, Budget Settings and a setup walkthrough at `/budget/setup`. See "Budgets" below. |
 | `/recurring` | Bills, subscriptions and paychecks: "Found for you" suggestions (Track / Dismiss), tracked bills and income with a status for today, summary tiles (bills per month, income per month, due in 30 days), add by hand, edit, stop tracking, remove, bring back dismissed ones, price-change notices. Scans when it opens and on "Scan now". |
 | `/goals` | Savings goals with progress, standing, the monthly amount needed and a projected finish, linked accounts with shares, mark completed, archive, reopen, delete. |
-| `/reports` | Four tabs (`?tab=cash-flow`, `spending`, `income`, `net-worth`) under a header with Clear, a date-range button, Filters, a Reports menu (saved reports) and an orange Save: see "Reports tabs" below. The Net worth tab is the page as it was (presets 3M to 24M, net worth, cash flow by month, spending by category). |
+| `/reports` | Four tabs (`?tab=cash-flow`, `spending`, `income`, `net-worth`) under a header with Clear, a date-range button, Filters, a Reports menu (saved reports) and a green Save: see "Reports tabs" below. The Net worth tab is the page as it was (presets 3M to 24M, net worth, cash flow by month, spending by category). |
 | `/cash-flow` | Income, expenses and net savings per month, quarter or year (see "Cash Flow" below). Click a bar to choose a period; tiles, lists and a Sankey diagram follow. |
 | `/cash-flow/category/<id>`, `/cash-flow/group/<id>`, `/cash-flow/merchant/<name>` | Drill-down for one category, category group or merchant (`none` is uncategorized): see "Cash Flow drill-down" below. Opened by clicking an item in the Cash Flow lists or a node in the Sankey. |
 | `/settings` | Profile, **two-factor sign-in**, **household** (members, invite links, rename, leave, remove, make owner), **password**, **signed-in devices**, **your data** (download, delete account), **bank connections** (connect a bank, see each connection's accounts, status and last sync, Sync now, sign in again, disconnect), categories (add / delete), rules (add, reorder, delete, apply to uncategorised), appearance. |

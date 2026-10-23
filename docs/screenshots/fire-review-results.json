@@ -3,756 +3,828 @@
     "route": "/",
     "file": "fire-landing.png",
     "status": 200,
+    "bodyBackground": "rgb(248, 250, 248)",
+    "logoHeight": "40px",
     "overflow": false,
     "colors": {
-      "primary": "rgb(184, 79, 40)",
+      "primary": "rgb(53, 107, 75)",
       "primaryText": "rgb(255, 255, 255)",
-      "background": "rgb(255, 248, 239)",
-      "text": "rgb(32, 36, 42)",
-      "muted": "rgb(112, 102, 92)",
-      "success": "rgb(52, 120, 92)"
+      "background": "rgb(248, 250, 248)",
+      "text": "rgb(39, 51, 43)",
+      "muted": "rgb(101, 113, 105)",
+      "success": "rgb(77, 119, 89)"
     },
     "title": "FIRE — Financial Independence",
     "brand": true,
     "contrast": {
-      "primary": "5.02",
-      "body": "14.79",
-      "muted": "5.32"
+      "primary": "6.26",
+      "body": "12.55",
+      "muted": "4.86"
     }
   },
   {
     "route": "/",
     "file": "fire-landing-mobile.png",
     "status": 200,
+    "bodyBackground": "rgb(248, 250, 248)",
+    "logoHeight": "40px",
     "overflow": false,
     "colors": {
-      "primary": "rgb(184, 79, 40)",
+      "primary": "rgb(53, 107, 75)",
       "primaryText": "rgb(255, 255, 255)",
-      "background": "rgb(255, 248, 239)",
-      "text": "rgb(32, 36, 42)",
-      "muted": "rgb(112, 102, 92)",
-      "success": "rgb(52, 120, 92)"
+      "background": "rgb(248, 250, 248)",
+      "text": "rgb(39, 51, 43)",
+      "muted": "rgb(101, 113, 105)",
+      "success": "rgb(77, 119, 89)"
     },
     "title": "FIRE — Financial Independence",
     "brand": true,
     "contrast": {
-      "primary": "5.02",
-      "body": "14.79",
-      "muted": "5.32"
+      "primary": "6.26",
+      "body": "12.55",
+      "muted": "4.86"
     }
   },
   {
     "route": "/sign-in",
     "file": "auth-sign-in.png",
     "status": 200,
+    "bodyBackground": "rgb(248, 250, 248)",
+    "logoHeight": "40px",
     "overflow": false,
     "colors": {
-      "primary": "rgb(184, 79, 40)",
+      "primary": "rgb(53, 107, 75)",
       "primaryText": "rgb(255, 255, 255)",
-      "background": "rgb(255, 248, 239)",
-      "text": "rgb(32, 36, 42)",
-      "muted": "rgb(112, 102, 92)",
-      "success": "rgb(52, 120, 92)"
+      "background": "rgb(248, 250, 248)",
+      "text": "rgb(39, 51, 43)",
+      "muted": "rgb(101, 113, 105)",
+      "success": "rgb(77, 119, 89)"
     },
     "title": "Sign in · FIRE",
     "brand": true,
     "contrast": {
-      "primary": "5.02",
-      "body": "14.79",
-      "muted": "5.32"
+      "primary": "6.26",
+      "body": "12.55",
+      "muted": "4.86"
     }
   },
   {
     "route": "/sign-in",
     "file": "auth-sign-in-mobile.png",
     "status": 200,
+    "bodyBackground": "rgb(248, 250, 248)",
+    "logoHeight": "40px",
     "overflow": false,
     "colors": {
-      "primary": "rgb(184, 79, 40)",
+      "primary": "rgb(53, 107, 75)",
       "primaryText": "rgb(255, 255, 255)",
-      "background": "rgb(255, 248, 239)",
-      "text": "rgb(32, 36, 42)",
-      "muted": "rgb(112, 102, 92)",
-      "success": "rgb(52, 120, 92)"
+      "background": "rgb(248, 250, 248)",
+      "text": "rgb(39, 51, 43)",
+      "muted": "rgb(101, 113, 105)",
+      "success": "rgb(77, 119, 89)"
     },
     "title": "Sign in · FIRE",
     "brand": true,
     "contrast": {
-      "primary": "5.02",
-      "body": "14.79",
-      "muted": "5.32"
+      "primary": "6.26",
+      "body": "12.55",
+      "muted": "4.86"
     }
   },
   {
     "route": "/sign-up",
     "file": "auth-sign-up.png",
     "status": 200,
+    "bodyBackground": "rgb(248, 250, 248)",
+    "logoHeight": "40px",
     "overflow": false,
     "colors": {
-      "primary": "rgb(184, 79, 40)",
+      "primary": "rgb(53, 107, 75)",
       "primaryText": "rgb(255, 255, 255)",
-      "background": "rgb(255, 248, 239)",
-      "text": "rgb(32, 36, 42)",
-      "muted": "rgb(112, 102, 92)",
-      "success": "rgb(52, 120, 92)"
+      "background": "rgb(248, 250, 248)",
+      "text": "rgb(39, 51, 43)",
+      "muted": "rgb(101, 113, 105)",
+      "success": "rgb(77, 119, 89)"
     },
     "title": "Sign up · FIRE",
     "brand": true,
     "contrast": {
-      "primary": "5.02",
-      "body": "14.79",
-      "muted": "5.32"
+      "primary": "6.26",
+      "body": "12.55",
+      "muted": "4.86"
     }
   },
   {
     "route": "/sign-up",
     "file": "auth-sign-up-mobile.png",
     "status": 200,
+    "bodyBackground": "rgb(248, 250, 248)",
+    "logoHeight": "40px",
     "overflow": false,
     "colors": {
-      "primary": "rgb(184, 79, 40)",
+      "primary": "rgb(53, 107, 75)",
       "primaryText": "rgb(255, 255, 255)",
-      "background": "rgb(255, 248, 239)",
-      "text": "rgb(32, 36, 42)",
-      "muted": "rgb(112, 102, 92)",
-      "success": "rgb(52, 120, 92)"
+      "background": "rgb(248, 250, 248)",
+      "text": "rgb(39, 51, 43)",
+      "muted": "rgb(101, 113, 105)",
+      "success": "rgb(77, 119, 89)"
     },
     "title": "Sign up · FIRE",
     "brand": true,
     "contrast": {
-      "primary": "5.02",
-      "body": "14.79",
-      "muted": "5.32"
+      "primary": "6.26",
+      "body": "12.55",
+      "muted": "4.86"
     }
   },
   {
     "route": "/forgot-password",
     "file": "auth-forgot-password.png",
     "status": 200,
+    "bodyBackground": "rgb(248, 250, 248)",
+    "logoHeight": "40px",
     "overflow": false,
     "colors": {
-      "primary": "rgb(184, 79, 40)",
+      "primary": "rgb(53, 107, 75)",
       "primaryText": "rgb(255, 255, 255)",
-      "background": "rgb(255, 248, 239)",
-      "text": "rgb(32, 36, 42)",
-      "muted": "rgb(112, 102, 92)",
-      "success": "rgb(52, 120, 92)"
+      "background": "rgb(248, 250, 248)",
+      "text": "rgb(39, 51, 43)",
+      "muted": "rgb(101, 113, 105)",
+      "success": "rgb(77, 119, 89)"
     },
     "title": "Forgot password · FIRE",
     "brand": true,
     "contrast": {
-      "primary": "5.02",
-      "body": "14.79",
-      "muted": "5.32"
+      "primary": "6.26",
+      "body": "12.55",
+      "muted": "4.86"
     }
   },
   {
     "route": "/forgot-password",
     "file": "auth-forgot-password-mobile.png",
     "status": 200,
+    "bodyBackground": "rgb(248, 250, 248)",
+    "logoHeight": "40px",
     "overflow": false,
     "colors": {
-      "primary": "rgb(184, 79, 40)",
+      "primary": "rgb(53, 107, 75)",
       "primaryText": "rgb(255, 255, 255)",
-      "background": "rgb(255, 248, 239)",
-      "text": "rgb(32, 36, 42)",
-      "muted": "rgb(112, 102, 92)",
-      "success": "rgb(52, 120, 92)"
+      "background": "rgb(248, 250, 248)",
+      "text": "rgb(39, 51, 43)",
+      "muted": "rgb(101, 113, 105)",
+      "success": "rgb(77, 119, 89)"
     },
     "title": "Forgot password · FIRE",
     "brand": true,
     "contrast": {
-      "primary": "5.02",
-      "body": "14.79",
-      "muted": "5.32"
+      "primary": "6.26",
+      "body": "12.55",
+      "muted": "4.86"
     }
   },
   {
     "route": "/reset-password",
     "file": "auth-reset-password.png",
     "status": 200,
+    "bodyBackground": "rgb(248, 250, 248)",
+    "logoHeight": "40px",
     "overflow": false,
     "colors": {
-      "primary": "rgb(184, 79, 40)",
+      "primary": "rgb(53, 107, 75)",
       "primaryText": "rgb(255, 255, 255)",
-      "background": "rgb(255, 248, 239)",
-      "text": "rgb(32, 36, 42)",
-      "muted": "rgb(112, 102, 92)",
-      "success": "rgb(52, 120, 92)"
+      "background": "rgb(248, 250, 248)",
+      "text": "rgb(39, 51, 43)",
+      "muted": "rgb(101, 113, 105)",
+      "success": "rgb(77, 119, 89)"
     },
     "title": "Choose a new password · FIRE",
     "brand": true,
     "contrast": {
-      "primary": "5.02",
-      "body": "14.79",
-      "muted": "5.32"
+      "primary": "6.26",
+      "body": "12.55",
+      "muted": "4.86"
     }
   },
   {
     "route": "/reset-password",
     "file": "auth-reset-password-mobile.png",
     "status": 200,
+    "bodyBackground": "rgb(248, 250, 248)",
+    "logoHeight": "40px",
     "overflow": false,
     "colors": {
-      "primary": "rgb(184, 79, 40)",
+      "primary": "rgb(53, 107, 75)",
       "primaryText": "rgb(255, 255, 255)",
-      "background": "rgb(255, 248, 239)",
-      "text": "rgb(32, 36, 42)",
-      "muted": "rgb(112, 102, 92)",
-      "success": "rgb(52, 120, 92)"
+      "background": "rgb(248, 250, 248)",
+      "text": "rgb(39, 51, 43)",
+      "muted": "rgb(101, 113, 105)",
+      "success": "rgb(77, 119, 89)"
     },
     "title": "Choose a new password · FIRE",
     "brand": true,
     "contrast": {
-      "primary": "5.02",
-      "body": "14.79",
-      "muted": "5.32"
+      "primary": "6.26",
+      "body": "12.55",
+      "muted": "4.86"
     }
   },
   {
     "route": "/two-factor",
     "file": "auth-two-factor.png",
     "status": 200,
+    "bodyBackground": "rgb(248, 250, 248)",
+    "logoHeight": "40px",
     "overflow": false,
     "colors": {
-      "primary": "rgb(184, 79, 40)",
+      "primary": "rgb(53, 107, 75)",
       "primaryText": "rgb(255, 255, 255)",
-      "background": "rgb(255, 248, 239)",
-      "text": "rgb(32, 36, 42)",
-      "muted": "rgb(112, 102, 92)",
-      "success": "rgb(52, 120, 92)"
+      "background": "rgb(248, 250, 248)",
+      "text": "rgb(39, 51, 43)",
+      "muted": "rgb(101, 113, 105)",
+      "success": "rgb(77, 119, 89)"
     },
     "title": "Two-factor sign-in · FIRE",
     "brand": true,
     "contrast": {
-      "primary": "5.02",
-      "body": "14.79",
-      "muted": "5.32"
+      "primary": "6.26",
+      "body": "12.55",
+      "muted": "4.86"
     }
   },
   {
     "route": "/two-factor",
     "file": "auth-two-factor-mobile.png",
     "status": 200,
+    "bodyBackground": "rgb(248, 250, 248)",
+    "logoHeight": "40px",
     "overflow": false,
     "colors": {
-      "primary": "rgb(184, 79, 40)",
+      "primary": "rgb(53, 107, 75)",
       "primaryText": "rgb(255, 255, 255)",
-      "background": "rgb(255, 248, 239)",
-      "text": "rgb(32, 36, 42)",
-      "muted": "rgb(112, 102, 92)",
-      "success": "rgb(52, 120, 92)"
+      "background": "rgb(248, 250, 248)",
+      "text": "rgb(39, 51, 43)",
+      "muted": "rgb(101, 113, 105)",
+      "success": "rgb(77, 119, 89)"
     },
     "title": "Two-factor sign-in · FIRE",
     "brand": true,
     "contrast": {
-      "primary": "5.02",
-      "body": "14.79",
-      "muted": "5.32"
+      "primary": "6.26",
+      "body": "12.55",
+      "muted": "4.86"
     }
   },
   {
     "route": "/dashboard",
     "file": "dashboard-home.png",
     "status": 200,
+    "bodyBackground": "rgb(248, 250, 248)",
+    "logoHeight": "32px",
     "overflow": false,
     "colors": {
-      "primary": "rgb(184, 79, 40)",
+      "primary": "rgb(53, 107, 75)",
       "primaryText": "rgb(255, 255, 255)",
-      "background": "rgb(255, 248, 239)",
-      "text": "rgb(32, 36, 42)",
-      "muted": "rgb(112, 102, 92)",
-      "success": "rgb(52, 120, 92)"
+      "background": "rgb(248, 250, 248)",
+      "text": "rgb(39, 51, 43)",
+      "muted": "rgb(101, 113, 105)",
+      "success": "rgb(77, 119, 89)"
     },
     "title": "Dashboard · FIRE",
     "brand": true,
     "contrast": {
-      "primary": "5.02",
-      "body": "14.79",
-      "muted": "5.32"
+      "primary": "6.26",
+      "body": "12.55",
+      "muted": "4.86"
     }
   },
   {
     "route": "/dashboard",
     "file": "dashboard-home-mobile.png",
     "status": 200,
+    "bodyBackground": "rgb(248, 250, 248)",
+    "logoHeight": "32px",
     "overflow": false,
     "colors": {
-      "primary": "rgb(184, 79, 40)",
+      "primary": "rgb(53, 107, 75)",
       "primaryText": "rgb(255, 255, 255)",
-      "background": "rgb(255, 248, 239)",
-      "text": "rgb(32, 36, 42)",
-      "muted": "rgb(112, 102, 92)",
-      "success": "rgb(52, 120, 92)"
+      "background": "rgb(248, 250, 248)",
+      "text": "rgb(39, 51, 43)",
+      "muted": "rgb(101, 113, 105)",
+      "success": "rgb(77, 119, 89)"
     },
     "title": "Dashboard · FIRE",
     "brand": true,
     "contrast": {
-      "primary": "5.02",
-      "body": "14.79",
-      "muted": "5.32"
+      "primary": "6.26",
+      "body": "12.55",
+      "muted": "4.86"
     }
   },
   {
     "route": "/accounts",
     "file": "accounts-all.png",
     "status": 200,
+    "bodyBackground": "rgb(248, 250, 248)",
+    "logoHeight": "32px",
     "overflow": false,
     "colors": {
-      "primary": "rgb(184, 79, 40)",
+      "primary": "rgb(53, 107, 75)",
       "primaryText": "rgb(255, 255, 255)",
-      "background": "rgb(255, 248, 239)",
-      "text": "rgb(32, 36, 42)",
-      "muted": "rgb(112, 102, 92)",
-      "success": "rgb(52, 120, 92)"
+      "background": "rgb(248, 250, 248)",
+      "text": "rgb(39, 51, 43)",
+      "muted": "rgb(101, 113, 105)",
+      "success": "rgb(77, 119, 89)"
     },
     "title": "Accounts · FIRE",
     "brand": true,
     "contrast": {
-      "primary": "5.02",
-      "body": "14.79",
-      "muted": "5.32"
+      "primary": "6.26",
+      "body": "12.55",
+      "muted": "4.86"
     }
   },
   {
     "route": "/accounts",
     "file": "accounts-all-mobile.png",
     "status": 200,
+    "bodyBackground": "rgb(248, 250, 248)",
+    "logoHeight": "32px",
     "overflow": false,
     "colors": {
-      "primary": "rgb(184, 79, 40)",
+      "primary": "rgb(53, 107, 75)",
       "primaryText": "rgb(255, 255, 255)",
-      "background": "rgb(255, 248, 239)",
-      "text": "rgb(32, 36, 42)",
-      "muted": "rgb(112, 102, 92)",
-      "success": "rgb(52, 120, 92)"
+      "background": "rgb(248, 250, 248)",
+      "text": "rgb(39, 51, 43)",
+      "muted": "rgb(101, 113, 105)",
+      "success": "rgb(77, 119, 89)"
     },
     "title": "Accounts · FIRE",
     "brand": true,
     "contrast": {
-      "primary": "5.02",
-      "body": "14.79",
-      "muted": "5.32"
+      "primary": "6.26",
+      "body": "12.55",
+      "muted": "4.86"
     }
   },
   {
     "route": "/transactions",
     "file": "fire-transactions.png",
     "status": 200,
+    "bodyBackground": "rgb(248, 250, 248)",
+    "logoHeight": "32px",
     "overflow": false,
     "colors": {
-      "primary": "rgb(184, 79, 40)",
+      "primary": "rgb(53, 107, 75)",
       "primaryText": "rgb(255, 255, 255)",
-      "background": "rgb(255, 248, 239)",
-      "text": "rgb(32, 36, 42)",
-      "muted": "rgb(112, 102, 92)",
-      "success": "rgb(52, 120, 92)"
+      "background": "rgb(248, 250, 248)",
+      "text": "rgb(39, 51, 43)",
+      "muted": "rgb(101, 113, 105)",
+      "success": "rgb(77, 119, 89)"
     },
     "title": "Transactions · FIRE",
     "brand": true,
     "contrast": {
-      "primary": "5.02",
-      "body": "14.79",
-      "muted": "5.32"
+      "primary": "6.26",
+      "body": "12.55",
+      "muted": "4.86"
     }
   },
   {
     "route": "/transactions",
     "file": "fire-transactions-mobile.png",
     "status": 200,
+    "bodyBackground": "rgb(248, 250, 248)",
+    "logoHeight": "32px",
     "overflow": false,
     "colors": {
-      "primary": "rgb(184, 79, 40)",
+      "primary": "rgb(53, 107, 75)",
       "primaryText": "rgb(255, 255, 255)",
-      "background": "rgb(255, 248, 239)",
-      "text": "rgb(32, 36, 42)",
-      "muted": "rgb(112, 102, 92)",
-      "success": "rgb(52, 120, 92)"
+      "background": "rgb(248, 250, 248)",
+      "text": "rgb(39, 51, 43)",
+      "muted": "rgb(101, 113, 105)",
+      "success": "rgb(77, 119, 89)"
     },
     "title": "Transactions · FIRE",
     "brand": true,
     "contrast": {
-      "primary": "5.02",
-      "body": "14.79",
-      "muted": "5.32"
+      "primary": "6.26",
+      "body": "12.55",
+      "muted": "4.86"
     }
   },
   {
     "route": "/transactions/import",
     "file": "transactions-import.png",
     "status": 200,
+    "bodyBackground": "rgb(248, 250, 248)",
+    "logoHeight": "32px",
     "overflow": false,
     "colors": {
-      "primary": "rgb(184, 79, 40)",
+      "primary": "rgb(53, 107, 75)",
       "primaryText": "rgb(255, 255, 255)",
-      "background": "rgb(255, 248, 239)",
-      "text": "rgb(32, 36, 42)",
-      "muted": "rgb(112, 102, 92)",
-      "success": "rgb(52, 120, 92)"
+      "background": "rgb(248, 250, 248)",
+      "text": "rgb(39, 51, 43)",
+      "muted": "rgb(101, 113, 105)",
+      "success": "rgb(77, 119, 89)"
     },
     "title": "Import transactions · FIRE",
     "brand": true,
     "contrast": {
-      "primary": "5.02",
-      "body": "14.79",
-      "muted": "5.32"
+      "primary": "6.26",
+      "body": "12.55",
+      "muted": "4.86"
     }
   },
   {
     "route": "/transactions/import",
     "file": "transactions-import-mobile.png",
     "status": 200,
+    "bodyBackground": "rgb(248, 250, 248)",
+    "logoHeight": "32px",
     "overflow": false,
     "colors": {
-      "primary": "rgb(184, 79, 40)",
+      "primary": "rgb(53, 107, 75)",
       "primaryText": "rgb(255, 255, 255)",
-      "background": "rgb(255, 248, 239)",
-      "text": "rgb(32, 36, 42)",
-      "muted": "rgb(112, 102, 92)",
-      "success": "rgb(52, 120, 92)"
+      "background": "rgb(248, 250, 248)",
+      "text": "rgb(39, 51, 43)",
+      "muted": "rgb(101, 113, 105)",
+      "success": "rgb(77, 119, 89)"
     },
     "title": "Import transactions · FIRE",
     "brand": true,
     "contrast": {
-      "primary": "5.02",
-      "body": "14.79",
-      "muted": "5.32"
+      "primary": "6.26",
+      "body": "12.55",
+      "muted": "4.86"
     }
   },
   {
     "route": "/budget",
     "file": "fire-budget.png",
     "status": 200,
+    "bodyBackground": "rgb(248, 250, 248)",
+    "logoHeight": "32px",
     "overflow": false,
     "colors": {
-      "primary": "rgb(184, 79, 40)",
+      "primary": "rgb(53, 107, 75)",
       "primaryText": "rgb(255, 255, 255)",
-      "background": "rgb(255, 248, 239)",
-      "text": "rgb(32, 36, 42)",
-      "muted": "rgb(112, 102, 92)",
-      "success": "rgb(52, 120, 92)"
+      "background": "rgb(248, 250, 248)",
+      "text": "rgb(39, 51, 43)",
+      "muted": "rgb(101, 113, 105)",
+      "success": "rgb(77, 119, 89)"
     },
     "title": "Budget · FIRE",
     "brand": true,
     "contrast": {
-      "primary": "5.02",
-      "body": "14.79",
-      "muted": "5.32"
+      "primary": "6.26",
+      "body": "12.55",
+      "muted": "4.86"
     }
   },
   {
     "route": "/budget",
     "file": "fire-budget-mobile.png",
     "status": 200,
+    "bodyBackground": "rgb(248, 250, 248)",
+    "logoHeight": "32px",
     "overflow": false,
     "colors": {
-      "primary": "rgb(184, 79, 40)",
+      "primary": "rgb(53, 107, 75)",
       "primaryText": "rgb(255, 255, 255)",
-      "background": "rgb(255, 248, 239)",
-      "text": "rgb(32, 36, 42)",
-      "muted": "rgb(112, 102, 92)",
-      "success": "rgb(52, 120, 92)"
+      "background": "rgb(248, 250, 248)",
+      "text": "rgb(39, 51, 43)",
+      "muted": "rgb(101, 113, 105)",
+      "success": "rgb(77, 119, 89)"
     },
     "title": "Budget · FIRE",
     "brand": true,
     "contrast": {
-      "primary": "5.02",
-      "body": "14.79",
-      "muted": "5.32"
+      "primary": "6.26",
+      "body": "12.55",
+      "muted": "4.86"
     }
   },
   {
     "route": "/budget/setup",
     "file": "fire-budget-setup.png",
     "status": 200,
+    "bodyBackground": "rgb(248, 250, 248)",
+    "logoHeight": "32px",
     "overflow": false,
     "colors": {
-      "primary": "rgb(184, 79, 40)",
+      "primary": "rgb(53, 107, 75)",
       "primaryText": "rgb(255, 255, 255)",
-      "background": "rgb(255, 248, 239)",
-      "text": "rgb(32, 36, 42)",
-      "muted": "rgb(112, 102, 92)",
-      "success": "rgb(52, 120, 92)"
+      "background": "rgb(248, 250, 248)",
+      "text": "rgb(39, 51, 43)",
+      "muted": "rgb(101, 113, 105)",
+      "success": "rgb(77, 119, 89)"
     },
     "title": "Budget setup · FIRE",
     "brand": true,
     "contrast": {
-      "primary": "5.02",
-      "body": "14.79",
-      "muted": "5.32"
+      "primary": "6.26",
+      "body": "12.55",
+      "muted": "4.86"
     }
   },
   {
     "route": "/budget/setup",
     "file": "fire-budget-setup-mobile.png",
     "status": 200,
+    "bodyBackground": "rgb(248, 250, 248)",
+    "logoHeight": "32px",
     "overflow": false,
     "colors": {
-      "primary": "rgb(184, 79, 40)",
+      "primary": "rgb(53, 107, 75)",
       "primaryText": "rgb(255, 255, 255)",
-      "background": "rgb(255, 248, 239)",
-      "text": "rgb(32, 36, 42)",
-      "muted": "rgb(112, 102, 92)",
-      "success": "rgb(52, 120, 92)"
+      "background": "rgb(248, 250, 248)",
+      "text": "rgb(39, 51, 43)",
+      "muted": "rgb(101, 113, 105)",
+      "success": "rgb(77, 119, 89)"
     },
     "title": "Budget setup · FIRE",
     "brand": true,
     "contrast": {
-      "primary": "5.02",
-      "body": "14.79",
-      "muted": "5.32"
+      "primary": "6.26",
+      "body": "12.55",
+      "muted": "4.86"
     }
   },
   {
     "route": "/cash-flow",
     "file": "fire-cash-flow.png",
     "status": 200,
+    "bodyBackground": "rgb(248, 250, 248)",
+    "logoHeight": "32px",
     "overflow": false,
     "colors": {
-      "primary": "rgb(184, 79, 40)",
+      "primary": "rgb(53, 107, 75)",
       "primaryText": "rgb(255, 255, 255)",
-      "background": "rgb(255, 248, 239)",
-      "text": "rgb(32, 36, 42)",
-      "muted": "rgb(112, 102, 92)",
-      "success": "rgb(52, 120, 92)"
+      "background": "rgb(248, 250, 248)",
+      "text": "rgb(39, 51, 43)",
+      "muted": "rgb(101, 113, 105)",
+      "success": "rgb(77, 119, 89)"
     },
     "title": "Cash Flow · FIRE",
     "brand": true,
     "contrast": {
-      "primary": "5.02",
-      "body": "14.79",
-      "muted": "5.32"
+      "primary": "6.26",
+      "body": "12.55",
+      "muted": "4.86"
     }
   },
   {
     "route": "/cash-flow",
     "file": "fire-cash-flow-mobile.png",
     "status": 200,
+    "bodyBackground": "rgb(248, 250, 248)",
+    "logoHeight": "32px",
     "overflow": false,
     "colors": {
-      "primary": "rgb(184, 79, 40)",
+      "primary": "rgb(53, 107, 75)",
       "primaryText": "rgb(255, 255, 255)",
-      "background": "rgb(255, 248, 239)",
-      "text": "rgb(32, 36, 42)",
-      "muted": "rgb(112, 102, 92)",
-      "success": "rgb(52, 120, 92)"
+      "background": "rgb(248, 250, 248)",
+      "text": "rgb(39, 51, 43)",
+      "muted": "rgb(101, 113, 105)",
+      "success": "rgb(77, 119, 89)"
     },
     "title": "Cash Flow · FIRE",
     "brand": true,
     "contrast": {
-      "primary": "5.02",
-      "body": "14.79",
-      "muted": "5.32"
+      "primary": "6.26",
+      "body": "12.55",
+      "muted": "4.86"
     }
   },
   {
     "route": "/reports",
     "file": "fire-reports.png",
     "status": 200,
+    "bodyBackground": "rgb(248, 250, 248)",
+    "logoHeight": "32px",
     "overflow": false,
     "colors": {
-      "primary": "rgb(184, 79, 40)",
+      "primary": "rgb(53, 107, 75)",
       "primaryText": "rgb(255, 255, 255)",
-      "background": "rgb(255, 248, 239)",
-      "text": "rgb(32, 36, 42)",
-      "muted": "rgb(112, 102, 92)",
-      "success": "rgb(52, 120, 92)"
+      "background": "rgb(248, 250, 248)",
+      "text": "rgb(39, 51, 43)",
+      "muted": "rgb(101, 113, 105)",
+      "success": "rgb(77, 119, 89)"
     },
     "title": "Reports · FIRE",
     "brand": true,
     "contrast": {
-      "primary": "5.02",
-      "body": "14.79",
-      "muted": "5.32"
+      "primary": "6.26",
+      "body": "12.55",
+      "muted": "4.86"
     }
   },
   {
     "route": "/reports",
     "file": "fire-reports-mobile.png",
     "status": 200,
+    "bodyBackground": "rgb(248, 250, 248)",
+    "logoHeight": "32px",
     "overflow": false,
     "colors": {
-      "primary": "rgb(184, 79, 40)",
+      "primary": "rgb(53, 107, 75)",
       "primaryText": "rgb(255, 255, 255)",
-      "background": "rgb(255, 248, 239)",
-      "text": "rgb(32, 36, 42)",
-      "muted": "rgb(112, 102, 92)",
-      "success": "rgb(52, 120, 92)"
+      "background": "rgb(248, 250, 248)",
+      "text": "rgb(39, 51, 43)",
+      "muted": "rgb(101, 113, 105)",
+      "success": "rgb(77, 119, 89)"
     },
     "title": "Reports · FIRE",
     "brand": true,
     "contrast": {
-      "primary": "5.02",
-      "body": "14.79",
-      "muted": "5.32"
+      "primary": "6.26",
+      "body": "12.55",
+      "muted": "4.86"
     }
   },
   {
     "route": "/recurring",
     "file": "recurring-list.png",
     "status": 200,
+    "bodyBackground": "rgb(248, 250, 248)",
+    "logoHeight": "32px",
     "overflow": false,
     "colors": {
-      "primary": "rgb(184, 79, 40)",
+      "primary": "rgb(53, 107, 75)",
       "primaryText": "rgb(255, 255, 255)",
-      "background": "rgb(255, 248, 239)",
-      "text": "rgb(32, 36, 42)",
-      "muted": "rgb(112, 102, 92)",
-      "success": "rgb(52, 120, 92)"
+      "background": "rgb(248, 250, 248)",
+      "text": "rgb(39, 51, 43)",
+      "muted": "rgb(101, 113, 105)",
+      "success": "rgb(77, 119, 89)"
     },
     "title": "Recurring · FIRE",
     "brand": true,
     "contrast": {
-      "primary": "5.02",
-      "body": "14.79",
-      "muted": "5.32"
+      "primary": "6.26",
+      "body": "12.55",
+      "muted": "4.86"
     }
   },
   {
     "route": "/recurring",
     "file": "recurring-list-mobile.png",
     "status": 200,
+    "bodyBackground": "rgb(248, 250, 248)",
+    "logoHeight": "32px",
     "overflow": false,
     "colors": {
-      "primary": "rgb(184, 79, 40)",
+      "primary": "rgb(53, 107, 75)",
       "primaryText": "rgb(255, 255, 255)",
-      "background": "rgb(255, 248, 239)",
-      "text": "rgb(32, 36, 42)",
-      "muted": "rgb(112, 102, 92)",
-      "success": "rgb(52, 120, 92)"
+      "background": "rgb(248, 250, 248)",
+      "text": "rgb(39, 51, 43)",
+      "muted": "rgb(101, 113, 105)",
+      "success": "rgb(77, 119, 89)"
     },
     "title": "Recurring · FIRE",
     "brand": true,
     "contrast": {
-      "primary": "5.02",
-      "body": "14.79",
-      "muted": "5.32"
+      "primary": "6.26",
+      "body": "12.55",
+      "muted": "4.86"
     }
   },
   {
     "route": "/goals",
     "file": "fire-goals.png",
     "status": 200,
+    "bodyBackground": "rgb(248, 250, 248)",
+    "logoHeight": "32px",
     "overflow": false,
     "colors": {
-      "primary": "rgb(184, 79, 40)",
+      "primary": "rgb(53, 107, 75)",
       "primaryText": "rgb(255, 255, 255)",
-      "background": "rgb(255, 248, 239)",
-      "text": "rgb(32, 36, 42)",
-      "muted": "rgb(112, 102, 92)",
-      "success": "rgb(52, 120, 92)"
+      "background": "rgb(248, 250, 248)",
+      "text": "rgb(39, 51, 43)",
+      "muted": "rgb(101, 113, 105)",
+      "success": "rgb(77, 119, 89)"
     },
     "title": "Goals · FIRE",
     "brand": true,
     "contrast": {
-      "primary": "5.02",
-      "body": "14.79",
-      "muted": "5.32"
+      "primary": "6.26",
+      "body": "12.55",
+      "muted": "4.86"
     }
   },
   {
     "route": "/goals",
     "file": "fire-goals-mobile.png",
     "status": 200,
+    "bodyBackground": "rgb(248, 250, 248)",
+    "logoHeight": "32px",
     "overflow": false,
     "colors": {
-      "primary": "rgb(184, 79, 40)",
+      "primary": "rgb(53, 107, 75)",
       "primaryText": "rgb(255, 255, 255)",
-      "background": "rgb(255, 248, 239)",
-      "text": "rgb(32, 36, 42)",
-      "muted": "rgb(112, 102, 92)",
-      "success": "rgb(52, 120, 92)"
+      "background": "rgb(248, 250, 248)",
+      "text": "rgb(39, 51, 43)",
+      "muted": "rgb(101, 113, 105)",
+      "success": "rgb(77, 119, 89)"
     },
     "title": "Goals · FIRE",
     "brand": true,
     "contrast": {
-      "primary": "5.02",
-      "body": "14.79",
-      "muted": "5.32"
+      "primary": "6.26",
+      "body": "12.55",
+      "muted": "4.86"
     }
   },
   {
     "route": "/forecasting",
     "file": "fire-forecasting.png",
     "status": 200,
+    "bodyBackground": "rgb(248, 250, 248)",
+    "logoHeight": "32px",
     "overflow": false,
     "colors": {
-      "primary": "rgb(184, 79, 40)",
+      "primary": "rgb(53, 107, 75)",
       "primaryText": "rgb(255, 255, 255)",
-      "background": "rgb(255, 248, 239)",
-      "text": "rgb(32, 36, 42)",
-      "muted": "rgb(112, 102, 92)",
-      "success": "rgb(52, 120, 92)"
+      "background": "rgb(248, 250, 248)",
+      "text": "rgb(39, 51, 43)",
+      "muted": "rgb(101, 113, 105)",
+      "success": "rgb(77, 119, 89)"
     },
     "title": "Forecasting · FIRE",
     "brand": true,
     "contrast": {
-      "primary": "5.02",
-      "body": "14.79",
-      "muted": "5.32"
+      "primary": "6.26",
+      "body": "12.55",
+      "muted": "4.86"
     }
   },
   {
     "route": "/forecasting",
     "file": "fire-forecasting-mobile.png",
     "status": 200,
+    "bodyBackground": "rgb(248, 250, 248)",
+    "logoHeight": "32px",
     "overflow": false,
     "colors": {
-      "primary": "rgb(184, 79, 40)",
+      "primary": "rgb(53, 107, 75)",
       "primaryText": "rgb(255, 255, 255)",
-      "background": "rgb(255, 248, 239)",
-      "text": "rgb(32, 36, 42)",
-      "muted": "rgb(112, 102, 92)",
-      "success": "rgb(52, 120, 92)"
+      "background": "rgb(248, 250, 248)",
+      "text": "rgb(39, 51, 43)",
+      "muted": "rgb(101, 113, 105)",
+      "success": "rgb(77, 119, 89)"
     },
     "title": "Forecasting · FIRE",
     "brand": true,
     "contrast": {
-      "primary": "5.02",
-      "body": "14.79",
-      "muted": "5.32"
+      "primary": "6.26",
+      "body": "12.55",
+      "muted": "4.86"
     }
   },
   {
     "route": "/settings",
     "file": "settings-profile.png",
     "status": 200,
+    "bodyBackground": "rgb(248, 250, 248)",
+    "logoHeight": "32px",
     "overflow": false,
     "colors": {
-      "primary": "rgb(184, 79, 40)",
+      "primary": "rgb(53, 107, 75)",
       "primaryText": "rgb(255, 255, 255)",
-      "background": "rgb(255, 248, 239)",
-      "text": "rgb(32, 36, 42)",
-      "muted": "rgb(112, 102, 92)",
-      "success": "rgb(52, 120, 92)"
+      "background": "rgb(248, 250, 248)",
+      "text": "rgb(39, 51, 43)",
+      "muted": "rgb(101, 113, 105)",
+      "success": "rgb(77, 119, 89)"
     },
     "title": "Settings · FIRE",
     "brand": true,
     "contrast": {
-      "primary": "5.02",
-      "body": "14.79",
-      "muted": "5.32"
+      "primary": "6.26",
+      "body": "12.55",
+      "muted": "4.86"
     }
   },
   {
     "route": "/settings",
     "file": "settings-profile-mobile.png",
     "status": 200,
+    "bodyBackground": "rgb(248, 250, 248)",
+    "logoHeight": "32px",
     "overflow": false,
     "colors": {
-      "primary": "rgb(184, 79, 40)",
+      "primary": "rgb(53, 107, 75)",
       "primaryText": "rgb(255, 255, 255)",
-      "background": "rgb(255, 248, 239)",
-      "text": "rgb(32, 36, 42)",
-      "muted": "rgb(112, 102, 92)",
-      "success": "rgb(52, 120, 92)"
+      "background": "rgb(248, 250, 248)",
+      "text": "rgb(39, 51, 43)",
+      "muted": "rgb(101, 113, 105)",
+      "success": "rgb(77, 119, 89)"
     },
     "title": "Settings · FIRE",
     "brand": true,
     "contrast": {
-      "primary": "5.02",
-      "body": "14.79",
-      "muted": "5.32"
+      "primary": "6.26",
+      "body": "12.55",
+      "muted": "4.86"
     }
   },
   {
@@ -763,756 +835,828 @@
     "route": "/",
     "file": "fire-landing-dark.png",
     "status": 200,
+    "bodyBackground": "rgb(25, 30, 28)",
+    "logoHeight": "40px",
     "overflow": false,
     "colors": {
-      "primary": "rgb(241, 154, 112)",
-      "primaryText": "rgb(32, 36, 42)",
-      "background": "rgb(32, 36, 42)",
-      "text": "rgb(255, 248, 239)",
-      "muted": "rgb(193, 183, 172)",
-      "success": "rgb(130, 204, 165)"
+      "primary": "rgb(163, 200, 172)",
+      "primaryText": "rgb(25, 30, 28)",
+      "background": "rgb(25, 30, 28)",
+      "text": "rgb(242, 245, 242)",
+      "muted": "rgb(189, 199, 191)",
+      "success": "rgb(160, 196, 168)"
     },
     "title": "FIRE — Financial Independence",
     "brand": true,
     "contrast": {
-      "primary": "7.12",
-      "body": "14.79",
-      "muted": "7.90"
+      "primary": "9.18",
+      "body": "15.37",
+      "muted": "9.72"
     }
   },
   {
     "route": "/",
     "file": "fire-landing-dark-mobile.png",
     "status": 200,
+    "bodyBackground": "rgb(25, 30, 28)",
+    "logoHeight": "40px",
     "overflow": false,
     "colors": {
-      "primary": "rgb(241, 154, 112)",
-      "primaryText": "rgb(32, 36, 42)",
-      "background": "rgb(32, 36, 42)",
-      "text": "rgb(255, 248, 239)",
-      "muted": "rgb(193, 183, 172)",
-      "success": "rgb(130, 204, 165)"
+      "primary": "rgb(163, 200, 172)",
+      "primaryText": "rgb(25, 30, 28)",
+      "background": "rgb(25, 30, 28)",
+      "text": "rgb(242, 245, 242)",
+      "muted": "rgb(189, 199, 191)",
+      "success": "rgb(160, 196, 168)"
     },
     "title": "FIRE — Financial Independence",
     "brand": true,
     "contrast": {
-      "primary": "7.12",
-      "body": "14.79",
-      "muted": "7.90"
+      "primary": "9.18",
+      "body": "15.37",
+      "muted": "9.72"
     }
   },
   {
     "route": "/sign-in",
     "file": "auth-sign-in-dark.png",
     "status": 200,
+    "bodyBackground": "rgb(25, 30, 28)",
+    "logoHeight": "40px",
     "overflow": false,
     "colors": {
-      "primary": "rgb(241, 154, 112)",
-      "primaryText": "rgb(32, 36, 42)",
-      "background": "rgb(32, 36, 42)",
-      "text": "rgb(255, 248, 239)",
-      "muted": "rgb(193, 183, 172)",
-      "success": "rgb(130, 204, 165)"
+      "primary": "rgb(163, 200, 172)",
+      "primaryText": "rgb(25, 30, 28)",
+      "background": "rgb(25, 30, 28)",
+      "text": "rgb(242, 245, 242)",
+      "muted": "rgb(189, 199, 191)",
+      "success": "rgb(160, 196, 168)"
     },
     "title": "Sign in · FIRE",
     "brand": true,
     "contrast": {
-      "primary": "7.12",
-      "body": "14.79",
-      "muted": "7.90"
+      "primary": "9.18",
+      "body": "15.37",
+      "muted": "9.72"
     }
   },
   {
     "route": "/sign-in",
     "file": "auth-sign-in-dark-mobile.png",
     "status": 200,
+    "bodyBackground": "rgb(25, 30, 28)",
+    "logoHeight": "40px",
     "overflow": false,
     "colors": {
-      "primary": "rgb(241, 154, 112)",
-      "primaryText": "rgb(32, 36, 42)",
-      "background": "rgb(32, 36, 42)",
-      "text": "rgb(255, 248, 239)",
-      "muted": "rgb(193, 183, 172)",
-      "success": "rgb(130, 204, 165)"
+      "primary": "rgb(163, 200, 172)",
+      "primaryText": "rgb(25, 30, 28)",
+      "background": "rgb(25, 30, 28)",
+      "text": "rgb(242, 245, 242)",
+      "muted": "rgb(189, 199, 191)",
+      "success": "rgb(160, 196, 168)"
     },
     "title": "Sign in · FIRE",
     "brand": true,
     "contrast": {
-      "primary": "7.12",
-      "body": "14.79",
-      "muted": "7.90"
+      "primary": "9.18",
+      "body": "15.37",
+      "muted": "9.72"
     }
   },
   {
     "route": "/sign-up",
     "file": "auth-sign-up-dark.png",
     "status": 200,
+    "bodyBackground": "rgb(25, 30, 28)",
+    "logoHeight": "40px",
     "overflow": false,
     "colors": {
-      "primary": "rgb(241, 154, 112)",
-      "primaryText": "rgb(32, 36, 42)",
-      "background": "rgb(32, 36, 42)",
-      "text": "rgb(255, 248, 239)",
-      "muted": "rgb(193, 183, 172)",
-      "success": "rgb(130, 204, 165)"
+      "primary": "rgb(163, 200, 172)",
+      "primaryText": "rgb(25, 30, 28)",
+      "background": "rgb(25, 30, 28)",
+      "text": "rgb(242, 245, 242)",
+      "muted": "rgb(189, 199, 191)",
+      "success": "rgb(160, 196, 168)"
     },
     "title": "Sign up · FIRE",
     "brand": true,
     "contrast": {
-      "primary": "7.12",
-      "body": "14.79",
-      "muted": "7.90"
+      "primary": "9.18",
+      "body": "15.37",
+      "muted": "9.72"
     }
   },
   {
     "route": "/sign-up",
     "file": "auth-sign-up-dark-mobile.png",
     "status": 200,
+    "bodyBackground": "rgb(25, 30, 28)",
+    "logoHeight": "40px",
     "overflow": false,
     "colors": {
-      "primary": "rgb(241, 154, 112)",
-      "primaryText": "rgb(32, 36, 42)",
-      "background": "rgb(32, 36, 42)",
-      "text": "rgb(255, 248, 239)",
-      "muted": "rgb(193, 183, 172)",
-      "success": "rgb(130, 204, 165)"
+      "primary": "rgb(163, 200, 172)",
+      "primaryText": "rgb(25, 30, 28)",
+      "background": "rgb(25, 30, 28)",
+      "text": "rgb(242, 245, 242)",
+      "muted": "rgb(189, 199, 191)",
+      "success": "rgb(160, 196, 168)"
     },
     "title": "Sign up · FIRE",
     "brand": true,
     "contrast": {
-      "primary": "7.12",
-      "body": "14.79",
-      "muted": "7.90"
+      "primary": "9.18",
+      "body": "15.37",
+      "muted": "9.72"
     }
   },
   {
     "route": "/forgot-password",
     "file": "auth-forgot-password-dark.png",
     "status": 200,
+    "bodyBackground": "rgb(25, 30, 28)",
+    "logoHeight": "40px",
     "overflow": false,
     "colors": {
-      "primary": "rgb(241, 154, 112)",
-      "primaryText": "rgb(32, 36, 42)",
-      "background": "rgb(32, 36, 42)",
-      "text": "rgb(255, 248, 239)",
-      "muted": "rgb(193, 183, 172)",
-      "success": "rgb(130, 204, 165)"
+      "primary": "rgb(163, 200, 172)",
+      "primaryText": "rgb(25, 30, 28)",
+      "background": "rgb(25, 30, 28)",
+      "text": "rgb(242, 245, 242)",
+      "muted": "rgb(189, 199, 191)",
+      "success": "rgb(160, 196, 168)"
     },
     "title": "Forgot password · FIRE",
     "brand": true,
     "contrast": {
-      "primary": "7.12",
-      "body": "14.79",
-      "muted": "7.90"
+      "primary": "9.18",
+      "body": "15.37",
+      "muted": "9.72"
     }
   },
   {
     "route": "/forgot-password",
     "file": "auth-forgot-password-dark-mobile.png",
     "status": 200,
+    "bodyBackground": "rgb(25, 30, 28)",
+    "logoHeight": "40px",
     "overflow": false,
     "colors": {
-      "primary": "rgb(241, 154, 112)",
-      "primaryText": "rgb(32, 36, 42)",
-      "background": "rgb(32, 36, 42)",
-      "text": "rgb(255, 248, 239)",
-      "muted": "rgb(193, 183, 172)",
-      "success": "rgb(130, 204, 165)"
+      "primary": "rgb(163, 200, 172)",
+      "primaryText": "rgb(25, 30, 28)",
+      "background": "rgb(25, 30, 28)",
+      "text": "rgb(242, 245, 242)",
+      "muted": "rgb(189, 199, 191)",
+      "success": "rgb(160, 196, 168)"
     },
     "title": "Forgot password · FIRE",
     "brand": true,
     "contrast": {
-      "primary": "7.12",
-      "body": "14.79",
-      "muted": "7.90"
+      "primary": "9.18",
+      "body": "15.37",
+      "muted": "9.72"
     }
   },
   {
     "route": "/reset-password",
     "file": "auth-reset-password-dark.png",
     "status": 200,
+    "bodyBackground": "rgb(25, 30, 28)",
+    "logoHeight": "40px",
     "overflow": false,
     "colors": {
-      "primary": "rgb(241, 154, 112)",
-      "primaryText": "rgb(32, 36, 42)",
-      "background": "rgb(32, 36, 42)",
-      "text": "rgb(255, 248, 239)",
-      "muted": "rgb(193, 183, 172)",
-      "success": "rgb(130, 204, 165)"
+      "primary": "rgb(163, 200, 172)",
+      "primaryText": "rgb(25, 30, 28)",
+      "background": "rgb(25, 30, 28)",
+      "text": "rgb(242, 245, 242)",
+      "muted": "rgb(189, 199, 191)",
+      "success": "rgb(160, 196, 168)"
     },
     "title": "Choose a new password · FIRE",
     "brand": true,
     "contrast": {
-      "primary": "7.12",
-      "body": "14.79",
-      "muted": "7.90"
+      "primary": "9.18",
+      "body": "15.37",
+      "muted": "9.72"
     }
   },
   {
     "route": "/reset-password",
     "file": "auth-reset-password-dark-mobile.png",
     "status": 200,
+    "bodyBackground": "rgb(25, 30, 28)",
+    "logoHeight": "40px",
     "overflow": false,
     "colors": {
-      "primary": "rgb(241, 154, 112)",
-      "primaryText": "rgb(32, 36, 42)",
-      "background": "rgb(32, 36, 42)",
-      "text": "rgb(255, 248, 239)",
-      "muted": "rgb(193, 183, 172)",
-      "success": "rgb(130, 204, 165)"
+      "primary": "rgb(163, 200, 172)",
+      "primaryText": "rgb(25, 30, 28)",
+      "background": "rgb(25, 30, 28)",
+      "text": "rgb(242, 245, 242)",
+      "muted": "rgb(189, 199, 191)",
+      "success": "rgb(160, 196, 168)"
     },
     "title": "Choose a new password · FIRE",
     "brand": true,
     "contrast": {
-      "primary": "7.12",
-      "body": "14.79",
-      "muted": "7.90"
+      "primary": "9.18",
+      "body": "15.37",
+      "muted": "9.72"
     }
   },
   {
     "route": "/two-factor",
     "file": "auth-two-factor-dark.png",
     "status": 200,
+    "bodyBackground": "rgb(25, 30, 28)",
+    "logoHeight": "40px",
     "overflow": false,
     "colors": {
-      "primary": "rgb(241, 154, 112)",
-      "primaryText": "rgb(32, 36, 42)",
-      "background": "rgb(32, 36, 42)",
-      "text": "rgb(255, 248, 239)",
-      "muted": "rgb(193, 183, 172)",
-      "success": "rgb(130, 204, 165)"
+      "primary": "rgb(163, 200, 172)",
+      "primaryText": "rgb(25, 30, 28)",
+      "background": "rgb(25, 30, 28)",
+      "text": "rgb(242, 245, 242)",
+      "muted": "rgb(189, 199, 191)",
+      "success": "rgb(160, 196, 168)"
     },
     "title": "Two-factor sign-in · FIRE",
     "brand": true,
     "contrast": {
-      "primary": "7.12",
-      "body": "14.79",
-      "muted": "7.90"
+      "primary": "9.18",
+      "body": "15.37",
+      "muted": "9.72"
     }
   },
   {
     "route": "/two-factor",
     "file": "auth-two-factor-dark-mobile.png",
     "status": 200,
+    "bodyBackground": "rgb(25, 30, 28)",
+    "logoHeight": "40px",
     "overflow": false,
     "colors": {
-      "primary": "rgb(241, 154, 112)",
-      "primaryText": "rgb(32, 36, 42)",
-      "background": "rgb(32, 36, 42)",
-      "text": "rgb(255, 248, 239)",
-      "muted": "rgb(193, 183, 172)",
-      "success": "rgb(130, 204, 165)"
+      "primary": "rgb(163, 200, 172)",
+      "primaryText": "rgb(25, 30, 28)",
+      "background": "rgb(25, 30, 28)",
+      "text": "rgb(242, 245, 242)",
+      "muted": "rgb(189, 199, 191)",
+      "success": "rgb(160, 196, 168)"
     },
     "title": "Two-factor sign-in · FIRE",
     "brand": true,
     "contrast": {
-      "primary": "7.12",
-      "body": "14.79",
-      "muted": "7.90"
+      "primary": "9.18",
+      "body": "15.37",
+      "muted": "9.72"
     }
   },
   {
     "route": "/dashboard",
     "file": "dashboard-home-dark.png",
     "status": 200,
+    "bodyBackground": "rgb(25, 30, 28)",
+    "logoHeight": "32px",
     "overflow": false,
     "colors": {
-      "primary": "rgb(241, 154, 112)",
-      "primaryText": "rgb(32, 36, 42)",
-      "background": "rgb(32, 36, 42)",
-      "text": "rgb(255, 248, 239)",
-      "muted": "rgb(193, 183, 172)",
-      "success": "rgb(130, 204, 165)"
+      "primary": "rgb(163, 200, 172)",
+      "primaryText": "rgb(25, 30, 28)",
+      "background": "rgb(25, 30, 28)",
+      "text": "rgb(242, 245, 242)",
+      "muted": "rgb(189, 199, 191)",
+      "success": "rgb(160, 196, 168)"
     },
     "title": "Dashboard · FIRE",
     "brand": true,
     "contrast": {
-      "primary": "7.12",
-      "body": "14.79",
-      "muted": "7.90"
+      "primary": "9.18",
+      "body": "15.37",
+      "muted": "9.72"
     }
   },
   {
     "route": "/dashboard",
     "file": "dashboard-home-dark-mobile.png",
     "status": 200,
+    "bodyBackground": "rgb(25, 30, 28)",
+    "logoHeight": "32px",
     "overflow": false,
     "colors": {
-      "primary": "rgb(241, 154, 112)",
-      "primaryText": "rgb(32, 36, 42)",
-      "background": "rgb(32, 36, 42)",
-      "text": "rgb(255, 248, 239)",
-      "muted": "rgb(193, 183, 172)",
-      "success": "rgb(130, 204, 165)"
+      "primary": "rgb(163, 200, 172)",
+      "primaryText": "rgb(25, 30, 28)",
+      "background": "rgb(25, 30, 28)",
+      "text": "rgb(242, 245, 242)",
+      "muted": "rgb(189, 199, 191)",
+      "success": "rgb(160, 196, 168)"
     },
     "title": "Dashboard · FIRE",
     "brand": true,
     "contrast": {
-      "primary": "7.12",
-      "body": "14.79",
-      "muted": "7.90"
+      "primary": "9.18",
+      "body": "15.37",
+      "muted": "9.72"
     }
   },
   {
     "route": "/accounts",
     "file": "accounts-all-dark.png",
     "status": 200,
+    "bodyBackground": "rgb(25, 30, 28)",
+    "logoHeight": "32px",
     "overflow": false,
     "colors": {
-      "primary": "rgb(241, 154, 112)",
-      "primaryText": "rgb(32, 36, 42)",
-      "background": "rgb(32, 36, 42)",
-      "text": "rgb(255, 248, 239)",
-      "muted": "rgb(193, 183, 172)",
-      "success": "rgb(130, 204, 165)"
+      "primary": "rgb(163, 200, 172)",
+      "primaryText": "rgb(25, 30, 28)",
+      "background": "rgb(25, 30, 28)",
+      "text": "rgb(242, 245, 242)",
+      "muted": "rgb(189, 199, 191)",
+      "success": "rgb(160, 196, 168)"
     },
     "title": "Accounts · FIRE",
     "brand": true,
     "contrast": {
-      "primary": "7.12",
-      "body": "14.79",
-      "muted": "7.90"
+      "primary": "9.18",
+      "body": "15.37",
+      "muted": "9.72"
     }
   },
   {
     "route": "/accounts",
     "file": "accounts-all-dark-mobile.png",
     "status": 200,
+    "bodyBackground": "rgb(25, 30, 28)",
+    "logoHeight": "32px",
     "overflow": false,
     "colors": {
-      "primary": "rgb(241, 154, 112)",
-      "primaryText": "rgb(32, 36, 42)",
-      "background": "rgb(32, 36, 42)",
-      "text": "rgb(255, 248, 239)",
-      "muted": "rgb(193, 183, 172)",
-      "success": "rgb(130, 204, 165)"
+      "primary": "rgb(163, 200, 172)",
+      "primaryText": "rgb(25, 30, 28)",
+      "background": "rgb(25, 30, 28)",
+      "text": "rgb(242, 245, 242)",
+      "muted": "rgb(189, 199, 191)",
+      "success": "rgb(160, 196, 168)"
     },
     "title": "Accounts · FIRE",
     "brand": true,
     "contrast": {
-      "primary": "7.12",
-      "body": "14.79",
-      "muted": "7.90"
+      "primary": "9.18",
+      "body": "15.37",
+      "muted": "9.72"
     }
   },
   {
     "route": "/transactions",
     "file": "fire-transactions-dark.png",
     "status": 200,
+    "bodyBackground": "rgb(25, 30, 28)",
+    "logoHeight": "32px",
     "overflow": false,
     "colors": {
-      "primary": "rgb(241, 154, 112)",
-      "primaryText": "rgb(32, 36, 42)",
-      "background": "rgb(32, 36, 42)",
-      "text": "rgb(255, 248, 239)",
-      "muted": "rgb(193, 183, 172)",
-      "success": "rgb(130, 204, 165)"
+      "primary": "rgb(163, 200, 172)",
+      "primaryText": "rgb(25, 30, 28)",
+      "background": "rgb(25, 30, 28)",
+      "text": "rgb(242, 245, 242)",
+      "muted": "rgb(189, 199, 191)",
+      "success": "rgb(160, 196, 168)"
     },
     "title": "Transactions · FIRE",
     "brand": true,
     "contrast": {
-      "primary": "7.12",
-      "body": "14.79",
-      "muted": "7.90"
+      "primary": "9.18",
+      "body": "15.37",
+      "muted": "9.72"
     }
   },
   {
     "route": "/transactions",
     "file": "fire-transactions-dark-mobile.png",
     "status": 200,
+    "bodyBackground": "rgb(25, 30, 28)",
+    "logoHeight": "32px",
     "overflow": false,
     "colors": {
-      "primary": "rgb(241, 154, 112)",
-      "primaryText": "rgb(32, 36, 42)",
-      "background": "rgb(32, 36, 42)",
-      "text": "rgb(255, 248, 239)",
-      "muted": "rgb(193, 183, 172)",
-      "success": "rgb(130, 204, 165)"
+      "primary": "rgb(163, 200, 172)",
+      "primaryText": "rgb(25, 30, 28)",
+      "background": "rgb(25, 30, 28)",
+      "text": "rgb(242, 245, 242)",
+      "muted": "rgb(189, 199, 191)",
+      "success": "rgb(160, 196, 168)"
     },
     "title": "Transactions · FIRE",
     "brand": true,
     "contrast": {
-      "primary": "7.12",
-      "body": "14.79",
-      "muted": "7.90"
+      "primary": "9.18",
+      "body": "15.37",
+      "muted": "9.72"
     }
   },
   {
     "route": "/transactions/import",
     "file": "transactions-import-dark.png",
     "status": 200,
+    "bodyBackground": "rgb(25, 30, 28)",
+    "logoHeight": "32px",
     "overflow": false,
     "colors": {
-      "primary": "rgb(241, 154, 112)",
-      "primaryText": "rgb(32, 36, 42)",
-      "background": "rgb(32, 36, 42)",
-      "text": "rgb(255, 248, 239)",
-      "muted": "rgb(193, 183, 172)",
-      "success": "rgb(130, 204, 165)"
+      "primary": "rgb(163, 200, 172)",
+      "primaryText": "rgb(25, 30, 28)",
+      "background": "rgb(25, 30, 28)",
+      "text": "rgb(242, 245, 242)",
+      "muted": "rgb(189, 199, 191)",
+      "success": "rgb(160, 196, 168)"
     },
     "title": "Import transactions · FIRE",
     "brand": true,
     "contrast": {
-      "primary": "7.12",
-      "body": "14.79",
-      "muted": "7.90"
+      "primary": "9.18",
+      "body": "15.37",
+      "muted": "9.72"
     }
   },
   {
     "route": "/transactions/import",
     "file": "transactions-import-dark-mobile.png",
     "status": 200,
+    "bodyBackground": "rgb(25, 30, 28)",
+    "logoHeight": "32px",
     "overflow": false,
     "colors": {
-      "primary": "rgb(241, 154, 112)",
-      "primaryText": "rgb(32, 36, 42)",
-      "background": "rgb(32, 36, 42)",
-      "text": "rgb(255, 248, 239)",
-      "muted": "rgb(193, 183, 172)",
-      "success": "rgb(130, 204, 165)"
+      "primary": "rgb(163, 200, 172)",
+      "primaryText": "rgb(25, 30, 28)",
+      "background": "rgb(25, 30, 28)",
+      "text": "rgb(242, 245, 242)",
+      "muted": "rgb(189, 199, 191)",
+      "success": "rgb(160, 196, 168)"
     },
     "title": "Import transactions · FIRE",
     "brand": true,
     "contrast": {
-      "primary": "7.12",
-      "body": "14.79",
-      "muted": "7.90"
+      "primary": "9.18",
+      "body": "15.37",
+      "muted": "9.72"
     }
   },
   {
     "route": "/budget",
     "file": "fire-budget-dark.png",
     "status": 200,
+    "bodyBackground": "rgb(25, 30, 28)",
+    "logoHeight": "32px",
     "overflow": false,
     "colors": {
-      "primary": "rgb(241, 154, 112)",
-      "primaryText": "rgb(32, 36, 42)",
-      "background": "rgb(32, 36, 42)",
-      "text": "rgb(255, 248, 239)",
-      "muted": "rgb(193, 183, 172)",
-      "success": "rgb(130, 204, 165)"
+      "primary": "rgb(163, 200, 172)",
+      "primaryText": "rgb(25, 30, 28)",
+      "background": "rgb(25, 30, 28)",
+      "text": "rgb(242, 245, 242)",
+      "muted": "rgb(189, 199, 191)",
+      "success": "rgb(160, 196, 168)"
     },
     "title": "Budget · FIRE",
     "brand": true,
     "contrast": {
-      "primary": "7.12",
-      "body": "14.79",
-      "muted": "7.90"
+      "primary": "9.18",
+      "body": "15.37",
+      "muted": "9.72"
     }
   },
   {
     "route": "/budget",
     "file": "fire-budget-dark-mobile.png",
     "status": 200,
+    "bodyBackground": "rgb(25, 30, 28)",
+    "logoHeight": "32px",
     "overflow": false,
     "colors": {
-      "primary": "rgb(241, 154, 112)",
-      "primaryText": "rgb(32, 36, 42)",
-      "background": "rgb(32, 36, 42)",
-      "text": "rgb(255, 248, 239)",
-      "muted": "rgb(193, 183, 172)",
-      "success": "rgb(130, 204, 165)"
+      "primary": "rgb(163, 200, 172)",
+      "primaryText": "rgb(25, 30, 28)",
+      "background": "rgb(25, 30, 28)",
+      "text": "rgb(242, 245, 242)",
+      "muted": "rgb(189, 199, 191)",
+      "success": "rgb(160, 196, 168)"
     },
     "title": "Budget · FIRE",
     "brand": true,
     "contrast": {
-      "primary": "7.12",
-      "body": "14.79",
-      "muted": "7.90"
+      "primary": "9.18",
+      "body": "15.37",
+      "muted": "9.72"
     }
   },
   {
     "route": "/budget/setup",
     "file": "fire-budget-setup-dark.png",
     "status": 200,
+    "bodyBackground": "rgb(25, 30, 28)",
+    "logoHeight": "32px",
     "overflow": false,
     "colors": {
-      "primary": "rgb(241, 154, 112)",
-      "primaryText": "rgb(32, 36, 42)",
-      "background": "rgb(32, 36, 42)",
-      "text": "rgb(255, 248, 239)",
-      "muted": "rgb(193, 183, 172)",
-      "success": "rgb(130, 204, 165)"
+      "primary": "rgb(163, 200, 172)",
+      "primaryText": "rgb(25, 30, 28)",
+      "background": "rgb(25, 30, 28)",
+      "text": "rgb(242, 245, 242)",
+      "muted": "rgb(189, 199, 191)",
+      "success": "rgb(160, 196, 168)"
     },
     "title": "Budget setup · FIRE",
     "brand": true,
     "contrast": {
-      "primary": "7.12",
-      "body": "14.79",
-      "muted": "7.90"
+      "primary": "9.18",
+      "body": "15.37",
+      "muted": "9.72"
     }
   },
   {
     "route": "/budget/setup",
     "file": "fire-budget-setup-dark-mobile.png",
     "status": 200,
+    "bodyBackground": "rgb(25, 30, 28)",
+    "logoHeight": "32px",
     "overflow": false,
     "colors": {
-      "primary": "rgb(241, 154, 112)",
-      "primaryText": "rgb(32, 36, 42)",
-      "background": "rgb(32, 36, 42)",
-      "text": "rgb(255, 248, 239)",
-      "muted": "rgb(193, 183, 172)",
-      "success": "rgb(130, 204, 165)"
+      "primary": "rgb(163, 200, 172)",
+      "primaryText": "rgb(25, 30, 28)",
+      "background": "rgb(25, 30, 28)",
+      "text": "rgb(242, 245, 242)",
+      "muted": "rgb(189, 199, 191)",
+      "success": "rgb(160, 196, 168)"
     },
     "title": "Budget setup · FIRE",
     "brand": true,
     "contrast": {
-      "primary": "7.12",
-      "body": "14.79",
-      "muted": "7.90"
+      "primary": "9.18",
+      "body": "15.37",
+      "muted": "9.72"
     }
   },
   {
     "route": "/cash-flow",
     "file": "fire-cash-flow-dark.png",
     "status": 200,
+    "bodyBackground": "rgb(25, 30, 28)",
+    "logoHeight": "32px",
     "overflow": false,
     "colors": {
-      "primary": "rgb(241, 154, 112)",
-      "primaryText": "rgb(32, 36, 42)",
-      "background": "rgb(32, 36, 42)",
-      "text": "rgb(255, 248, 239)",
-      "muted": "rgb(193, 183, 172)",
-      "success": "rgb(130, 204, 165)"
+      "primary": "rgb(163, 200, 172)",
+      "primaryText": "rgb(25, 30, 28)",
+      "background": "rgb(25, 30, 28)",
+      "text": "rgb(242, 245, 242)",
+      "muted": "rgb(189, 199, 191)",
+      "success": "rgb(160, 196, 168)"
     },
     "title": "Cash Flow · FIRE",
     "brand": true,
     "contrast": {
-      "primary": "7.12",
-      "body": "14.79",
-      "muted": "7.90"
+      "primary": "9.18",
+      "body": "15.37",
+      "muted": "9.72"
     }
   },
   {
     "route": "/cash-flow",
     "file": "fire-cash-flow-dark-mobile.png",
     "status": 200,
+    "bodyBackground": "rgb(25, 30, 28)",
+    "logoHeight": "32px",
     "overflow": false,
     "colors": {
-      "primary": "rgb(241, 154, 112)",
-      "primaryText": "rgb(32, 36, 42)",
-      "background": "rgb(32, 36, 42)",
-      "text": "rgb(255, 248, 239)",
-      "muted": "rgb(193, 183, 172)",
-      "success": "rgb(130, 204, 165)"
+      "primary": "rgb(163, 200, 172)",
+      "primaryText": "rgb(25, 30, 28)",
+      "background": "rgb(25, 30, 28)",
+      "text": "rgb(242, 245, 242)",
+      "muted": "rgb(189, 199, 191)",
+      "success": "rgb(160, 196, 168)"
     },
     "title": "Cash Flow · FIRE",
     "brand": true,
     "contrast": {
-      "primary": "7.12",
-      "body": "14.79",
-      "muted": "7.90"
+      "primary": "9.18",
+      "body": "15.37",
+      "muted": "9.72"
     }
   },
   {
     "route": "/reports",
     "file": "fire-reports-dark.png",
     "status": 200,
+    "bodyBackground": "rgb(25, 30, 28)",
+    "logoHeight": "32px",
     "overflow": false,
     "colors": {
-      "primary": "rgb(241, 154, 112)",
-      "primaryText": "rgb(32, 36, 42)",
-      "background": "rgb(32, 36, 42)",
-      "text": "rgb(255, 248, 239)",
-      "muted": "rgb(193, 183, 172)",
-      "success": "rgb(130, 204, 165)"
+      "primary": "rgb(163, 200, 172)",
+      "primaryText": "rgb(25, 30, 28)",
+      "background": "rgb(25, 30, 28)",
+      "text": "rgb(242, 245, 242)",
+      "muted": "rgb(189, 199, 191)",
+      "success": "rgb(160, 196, 168)"
     },
     "title": "Reports · FIRE",
     "brand": true,
     "contrast": {
-      "primary": "7.12",
-      "body": "14.79",
-      "muted": "7.90"
+      "primary": "9.18",
+      "body": "15.37",
+      "muted": "9.72"
     }
   },
   {
     "route": "/reports",
     "file": "fire-reports-dark-mobile.png",
     "status": 200,
+    "bodyBackground": "rgb(25, 30, 28)",
+    "logoHeight": "32px",
     "overflow": false,
     "colors": {
-      "primary": "rgb(241, 154, 112)",
-      "primaryText": "rgb(32, 36, 42)",
-      "background": "rgb(32, 36, 42)",
-      "text": "rgb(255, 248, 239)",
-      "muted": "rgb(193, 183, 172)",
-      "success": "rgb(130, 204, 165)"
+      "primary": "rgb(163, 200, 172)",
+      "primaryText": "rgb(25, 30, 28)",
+      "background": "rgb(25, 30, 28)",
+      "text": "rgb(242, 245, 242)",
+      "muted": "rgb(189, 199, 191)",
+      "success": "rgb(160, 196, 168)"
     },
     "title": "Reports · FIRE",
     "brand": true,
     "contrast": {
-      "primary": "7.12",
-      "body": "14.79",
-      "muted": "7.90"
+      "primary": "9.18",
+      "body": "15.37",
+      "muted": "9.72"
     }
   },
   {
     "route": "/recurring",
     "file": "recurring-list-dark.png",
     "status": 200,
+    "bodyBackground": "rgb(25, 30, 28)",
+    "logoHeight": "32px",
     "overflow": false,
     "colors": {
-      "primary": "rgb(241, 154, 112)",
-      "primaryText": "rgb(32, 36, 42)",
-      "background": "rgb(32, 36, 42)",
-      "text": "rgb(255, 248, 239)",
-      "muted": "rgb(193, 183, 172)",
-      "success": "rgb(130, 204, 165)"
+      "primary": "rgb(163, 200, 172)",
+      "primaryText": "rgb(25, 30, 28)",
+      "background": "rgb(25, 30, 28)",
+      "text": "rgb(242, 245, 242)",
+      "muted": "rgb(189, 199, 191)",
+      "success": "rgb(160, 196, 168)"
     },
     "title": "Recurring · FIRE",
     "brand": true,
     "contrast": {
-      "primary": "7.12",
-      "body": "14.79",
-      "muted": "7.90"
+      "primary": "9.18",
+      "body": "15.37",
+      "muted": "9.72"
     }
   },
   {
     "route": "/recurring",
     "file": "recurring-list-dark-mobile.png",
     "status": 200,
+    "bodyBackground": "rgb(25, 30, 28)",
+    "logoHeight": "32px",
     "overflow": false,
     "colors": {
-      "primary": "rgb(241, 154, 112)",
-      "primaryText": "rgb(32, 36, 42)",
-      "background": "rgb(32, 36, 42)",
-      "text": "rgb(255, 248, 239)",
-      "muted": "rgb(193, 183, 172)",
-      "success": "rgb(130, 204, 165)"
+      "primary": "rgb(163, 200, 172)",
+      "primaryText": "rgb(25, 30, 28)",
+      "background": "rgb(25, 30, 28)",
+      "text": "rgb(242, 245, 242)",
+      "muted": "rgb(189, 199, 191)",
+      "success": "rgb(160, 196, 168)"
     },
     "title": "Recurring · FIRE",
     "brand": true,
     "contrast": {
-      "primary": "7.12",
-      "body": "14.79",
-      "muted": "7.90"
+      "primary": "9.18",
+      "body": "15.37",
+      "muted": "9.72"
     }
   },
   {
     "route": "/goals",
     "file": "fire-goals-dark.png",
     "status": 200,
+    "bodyBackground": "rgb(25, 30, 28)",
+    "logoHeight": "32px",
     "overflow": false,
     "colors": {
-      "primary": "rgb(241, 154, 112)",
-      "primaryText": "rgb(32, 36, 42)",
-      "background": "rgb(32, 36, 42)",
-      "text": "rgb(255, 248, 239)",
-      "muted": "rgb(193, 183, 172)",
-      "success": "rgb(130, 204, 165)"
+      "primary": "rgb(163, 200, 172)",
+      "primaryText": "rgb(25, 30, 28)",
+      "background": "rgb(25, 30, 28)",
+      "text": "rgb(242, 245, 242)",
+      "muted": "rgb(189, 199, 191)",
+      "success": "rgb(160, 196, 168)"
     },
     "title": "Goals · FIRE",
     "brand": true,
     "contrast": {
-      "primary": "7.12",
-      "body": "14.79",
-      "muted": "7.90"
+      "primary": "9.18",
+      "body": "15.37",
+      "muted": "9.72"
     }
   },
   {
     "route": "/goals",
     "file": "fire-goals-dark-mobile.png",
     "status": 200,
+    "bodyBackground": "rgb(25, 30, 28)",
+    "logoHeight": "32px",
     "overflow": false,
     "colors": {
-      "primary": "rgb(241, 154, 112)",
-      "primaryText": "rgb(32, 36, 42)",
-      "background": "rgb(32, 36, 42)",
-      "text": "rgb(255, 248, 239)",
-      "muted": "rgb(193, 183, 172)",
-      "success": "rgb(130, 204, 165)"
+      "primary": "rgb(163, 200, 172)",
+      "primaryText": "rgb(25, 30, 28)",
+      "background": "rgb(25, 30, 28)",
+      "text": "rgb(242, 245, 242)",
+      "muted": "rgb(189, 199, 191)",
+      "success": "rgb(160, 196, 168)"
     },
     "title": "Goals · FIRE",
     "brand": true,
     "contrast": {
-      "primary": "7.12",
-      "body": "14.79",
-      "muted": "7.90"
+      "primary": "9.18",
+      "body": "15.37",
+      "muted": "9.72"
     }
   },
   {
     "route": "/forecasting",
     "file": "fire-forecasting-dark.png",
     "status": 200,
+    "bodyBackground": "rgb(25, 30, 28)",
+    "logoHeight": "32px",
     "overflow": false,
     "colors": {
-      "primary": "rgb(241, 154, 112)",
-      "primaryText": "rgb(32, 36, 42)",
-      "background": "rgb(32, 36, 42)",
-      "text": "rgb(255, 248, 239)",
-      "muted": "rgb(193, 183, 172)",
-      "success": "rgb(130, 204, 165)"
+      "primary": "rgb(163, 200, 172)",
+      "primaryText": "rgb(25, 30, 28)",
+      "background": "rgb(25, 30, 28)",
+      "text": "rgb(242, 245, 242)",
+      "muted": "rgb(189, 199, 191)",
+      "success": "rgb(160, 196, 168)"
     },
     "title": "Forecasting · FIRE",
     "brand": true,
     "contrast": {
-      "primary": "7.12",
-      "body": "14.79",
-      "muted": "7.90"
+      "primary": "9.18",
+      "body": "15.37",
+      "muted": "9.72"
     }
   },
   {
     "route": "/forecasting",
     "file": "fire-forecasting-dark-mobile.png",
     "status": 200,
+    "bodyBackground": "rgb(25, 30, 28)",
+    "logoHeight": "32px",
     "overflow": false,
     "colors": {
-      "primary": "rgb(241, 154, 112)",
-      "primaryText": "rgb(32, 36, 42)",
-      "background": "rgb(32, 36, 42)",
-      "text": "rgb(255, 248, 239)",
-      "muted": "rgb(193, 183, 172)",
-      "success": "rgb(130, 204, 165)"
+      "primary": "rgb(163, 200, 172)",
+      "primaryText": "rgb(25, 30, 28)",
+      "background": "rgb(25, 30, 28)",
+      "text": "rgb(242, 245, 242)",
+      "muted": "rgb(189, 199, 191)",
+      "success": "rgb(160, 196, 168)"
     },
     "title": "Forecasting · FIRE",
     "brand": true,
     "contrast": {
-      "primary": "7.12",
-      "body": "14.79",
-      "muted": "7.90"
+      "primary": "9.18",
+      "body": "15.37",
+      "muted": "9.72"
     }
   },
   {
     "route": "/settings",
     "file": "settings-profile-dark.png",
     "status": 200,
+    "bodyBackground": "rgb(25, 30, 28)",
+    "logoHeight": "32px",
     "overflow": false,
     "colors": {
-      "primary": "rgb(241, 154, 112)",
-      "primaryText": "rgb(32, 36, 42)",
-      "background": "rgb(32, 36, 42)",
-      "text": "rgb(255, 248, 239)",
-      "muted": "rgb(193, 183, 172)",
-      "success": "rgb(130, 204, 165)"
+      "primary": "rgb(163, 200, 172)",
+      "primaryText": "rgb(25, 30, 28)",
+      "background": "rgb(25, 30, 28)",
+      "text": "rgb(242, 245, 242)",
+      "muted": "rgb(189, 199, 191)",
+      "success": "rgb(160, 196, 168)"
     },
     "title": "Settings · FIRE",
     "brand": true,
     "contrast": {
-      "primary": "7.12",
-      "body": "14.79",
-      "muted": "7.90"
+      "primary": "9.18",
+      "body": "15.37",
+      "muted": "9.72"
     }
   },
   {
     "route": "/settings",
     "file": "settings-profile-dark-mobile.png",
     "status": 200,
+    "bodyBackground": "rgb(25, 30, 28)",
+    "logoHeight": "32px",
     "overflow": false,
     "colors": {
-      "primary": "rgb(241, 154, 112)",
-      "primaryText": "rgb(32, 36, 42)",
-      "background": "rgb(32, 36, 42)",
-      "text": "rgb(255, 248, 239)",
-      "muted": "rgb(193, 183, 172)",
-      "success": "rgb(130, 204, 165)"
+      "primary": "rgb(163, 200, 172)",
+      "primaryText": "rgb(25, 30, 28)",
+      "background": "rgb(25, 30, 28)",
+      "text": "rgb(242, 245, 242)",
+      "muted": "rgb(189, 199, 191)",
+      "success": "rgb(160, 196, 168)"
     },
     "title": "Settings · FIRE",
     "brand": true,
     "contrast": {
-      "primary": "7.12",
-      "body": "14.79",
-      "muted": "7.90"
+      "primary": "9.18",
+      "body": "15.37",
+      "muted": "9.72"
     }
   },
   {

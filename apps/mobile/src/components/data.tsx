@@ -63,7 +63,7 @@ export function Stat({ label, cents, tone }: { label: string; cents: number; ton
   );
 }
 
-/** A horizontal bar: `percent` (0 to 100) of the track is filled. `color` is a background class such as `bg-orange-500`. */
+/** A horizontal bar: `percent` (0 to 100) of the track is filled. `color` is a background class such as `bg-spending dark:bg-dark-spending`. */
 export function Bar({ percent, color }: { percent: number; color: string }) {
   return (
     <View className="h-2 overflow-hidden rounded-full bg-muted dark:bg-dark-muted">

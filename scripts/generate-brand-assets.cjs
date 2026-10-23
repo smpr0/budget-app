@@ -16,7 +16,7 @@ async function main() {
   await save('apps/web/public/brand/fire-logo.png', logo);
   await save('apps/web/public/brand/fire-mark.png', mark);
   await save('apps/mobile/assets/images/fire-logo.png', logo);
-  async function icon(size, background = '#20242A', monochrome = false) {
+  async function icon(size, background = '#191E1C', monochrome = false) {
     let art = await sharp(mark).resize(Math.round(size * .56), Math.round(size * .68), { fit: 'inside' }).png().toBuffer();
     if (monochrome) art = await sharp(art).linear([0, 0, 0, 1], [255, 255, 255, 0]).png().toBuffer();
     return sharp({ create: { width: size, height: size, channels: 4, background } }).composite([{ input: art, gravity: 'centre' }]).png().toBuffer();
@@ -30,7 +30,7 @@ async function main() {
   await save('apps/mobile/assets/images/android-icon-foreground.png', await icon(1024, '#00000000'));
   await save('apps/mobile/assets/images/android-icon-monochrome.png', await icon(1024, '#00000000', true));
   await save('apps/mobile/assets/images/splash-icon.png', await icon(512, '#00000000'));
-  await save('apps/mobile/assets/images/android-icon-background.png', await sharp({ create: { width: 1024, height: 1024, channels: 4, background: '#20242A' } }).png().toBuffer());
+  await save('apps/mobile/assets/images/android-icon-background.png', await sharp({ create: { width: 1024, height: 1024, channels: 4, background: '#191E1C' } }).png().toBuffer());
   const image = await icon(32);
   const header = Buffer.alloc(22);
   header.writeUInt16LE(1, 2); header.writeUInt16LE(1, 4);

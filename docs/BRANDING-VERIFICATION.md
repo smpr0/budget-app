@@ -1,17 +1,17 @@
-# FIRE branding verification
+# FIRE green theme verification
 
 Verified October 23, 2026 against an isolated local PGlite database using the repository dev test account. No private financial data appears in these captures.
 
 ## Results
 
-- 18 web routes, each at 1440 px desktop and 375 px phone widths, in Ember light and dark: 72 screenshots.
-- All routes returned HTTP 200, displayed FIRE, and had no horizontal page overflow.
-- Zero browser page errors after correcting the responsive sidebar hydration snapshot.
-- Primary control text contrast: 5.02:1 light, 7.12:1 dark. Body: 14.79:1; muted text: 5.32:1 light and 7.90:1 dark. These are token checks, not a complete WCAG audit.
-- Real sign-in, appearance toggle, appearance persistence after reload, phone navigation, manifest identity and all referenced install icons passed.
-- Existing workspace tests passed: 1,143 tests; 11 opt-in native/server integration tests skipped.
-- Expo native web export compiled successfully. Physical iOS/Android appearance has not been tested.
-- Lint, TypeScript and production-build checks are run for the final source before delivery.
+- The chosen bright green logo (#22C55E) is preserved. Mostly white/neutral surfaces, very light green background hints, muted-green actions and neutral charcoal dark mode form the UI palette.
+- 18 web routes at 1440 px desktop and 375 px phone widths in Green light/dark: 72 refreshed screenshots.
+- Every capture returned HTTP 200, displayed the correctly sized FIRE logo, loaded the expected surface color, and had no horizontal overflow. Zero browser page errors.
+- Primary control text contrast is 6.26:1 light and 9.18:1 dark. Muted text on cards is 5.10:1 light and 8.31:1 dark. Accent and success labels exceed 4.5:1.
+- All categorical and named chart series exceed 3:1 against their card surface. Charts keep labels and table alternatives. These targeted checks are not a complete WCAG audit.
+- Real sign-in, theme switching, saved appearance, phone navigation, manifest identity and install icons passed against the updated green theme.
+- Expo web export compiled the final native theme successfully (1,228 modules). Physical iOS/Android visual QA remains pending.
+- Final lint and TypeScript checks passed. All 1,143 tests passed; 11 opt-in integration tests were skipped. The production Turbopack build passed through the direct Node launcher after avoiding the package-wrapper/environment-file flag issue. Native web export also passed.
 
 Machine-readable evidence: [screens](screenshots/fire-review-results.json), [interactions](screenshots/fire-interaction-results.json).
 

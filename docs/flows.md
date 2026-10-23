@@ -2,10 +2,10 @@
 
 ## FIRE brand entry and appearance
 
-1. Open FIRE. The landing screen shows the orange flame with a transparent dollar cutout and orange FIRE wordmark on its right, Financial Independence and Build your freedom. Native headers show the same logo; install icons use the standalone flame.
+1. Open FIRE. The landing screen shows the bright green flame with a transparent dollar cutout and bright green FIRE wordmark on its right, Financial Independence and Build your freedom. Native headers show the same logo; install icons use the standalone flame.
 2. Choose Get started or Sign in; branded auth screens retain existing validation and two-factor behavior.
 3. After authentication, use FIRE navigation to reach existing accounts, budgets and goals.
-4. On web, use Toggle dark mode in the header or Settings to switch Ember light/dark. Native follows device appearance.
+4. On web, use Toggle dark mode in the header or Settings to switch Green light/dark: neutral surfaces, very light green hints and restrained sage accents. Native follows device appearance with matching colors.
 
 ```mermaid
 flowchart TD
@@ -14,7 +14,7 @@ flowchart TD
   C --> D[FIRE dashboard]
   D --> E[Accounts, budgets and goals]
   D --> F[Web appearance toggle]
-  F --> G[Ember light or dark]
+  F --> G[Green light or dark]
 ```
 
 Branding changes presentation; authentication, financial calculations and permissions retain their existing behavior.

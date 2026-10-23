@@ -4,9 +4,9 @@
 
 Current visual evidence: [FIRE branding verification](BRANDING-VERIFICATION.md).
 
-The approved logo source is `apps/web/public/brand/fire-logo-source.png` (orange flame, transparent dollar cutout, orange wordmark on the right). `scripts/generate-brand-assets.cjs` exports fixed artwork bounds into the horizontal web/native logo, standalone mark, favicon, PWA, native adaptive/monochrome icons and splash assets using existing Sharp tooling. Run it after an approved source change. Source alpha is retained for on-screen artwork; install icons composite onto charcoal. Platform brand components render local raster assets with accessible FIRE labels. No additional runtime library is required.
+The approved logo source is `apps/web/public/brand/fire-logo-source.png` (bright green flame, transparent dollar cutout, bright green wordmark on the right). `scripts/generate-brand-assets.cjs` exports fixed artwork bounds into the horizontal web/native logo, standalone mark, favicon, PWA, native adaptive/monochrome icons and splash assets using existing Sharp tooling. Run it after an approved source change. Source alpha is retained for on-screen artwork; install icons composite onto neutral charcoal (#191E1C). Platform brand components render local raster assets with accessible FIRE labels. No additional runtime library is required.
 
-Web identity is in `apps/web/src/lib/brand.ts` and `components/brand.tsx`. Ember light/dark semantic tokens live in `apps/web/src/app/globals.css`; native equivalents live in `apps/mobile/tailwind.config.js` and `src/lib/theme.ts`. Email uses inline Ember styles for mail-client support. No database or calculation changes are part of the rebrand. Internal package names, callback schemes and storage keys remain stable.
+Web identity is in `apps/web/src/lib/brand.ts` and `components/brand.tsx`. Green light/dark semantic tokens live in `apps/web/src/app/globals.css`; native equivalents live in `apps/mobile/tailwind.config.js` and `src/lib/theme.ts`. Email uses inline Green styles for mail-client support. No database or calculation changes are part of the rebrand. Internal package names, callback schemes and storage keys remain stable.
 
 
 ## Goals upgrade increment

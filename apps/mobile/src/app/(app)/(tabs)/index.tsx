@@ -73,7 +73,7 @@ export default function DashboardScreen() {
                       </Text>
                       <Money cents={item.spentCents} className="text-base font-medium" />
                     </View>
-                    <Bar percent={barPercent(item.spentCents, biggest)} color="bg-orange-500" />
+                    <Bar percent={barPercent(item.spentCents, biggest)} color="bg-spending dark:bg-dark-spending" />
                   </View>
                 ))
               )}

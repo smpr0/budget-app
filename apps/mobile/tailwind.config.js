@@ -8,15 +8,16 @@ module.exports = {
   theme: {
     extend: {
       colors: {
-        background: "#FFF8EF", foreground: "#20242A", card: "#FFFCF7",
-        primary: "#B84F28", "primary-foreground": "#FFFFFF", "primary-hover": "#923D1E",
-        muted: "#F3EDE3", "muted-foreground": "#70665C", border: "#DED3C6",
-        success: "#34785C", "success-foreground": "#FFFFFF",
+        background: "#F8FAF8", foreground: "#27332B", card: "#FFFFFF",
+        primary: "#356B4B", "primary-foreground": "#FFFFFF", "primary-hover": "#3D6547",
+        muted: "#F3F6F3", "muted-foreground": "#657169", border: "#DDE5DE",
+        success: "#4D7759", "success-foreground": "#FFFFFF",
+        spending: "#B47C45", warning: "#8B651C", destructive: "#B42332",
         dark: {
-          background: "#20242A", foreground: "#FFF8EF", card: "#292E35",
-          primary: "#F19A70", "primary-foreground": "#20242A", "primary-hover": "#FFB18A",
-          muted: "#31363D", "muted-foreground": "#C1B7AC", border: "#50545A",
-          success: "#82CCA5",
+          background: "#191E1C", foreground: "#F2F5F2", card: "#252B27",
+          primary: "#A3C8AC", "primary-foreground": "#191E1C", "primary-hover": "#CBDDCF",
+          muted: "#2D342F", "muted-foreground": "#BDC7BF", border: "#49534C",
+          success: "#A0C4A8", spending: "#D8AE7B", warning: "#D8B775", destructive: "#F19C9D",
         },
       },
     },
