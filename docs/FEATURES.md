@@ -2,6 +2,8 @@
 
 What is built, how it behaves, and which tRPC procedures back it. Architecture is in [`ARCHITECTURE.md`](ARCHITECTURE.md); working rules are in [`CLAUDE.md`](../CLAUDE.md).
 
+Requirements and their built status are in [`BRD.md`](BRD.md); every user flow is in [`flows.md`](flows.md); screenshots of every screen (desktop and 375px phone) are in [`screenshots/`](screenshots/) and indexed in BRD section 8.3. Whenever a page here changes, those three change in the same branch.
+
 ## Status by roadmap phase
 
 | Phase | Scope | Status |

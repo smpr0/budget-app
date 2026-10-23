@@ -37,6 +37,9 @@ Planned: the deploy, then real-bank sync and scheduled sync, an email service (p
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | How the pieces fit, request flow, data model, design decisions, testing, known pitfalls, environment variables |
 | [docs/FEATURES.md](docs/FEATURES.md) | Roadmap status, pages, behaviour of each feature, full tRPC API reference, what's next |
 | [docs/SECURITY.md](docs/SECURITY.md) | What protects your data, the checks that run on every change, findings and fixes, what is still open |
+| [docs/BRD.md](docs/BRD.md) | Business requirements: every requirement with its built status, acceptance criteria checks, data model, phasing, open questions, UX |
+| [docs/flows.md](docs/flows.md) | Every user flow as built (sign-up, two-factor, bank connect, import, households, export and delete, ...) as numbered steps and Mermaid diagrams |
+| [docs/screenshots/](docs/screenshots/) | Screenshots of every screen at desktop and phone width (indexed in the BRD, section 8.3) |
 | [CLAUDE.md](CLAUDE.md) | Working rules and conventions for contributors and AI assistants |
 
 **Stack:** Next.js, React, TypeScript, Tailwind CSS, shadcn/ui, Recharts, tRPC, TanStack Query, Drizzle, PostgreSQL, Better Auth (with two-factor), Plaid (bank sync), Zod, Vitest, Turborepo, pnpm; Expo and React Native for the iPhone app.
