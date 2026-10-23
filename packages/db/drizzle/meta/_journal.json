@@ -141,6 +141,13 @@
       "when": 1792774400492,
       "tag": "0019_optional-goal-target",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1792783559157,
+      "tag": "0020_recurring-monthly",
+      "breakpoints": true
     }
   ]
 }

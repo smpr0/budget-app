@@ -1,4 +1,4 @@
-﻿export * from "./accounts";
+export * from "./accounts";
 export * from "./account-overview";
 export * from "./account-list";
 export * from "./net-worth-chart";
@@ -28,4 +28,5 @@ export * from "./report-views";
 export * from "./checkbox-tree";
 export * from "./transaction-view";
 export * from "./transaction-edit";
+export * from "./recurring-month";
 export * from "./forecast";

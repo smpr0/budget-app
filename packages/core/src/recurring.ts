@@ -150,6 +150,8 @@ export type DetectedRecurring = {
   /** Signed: negative is a bill, positive is income. */
   expectedAmountCents: Cents;
   variable: boolean;
+  /** The oldest payment of the run that was recognised. */
+  firstDate: DateString;
   lastDate: DateString;
   nextDate: DateString;
   occurrences: number;
@@ -235,6 +237,7 @@ export function detectRecurring(candidates: readonly RecurringCandidate[]): Dete
       frequency,
       expectedAmountCents: sign * expected,
       variable,
+      firstDate: run[0]!.date,
       lastDate: last.date,
       nextDate: nextOccurrence(last.date, frequency),
       occurrences: run.length,

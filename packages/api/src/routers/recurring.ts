@@ -1,10 +1,21 @@
 import { keysMatch, merchantKey, toUtcDateString } from "@budget/core";
 import { and, eq, recurringItems, type Database, type Scope } from "@budget/db";
-import { idInput, recurringInput, recurringListInput, recurringUpdateInput, type RecurringInput } from "@budget/validators";
+import {
+  idInput,
+  recurringClearInput,
+  recurringInput,
+  recurringListInput,
+  recurringMarkInput,
+  recurringMerchantSearchInput,
+  recurringMonthInput,
+  recurringUpdateInput,
+  type RecurringInput,
+} from "@budget/validators";
 import { TRPCError } from "@trpc/server";
 
 import { assertOwnsAccount, assertOwnsCategory } from "../ownership";
 import { listRecurring, scanRecurring } from "../recurring";
+import { clearOccurrence, markOccurrence, recurringMonth, searchMerchants } from "../recurring-month";
 import { createTRPCRouter, limitedProcedure, protectedProcedure } from "../trpc";
 
 // "Today" is the UTC date until there is a per-user time zone, like "this month" elsewhere.
@@ -27,6 +38,24 @@ export const recurringRouter = createTRPCRouter({
   /** Every item with its status for today: confirmed first (overdue, due, upcoming, paid), then suggestions. */
   list: protectedProcedure.input(recurringListInput).query(({ ctx, input }) =>
     listRecurring({ db: ctx.db, scope: ctx.scope, today: today(), includeDismissed: input?.includeDismissed ?? false }),
+  ),
+
+  /** One month: every date the tracked items fall on, with its status, and the month's totals. */
+  month: protectedProcedure.input(recurringMonthInput).query(({ ctx, input }) =>
+    recurringMonth({ db: ctx.db, scope: ctx.scope, today: today(), month: input.month }),
+  ),
+
+  /** "Mark as paid" or "Skip" one date of a tracked item. */
+  mark: protectedProcedure.input(recurringMarkInput).mutation(({ ctx, input }) =>
+    markOccurrence({ db: ctx.db, scope: ctx.scope, ...input, paidOn: input.paidOn ?? (input.kind === "paid" ? today() : null) }),
+  ),
+
+  /** Takes back a "paid" or "skipped" mark. */
+  unmark: protectedProcedure.input(recurringClearInput).mutation(({ ctx, input }) => clearOccurrence({ db: ctx.db, scope: ctx.scope, ...input })),
+
+  /** Merchants (3 characters or more) that repeat in the person's transactions, for adding one by hand. */
+  searchMerchants: protectedProcedure.input(recurringMerchantSearchInput).query(({ ctx, input }) =>
+    searchMerchants({ db: ctx.db, scope: ctx.scope, today: today(), query: input.query }),
   ),
 
   /** Finds new suggestions and moves confirmed items forward. Safe to run any time. */
@@ -55,14 +84,14 @@ export const recurringRouter = createTRPCRouter({
       // A suggestion or a dismissed one for the same merchant: take it over rather than keep two.
       const [updated] = await ctx.db
         .update(recurringItems)
-        .set({ ...values, status: "confirmed", source: "manual", previousAmountCents: null })
+        .set({ ...values, startDate: values.nextDate, status: "confirmed", source: "manual", previousAmountCents: null })
         .where(and(eq(recurringItems.id, existing.id), eq(recurringItems.householdId, householdId)))
         .returning();
       return updated!;
     }
     const [created] = await ctx.db
       .insert(recurringItems)
-      .values({ ...values, userId, householdId, status: "confirmed", source: "manual" })
+      .values({ ...values, startDate: values.nextDate, userId, householdId, status: "confirmed", source: "manual" })
       .returning();
     return created!;
   }),
@@ -85,6 +114,8 @@ export const recurringRouter = createTRPCRouter({
       .update(recurringItems)
       .set({
         ...values,
+        // A first date typed earlier than the start brings the start back with it.
+        startDate: current.startDate === null || values.nextDate < current.startDate ? values.nextDate : current.startDate,
         // Typing a new amount settles any price-change notice.
         previousAmountCents: values.expectedAmountCents === current.expectedAmountCents ? current.previousAmountCents : null,
       })

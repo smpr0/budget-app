@@ -337,10 +337,10 @@ flowchart TD
 
 ## 12. Track a recurring bill
 
-Requirements: REC-1 to REC-3, REC-5. Screens: [recurring](screenshots/recurring-list.png), [add](screenshots/recurring-add.png).
+Requirements: REC-1 to REC-3, REC-5. Screens: [monthly](screenshots/recurring-monthly.png), [all recurring](screenshots/recurring-all.png).
 
 1. Opening Recurring (or the dashboard) scans transactions: three or more from one merchant at a regular interval with amounts within 10%.
-2. Findings appear under "Found for you".
+2. Findings appear under "Found for you" (press Review to open the list).
 3. **Track** moves one to the tracked list with its next date and a status for today (Overdue, Due, Paid, Upcoming); **Dismiss** hides the merchant for good (it can be brought back).
 4. Add creates one by hand; a typed name finds the bank's wording.
 5. A price change of more than $1 and 5% on a tracked bill updates the amount and shows "Price up" until "Got it".
@@ -356,6 +356,35 @@ flowchart TD
   G --> H{"Price changed over 1 dollar and 5 percent?"}
   H -- "Yes" --> I["Price notice until Got it"]
   F --> J["Merchant never suggested again"]
+```
+
+## 12b. Recurring month: add, find and mark paid
+
+Requirements: REC-6 to REC-9. Screens: [monthly](screenshots/recurring-monthly.png), [calendar](screenshots/recurring-calendar.png), [all recurring](screenshots/recurring-all.png), [filters](screenshots/recurring-filters.png), [manage](screenshots/recurring-manage.png).
+
+1. Recurring opens on **Monthly** for the current month: the Income, Expenses and Credit cards strip, then Upcoming and Complete. Arrows change month, Today comes back, and List / Calendar switches the view.
+2. **Manage recurring** opens "Add recurring" with three choices. *Manage your synced accounts* goes to Accounts. *Add a recurring merchant manually* opens the form (name, type, amount, how often, start date, payment account, category). *Find recurring merchants in your accounts* runs the scan: a "Finding recurring merchants…" toast shows while it works, and what it finds appears under **Found for you** to Track or Dismiss. "Search for a merchant" takes 3 characters or more, lists merchants that repeat, and Add opens the form filled in.
+3. A date row's "…" menu: **Mark as paid** moves it to Complete (the item's next date moves on and scans never undo it); **Skip this month** moves it to Skipped and out of the totals; Undo reverses either; **View transactions** opens Transactions searched for the name; **Stop tracking** keeps it under Stopped in All recurring; **Delete** removes it.
+4. **All recurring** lists every item in groups (By status, By category, By frequency). **Filters** (Type, Payment account, Categories, Frequency, Name) narrow both tabs; Apply sets them, Clear empties them, Cancel keeps the old ones.
+
+```mermaid
+flowchart TD
+  A["Open Recurring"] --> B["Monthly: strip, Upcoming, Complete"]
+  B --> C{"Next"}
+  C --> D["Change month or Calendar view"]
+  C --> E["Manage recurring"]
+  C --> F["Row menu"]
+  C --> G["All recurring and Filters"]
+  E --> H{"Choice"}
+  H --> I["Synced accounts: open Accounts"]
+  H --> J["Add by hand: form"]
+  H --> K["Find merchants: scan, toast, Found for you"]
+  H --> L["Search a merchant: pick, form filled in"]
+  F --> M{"Action"}
+  M --> N["Mark as paid: moves to Complete"]
+  M --> O["Skip this month: Skipped, out of totals"]
+  M --> P["View transactions"]
+  M --> Q["Stop tracking or Delete"]
 ```
 
 ## 13. Invite and join a household
