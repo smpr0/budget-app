@@ -7,14 +7,14 @@ import { decryptToken } from "../crypto";
 import { buildExportZip } from "../export";
 import { memberCount, moveMemberOut, roleOf } from "../households";
 import { PlaidApiError } from "../plaid";
-import { createTRPCRouter, limitedProcedure } from "../trpc";
+import { createTRPCRouter, limitedNonDemoProcedure } from "../trpc";
 
 /** Both ask for the password, so wrong guesses are counted: a handful a minute is plenty for a person. */
 const REAUTH_LIMIT = { max: 5, windowMs: 60_000 };
 
 export const dataRouter = createTRPCRouter({
   /** All of the user's data as a ZIP of CSVs (base64, so it can travel as JSON). Needs the password again. */
-  export: limitedProcedure("data.export", REAUTH_LIMIT).input(reauthInput).mutation(async ({ ctx, input }) => {
+  export: limitedNonDemoProcedure("data.export", REAUTH_LIMIT).input(reauthInput).mutation(async ({ ctx, input }) => {
     await ctx.reauth(input);
     const now = new Date();
     const zip = await buildExportZip(ctx.db, ctx.scope, now);
@@ -26,7 +26,7 @@ export const dataRouter = createTRPCRouter({
    * connections are revoked at Plaid first; if that fails nothing is deleted, so no live bank access is left behind with
    * no way to revoke it. Every other table cascades from the user row.
    */
-  deleteAccount: limitedProcedure("data.deleteAccount", REAUTH_LIMIT).input(deleteAccountInput).mutation(async ({ ctx, input }) => {
+  deleteAccount: limitedNonDemoProcedure("data.deleteAccount", REAUTH_LIMIT).input(deleteAccountInput).mutation(async ({ ctx, input }) => {
     const { id: userId, email } = ctx.session.user;
     if (input.confirmEmail.toLowerCase() !== email.toLowerCase()) {
       throw new TRPCError({ code: "BAD_REQUEST", message: "That isn't your email address." });

@@ -60,6 +60,9 @@ export type DemoData = {
   goals: DemoGoal[];
 };
 
+/** A demo user, and everything in their household, is deleted this long after they started. */
+export const DEMO_LIFETIME_MS = 24 * 60 * 60 * 1000;
+
 /** How many months back the history starts (this month counts as the last of six). */
 const HISTORY_MONTHS = 5;
 
@@ -208,9 +211,9 @@ export function buildDemoData(today: DateString): DemoData {
     if (charged > 0) addTransfer({ fromKey: "checking", toKey: "visa", date: onDay(month, 25), amountCents: charged });
   }
 
-  // The latest Netflix charge is a price rise, so the demo has a price change to show.
+  // The latest Netflix charge is a price rise (more than $1 and 5%, but under the 10% a bill can vary and still be recognised), so the demo has a price change to show.
   const lastNetflix = drafts.filter((d) => d.merchant === "Netflix").sort((a, b) => b.date.localeCompare(a.date))[0];
-  if (lastNetflix) lastNetflix.amountCents = -dollars(17.99);
+  if (lastNetflix) lastNetflix.amountCents = -dollars(16.99);
 
   drafts.sort((a, b) => a.date.localeCompare(b.date) || a.merchant.localeCompare(b.merchant) || a.amountCents - b.amountCents);
   const splits: DemoSplit[] = [];

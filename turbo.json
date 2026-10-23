@@ -2,7 +2,7 @@
   "$schema": "https://turborepo.com/schema.json",
   "ui": "stream",
   "globalDependencies": [".env.local"],
-  "globalPassThroughEnv": ["DATABASE_URL", "DATABASE_URL_UNPOOLED", "DATABASE_POOL_MAX", "BETTER_AUTH_SECRET", "BETTER_AUTH_URL", "PLAID_CLIENT_ID", "PLAID_SECRET", "PLAID_ENV", "PLAID_TOKEN_ENCRYPTION_KEY", "RESEND_API_KEY", "EMAIL_FROM", "EMAIL_DELIVERY"],
+  "globalPassThroughEnv": ["DATABASE_URL", "DATABASE_URL_UNPOOLED", "DATABASE_POOL_MAX", "BETTER_AUTH_SECRET", "BETTER_AUTH_URL", "PLAID_CLIENT_ID", "PLAID_SECRET", "PLAID_ENV", "PLAID_TOKEN_ENCRYPTION_KEY", "RESEND_API_KEY", "EMAIL_FROM", "EMAIL_DELIVERY", "DEMO_MODE"],
   "tasks": {
     "build": {
       "dependsOn": ["^build"],

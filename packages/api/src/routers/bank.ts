@@ -5,7 +5,7 @@ import { TRPCError } from "@trpc/server";
 import { decryptToken, encryptToken } from "../crypto";
 import { PlaidApiError } from "../plaid";
 import { syncItem } from "../sync";
-import { createTRPCRouter, limitedProcedure, protectedProcedure } from "../trpc";
+import { createTRPCRouter, limitedNonDemoProcedure, nonDemoProcedure, protectedProcedure } from "../trpc";
 
 /** Calls that talk to the bank: generous for a person pressing buttons, tight for a runaway loop. */
 const BANK_LIMIT = { max: 10, windowMs: 60_000 };
@@ -43,7 +43,7 @@ export const bankRouter = createTRPCRouter({
    * A short-lived token that lets the browser open Plaid Link. With `itemId` the link signs in again to that existing
    * connection (after the bank asked for it), instead of adding a new bank.
    */
-  linkToken: limitedProcedure("bank.linkToken", BANK_LIMIT).input(bankLinkTokenInput).mutation(async ({ ctx, input }) => {
+  linkToken: limitedNonDemoProcedure("bank.linkToken", BANK_LIMIT).input(bankLinkTokenInput).mutation(async ({ ctx, input }) => {
     if (!ctx.plaid) throw new TRPCError({ code: "PRECONDITION_FAILED", message: NOT_CONFIGURED });
     const userId = ctx.session.user.id;
 
@@ -65,7 +65,7 @@ export const bankRouter = createTRPCRouter({
   }),
 
   /** Trades the public token from Plaid Link for an access token, stores it encrypted, and does the first sync. */
-  exchange: limitedProcedure("bank.exchange", BANK_LIMIT).input(bankExchangeInput).mutation(async ({ ctx, input }) => {
+  exchange: limitedNonDemoProcedure("bank.exchange", BANK_LIMIT).input(bankExchangeInput).mutation(async ({ ctx, input }) => {
     if (!ctx.plaid) throw new TRPCError({ code: "PRECONDITION_FAILED", message: NOT_CONFIGURED });
     const userId = ctx.session.user.id;
     const { gateway, key } = ctx.plaid;
@@ -109,13 +109,13 @@ export const bankRouter = createTRPCRouter({
     }
   }),
 
-  sync: limitedProcedure("bank.sync", BANK_LIMIT).input(idInput).mutation(async ({ ctx, input }) => {
+  sync: limitedNonDemoProcedure("bank.sync", BANK_LIMIT).input(idInput).mutation(async ({ ctx, input }) => {
     if (!ctx.plaid) throw new TRPCError({ code: "PRECONDITION_FAILED", message: NOT_CONFIGURED });
     return syncItem({ db: ctx.db, plaid: ctx.plaid, userId: ctx.session.user.id, itemId: input.id });
   }),
 
   /** Syncs every connection. One bank failing doesn't stop the others. */
-  syncAll: limitedProcedure("bank.syncAll", BANK_LIMIT).mutation(async ({ ctx }) => {
+  syncAll: limitedNonDemoProcedure("bank.syncAll", BANK_LIMIT).mutation(async ({ ctx }) => {
     if (!ctx.plaid) throw new TRPCError({ code: "PRECONDITION_FAILED", message: NOT_CONFIGURED });
     const userId = ctx.session.user.id;
     const items = await ctx.db.select({ id: plaidItems.id }).from(plaidItems).where(eq(plaidItems.userId, userId));
@@ -133,7 +133,7 @@ export const bankRouter = createTRPCRouter({
   }),
 
   /** Disconnects a bank. The accounts and transactions stay, as ordinary accounts you manage yourself. */
-  remove: protectedProcedure.input(idInput).mutation(async ({ ctx, input }) => {
+  remove: nonDemoProcedure.input(idInput).mutation(async ({ ctx, input }) => {
     const userId = ctx.session.user.id;
     const [item] = await ctx.db
       .select()

@@ -54,15 +54,35 @@ export const protectedProcedure = t.procedure.use(async ({ ctx, next }) => {
   return next({ ctx: { ...ctx, session: ctx.session, scope } });
 });
 
+/** A demo user is a throwaway "Try the demo" visitor (`user.isAnonymous`); see the demo router. */
+export const isDemoUser = (session: { user: { isAnonymous?: boolean | null } }) => session.user.isAnonymous === true;
+
 /**
- * A signed-in procedure that one user can only call `max` times per `windowMs`: for expensive work (scanning,
- * talking to the bank). `name` keeps the counters of different procedures apart.
+ * Signed in and not a demo user. Use it for anything that reaches outside the demo's own sample data: banks, email,
+ * export, deleting the account, households with other people. A new procedure like that must not use plain
+ * `protectedProcedure`.
  */
-export const limitedProcedure = (name: string, limit: { max: number; windowMs: number }) =>
-  protectedProcedure.use(({ ctx, next }) => {
+export const nonDemoProcedure = protectedProcedure.use(({ ctx, next }) => {
+  if (isDemoUser(ctx.session)) {
+    throw new TRPCError({ code: "FORBIDDEN", message: "Not available in the demo. Create your own account to use this." });
+  }
+  return next();
+});
+
+const limited = (base: typeof protectedProcedure) => (name: string, limit: { max: number; windowMs: number }) =>
+  base.use(({ ctx, next }) => {
     const { allowed, retryAfterMs } = apiLimiter.check(`${name}:${ctx.session.user.id}`, limit);
     if (!allowed) {
       throw new TRPCError({ code: "TOO_MANY_REQUESTS", message: `Too many requests. Try again in ${Math.ceil(retryAfterMs / 1000)} seconds.` });
     }
     return next();
   });
+
+/**
+ * A signed-in procedure that one user can only call `max` times per `windowMs`: for expensive work (scanning,
+ * talking to the bank). `name` keeps the counters of different procedures apart.
+ */
+export const limitedProcedure = limited(protectedProcedure);
+
+/** Like `limitedProcedure`, and refuses demo users (see `nonDemoProcedure`). */
+export const limitedNonDemoProcedure = limited(nonDemoProcedure);
