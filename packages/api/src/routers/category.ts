@@ -1,13 +1,14 @@
-import {
+﻿import {
   categories,
   categoryGroups,
   hasCategories,
   and,
   asc,
   eq,
+  ne,
   seedDefaultCategories,
 } from "@budget/db";
-import { categoryInput, idInput } from "@budget/validators";
+import { categoryInput, categoryUpdateInput, idInput } from "@budget/validators";
 import { TRPCError } from "@trpc/server";
 
 import { createTRPCRouter, protectedProcedure } from "../trpc";
@@ -48,6 +49,24 @@ export const categoryRouter = createTRPCRouter({
       .onConflictDoNothing()
       .returning();
     if (!category) throw new TRPCError({ code: "CONFLICT", message: "You already have a category with that name" });
+    return category;
+  }),
+
+  /** Renames a category. Names are unique within a household. */
+  update: protectedProcedure.input(categoryUpdateInput).mutation(async ({ ctx, input }) => {
+    const { householdId } = ctx.scope;
+    const [taken] = await ctx.db
+      .select({ id: categories.id })
+      .from(categories)
+      .where(and(eq(categories.householdId, householdId), eq(categories.name, input.name), ne(categories.id, input.id)));
+    if (taken) throw new TRPCError({ code: "CONFLICT", message: "You already have a category with that name" });
+
+    const [category] = await ctx.db
+      .update(categories)
+      .set({ name: input.name })
+      .where(and(eq(categories.id, input.id), eq(categories.householdId, householdId)))
+      .returning();
+    if (!category) throw new TRPCError({ code: "NOT_FOUND", message: "Category not found" });
     return category;
   }),
 

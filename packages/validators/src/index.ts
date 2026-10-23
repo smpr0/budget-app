@@ -20,6 +20,8 @@ import {
 } from "@budget/core";
 import { z } from "zod";
 
+export * from "./cash-flow";
+
 /** Shared by forms (web + mobile) and tRPC input. */
 
 /**

@@ -1,4 +1,4 @@
-import {
+﻿import {
   accountGroupOf,
   breakdownFrom,
   breakdownSeries,
@@ -14,18 +14,49 @@ import {
   rankSpending,
   toUtcDateString,
 } from "@budget/core";
-import { categories, categoryGroups, eq } from "@budget/db";
-import { netWorthBreakdownInput, netWorthPerformanceInput, reportRangeInput } from "@budget/validators";
+import { and, categories, categoryGroups, desc, eq, savedReports } from "@budget/db";
+import { MAX_SAVED_REPORTS, netWorthBreakdownInput, netWorthPerformanceInput, reportRangeInput, savedReportConfig, savedReportIdInput, savedReportInput } from "@budget/validators";
+import { TRPCError } from "@trpc/server";
 
 import { accountBalanceHistory, categoryTotals, countHiddenAccounts, firstActivityDate, monthlyCashFlow, netWorthInputs } from "../queries";
 import { createTRPCRouter, protectedProcedure } from "../trpc";
 
 const bounds = (input: { from: string; to: string }) => ({ from: `${input.from}-01`, to: monthEndDate(input.to) });
 
+/** A saved report as the page uses it: the stored config is checked again, and a row that no longer fits is skipped. */
+const toSaved = (row: typeof savedReports.$inferSelect) => {
+  const config = savedReportConfig.safeParse(row.config);
+  return config.success ? { id: row.id, name: row.name, config: config.data, updatedAt: row.updatedAt } : null;
+};
+
 const toHistoryAccounts = (rows: Awaited<ReturnType<typeof accountBalanceHistory>>): HistoryAccount[] =>
   rows.map((row) => ({ group: accountGroupOf(row.type).key, balanceBeforeCents: row.balanceBeforeCents, changeByKey: row.changeByMonth }));
 
 export const reportRouter = createTRPCRouter({
+  /** Reports a person saved on the Reports page. Per person: never shared through a household. */
+  saved: createTRPCRouter({
+    list: protectedProcedure.query(async ({ ctx }) => {
+      const rows = await ctx.db.select().from(savedReports).where(eq(savedReports.userId, ctx.scope.userId)).orderBy(desc(savedReports.updatedAt));
+      return rows.flatMap((row) => toSaved(row) ?? []);
+    }),
+
+    save: protectedProcedure.input(savedReportInput).mutation(async ({ ctx, input }) => {
+      const existing = await ctx.db.select({ id: savedReports.id }).from(savedReports).where(eq(savedReports.userId, ctx.scope.userId));
+      if (existing.length >= MAX_SAVED_REPORTS) throw new TRPCError({ code: "BAD_REQUEST", message: `You can keep up to ${MAX_SAVED_REPORTS} saved reports. Delete one first.` });
+      const [row] = await ctx.db.insert(savedReports).values({ userId: ctx.scope.userId, name: input.name, config: input.config }).returning();
+      return toSaved(row!)!;
+    }),
+
+    delete: protectedProcedure.input(savedReportIdInput).mutation(async ({ ctx, input }) => {
+      const deleted = await ctx.db
+        .delete(savedReports)
+        .where(and(eq(savedReports.id, input.id), eq(savedReports.userId, ctx.scope.userId)))
+        .returning({ id: savedReports.id });
+      if (deleted.length === 0) throw new TRPCError({ code: "NOT_FOUND" });
+      return { id: input.id };
+    }),
+  }),
+
   /** Net worth (with assets and liabilities) at the end of each month in the range. */
   netWorth: protectedProcedure.input(reportRangeInput).query(async ({ ctx, input }) => {
     const accounts = await netWorthInputs(ctx.db, ctx.scope, bounds(input));

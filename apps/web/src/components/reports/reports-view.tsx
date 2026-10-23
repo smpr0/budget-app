@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import {
   formatCents,
@@ -13,7 +13,6 @@ import {
 import { keepPreviousData, skipToken, useQuery } from "@tanstack/react-query";
 import { useState, useSyncExternalStore } from "react";
 
-import { PageHeader } from "@/components/app-shell/page-header";
 import { HiddenAccountsNote } from "@/components/hidden-accounts-note";
 import { Money } from "@/components/money";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -33,7 +32,8 @@ const currentMonthSnapshot = () => monthOf(toUtcDateString(new Date()));
 
 const shortLabels: Record<ReportPresetId, string> = { "3m": "3M", "6m": "6M", "12m": "12M", ytd: "YTD", "24m": "24M" };
 
-export function ReportsView() {
+/** The Net worth tab: net worth over time, cash flow by month and spending by category for a preset range. */
+export function NetWorthReport() {
   const trpc = useTRPC();
   const currentMonth = useSyncExternalStore(subscribeNever, currentMonthSnapshot, () => null);
   const [preset, setPreset] = useState<ReportPresetId>("6m");
@@ -54,8 +54,6 @@ export function ReportsView() {
 
   return (
     <>
-      <PageHeader title="Reports" description="Net worth, cash flow and where your money goes." />
-
       {/* One filter row above everything it scopes. */}
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div role="radiogroup" aria-label="Date range" className="inline-flex gap-0.5 self-start rounded-lg bg-muted p-0.5">
