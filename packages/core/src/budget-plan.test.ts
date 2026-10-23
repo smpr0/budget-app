@@ -7,7 +7,6 @@ import {
   defaultFlexBucket,
   flexibleWaterfall,
   historyMonths,
-  monthRange,
   monthsOfYear,
   plannedSeries,
   rolloverBreakdown,
@@ -19,6 +18,7 @@ import {
   type PlanCategoryInput,
 } from "./budget-plan";
 import { budgetProgress, type BudgetEntry } from "./budgets";
+import { monthRange } from "./reports";
 
 const entry = (month: string, amountCents: number, rollover = false): BudgetEntry => ({ month, amountCents, rollover });
 

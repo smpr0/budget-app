@@ -357,10 +357,3 @@ export function sumByYear(months: readonly MonthString[], values: readonly Cents
   });
   return out;
 }
-
-/** Every month from `from` to `to` inclusive. */
-export function monthRange(from: MonthString, to: MonthString): MonthString[] {
-  const out: MonthString[] = [];
-  for (let m = from; m <= to; m = addMonths(m, 1)) out.push(m);
-  return out;
-}
