@@ -81,7 +81,7 @@ All finance tables are in `packages/db/src/schema/finance.ts`; auth tables (`use
 
 Bank sync adds columns to two existing tables: `accounts.plaid_item_id` (set null when the connection is removed), `accounts.plaid_account_id` (unique) and `accounts.mask`; `transactions.plaid_transaction_id` (unique per user; null for typed-in and CSV rows).
 
-Migrations are in `packages/db/drizzle/` (`0000_init_auth` … `0011_known-devices`). `known_devices` (`devices.ts`) holds the device labels used by the new-device email. Never edit an applied migration; generate a new one. `0009_households` was hand-edited (before it was applied) to add the columns nullable, backfill a household per existing user, then make them required: `households.test.ts` replays migrations 0000 to 0010 on legacy rows to prove it. Two-factor (`0008`) adds the generated `two_factor` table.
+Migrations are in `packages/db/drizzle/` (`0000_init_auth` … `0012_dashboard-layouts`). `known_devices` (`devices.ts`) holds the device labels used by the new-device email. `dashboard_layouts` (`dashboard.ts`) holds one row per person: a JSON list of `{ id, enabled }` in display order. It is per person, not per household, so (like `known_devices`) it has no `household_id`; always read it through `mergeDashboardLayout` in core. Never edit an applied migration; generate a new one. `0009_households` was hand-edited (before it was applied) to add the columns nullable, backfill a household per existing user, then make them required: `households.test.ts` replays migrations 0000 to 0010 on legacy rows to prove it. Two-factor (`0008`) adds the generated `two_factor` table.
 
 ### Conventions
 
@@ -153,6 +153,16 @@ Two "plan" features built on the existing data, with **no AI** (AI categorisatio
 - "Today" and "this month" are UTC until there is a user time zone setting.
 - Linked accounts' balances come from `listAccountsWithBalances`; goals never store balances, so they can't drift from the accounts.
 
+## Dashboard widgets
+
+The dashboard is a client component (`apps/web/src/components/dashboard/dashboard-view.tsx`); the page itself only fetches the person's name. `dashboard.layout` returns the saved layout merged with the current widget list; each widget is its own client component that loads its own data (tRPC + TanStack Query) and shows a skeleton, so one slow query never blocks the rest.
+
+- **All decisions are in `@budget/core` (`dashboard.ts`, with tests):** the widget list and defaults (`DASHBOARD_WIDGETS`), `mergeDashboardLayout`, `moveWidget`, `setWidgetEnabled`, `splitColumns`, `recapWeeks` (Sunday to Saturday), `netWorthDailySeries`, `netWorthRangeStart`, `percentChange`, `spendingTrendSeries` and `gettingStartedSteps`. To add a widget: add its id to `DASHBOARD_WIDGET_IDS` and `DASHBOARD_WIDGETS` in core, a component in `components/dashboard/`, and an entry in the `WIDGETS` map in `dashboard-view.tsx`; existing people get it at the end of their layout.
+- **API:** `dashboard.saveLayout` only accepts a complete list of known widgets (`dashboardLayoutInput`). The daily queries (`dailyCashFlow`, `accountDailyHistory` in `queries.ts`) use `inVisibleAccount` / `visibleAccount` like every other transaction query. Spending is defined as on the old summary: negative amounts outside transfers (a refund counts as income).
+- **Saving is optimistic:** the dialog hands `DashboardView` an *updater* (not a layout), which reads the latest cached layout, so quick successive toggles can't overwrite each other.
+- **Investments is balances only**, because there are no holdings or prices (`dashboard.investments` returns `holdingsAvailable: false`). When holdings exist, add them there and in the widget; never show a made-up daily change.
+- The weekly recap's net worth change uses the same daily series as the Net worth widget; "next 7 days" bills come from `listRecurring`.
+- Dragging uses the browser's native drag and drop (no library), plus keyboard arrows on the handle and up / down buttons on touch screens. Native drag doesn't work on touch, hence the buttons.
 ## Charts
 
 Recharts is used in `apps/web` only (`src/components/reports/`); the mobile app will use a native chart library. Anything that decides *what* a chart shows is in `core` with tests: `presetRange` (the 3M/6M/12M/YTD/24M presets), `foldSpending` (top N plus a gray "Other"), `labelledMonths` (even x-axis labels), `formatCentsCompact` (axis ticks).
