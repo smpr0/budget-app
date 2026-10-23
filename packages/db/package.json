@@ -12,6 +12,7 @@
     "typecheck": "tsc --noEmit",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx src/migrate.ts",
+    "demo:cleanup": "tsx src/demo-cleanup.ts",
     "db:studio": "drizzle-kit studio"
   },
   "dependencies": {

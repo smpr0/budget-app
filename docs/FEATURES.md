@@ -236,6 +236,13 @@ Signing out clears the app's cached data and revokes the session on the server.
 - **Devices:** every session with browser, system, IP and sign-in date; sign out one or all others. **Password:** current password, new one of at least 10 characters (checked against known breaches in production), other devices signed out by default.
 - **Limits:** sign-in, sign-up and password changes are rate limited in production (5 a minute), and expensive calls (bills scan, bank calls, export, delete) per person.
 
+### Demo mode ("Try the demo")
+- **Button:** in the landing page's top bar and hero, and under the sign-in form. It signs in as a throwaway demo user (Better Auth anonymous sign-in, `user.is_anonymous`), calls `demo.start`, and opens the dashboard. Hidden, and the endpoints refuse, when the demo is off.
+- **Sample data** (`buildDemoData` in `@budget/core`, built from today's date so it is never stale, the same for the same date): 8 accounts (checking, savings, two credit cards with limits, brokerage, 401(k), a home, a car loan), about six months of transactions, monthly transfers, two split purchases, three rules, this month's budgets, two goals. `seedDemoHousehold` (`packages/api/src/demo.ts`) writes it once per household, then runs the real `scanRecurring`: bills become tracked (linked to account and category) except Planet Fitness, which stays a suggestion; Netflix shows a price rise.
+- **Banner and limits:** every signed-in page shows a banner with **Create your own account** and **Exit demo**; the user menu says "Demo with sample data". Settings shows only Categories, Rules and Appearance. The server refuses demo users (`nonDemoProcedure`, "Not available in the demo"): all `bank.*` that talk to Plaid, `data.*`, and the household changes (`rename`, invites, join, leave, remove, hand over). No email is sent for a demo user.
+- **Lifetime:** deleted after 24 hours (user row; the household and every table cascade). `demo.start` deletes expired demos each time it runs; `pnpm --filter @budget/db demo:cleanup` does the same from a script, to be scheduled hourly after the deploy. Exit demo, signing up and signing in to a real account delete the demo user at once; nothing carries over.
+- **Switch:** `DEMO_MODE=on|off`; unset means on outside production and off in production. The landing and sign-in pages read it when they are built, so set it for the build as well as the server.
+
 ### Email
 - Needs `RESEND_API_KEY` (and, for real use, `EMAIL_FROM` on a domain you verified at Resend). Without a key, mail is written to `.data/outbox` as text files, so every flow can be tried locally. `pnpm --filter @budget/email send-test you@yourdomain.com` sends one real test message.
 - **What is sent:** password reset links, an email-confirmation link at sign-up (resend it from Settings → Profile, which also shows Verified / Not verified; verification is encouraged, not required), household invites (type an address in Settings → Household and the link is emailed as well as shown), and a notice when your account is signed in from a kind of device it hasn't used before (never for the first one).
@@ -259,6 +266,7 @@ All procedures except sign-in are `protectedProcedure`: they require a session, 
 | Router | Procedures |
 | --- | --- |
 | `user` | `me` |
+| `demo` | `status` (`isDemo` for the caller), `start` (fills a demo user's household with sample data, once; rate limited to 3 a minute; refused for real accounts and when the demo is off) |
 | `account` | `list` (with balances, owner, privacy and net-worth summary, plus `hiddenAccountCount`), `create`, `update`, `delete`, `setPrivate` (owner only) |
 | `equity` | `list` (companies with grants, price and vested / unvested value; also brings managed account balances up to date, `balancesUpdated`), `createCompany` (creates a Company equity account unless `linkedAccountId` names an asset account), `updateCompany` (never the valuation method), `deleteCompany` (also deletes the account it made), `addGrant`, `deleteGrant` |
 | `household` | `get` (members; invite links for the owner), `rename`, `createInvite` (optional `email`: also emails the link; returns `emailed`), `revokeInvite`, `previewInvite`, `join`, `leave`, `removeMember`, `transferOwnership` |

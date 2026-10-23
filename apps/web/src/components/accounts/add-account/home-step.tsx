@@ -69,6 +69,8 @@ const added = (count: number) => `${count} added`;
 export type HomeStepProps = {
   /** False when the server has no Plaid keys: bank tiles are replaced by a note. */
   bankConfigured: boolean;
+  /** A demo user can't connect banks: no bank tiles and no "not set up" note. */
+  demo?: boolean;
   connecting: boolean;
   counts: { banking: number; investmentsLoans: number; more: number; equity: number };
   onConnect: () => void;
@@ -79,10 +81,10 @@ export type HomeStepProps = {
 };
 
 /** The first screen of Add account: connect a bank, or add something yourself. */
-export function HomeStep({ bankConfigured, connecting, counts, onConnect, onMore, onEquity, onManual }: HomeStepProps) {
+export function HomeStep({ bankConfigured, demo = false, connecting, counts, onConnect, onMore, onEquity, onManual }: HomeStepProps) {
   return (
     <div className="flex flex-col gap-3">
-      {bankConfigured ? (
+      {demo ? null : bankConfigured ? (
         <>
           <button
             type="button"

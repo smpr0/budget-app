@@ -88,6 +88,7 @@ function AddAccountSteps({ connecting, onConnect, onDone }: { connecting: boolea
       {step.name === "home" && (
         <HomeStep
           bankConfigured={bank.data?.configured ?? false}
+          demo={bank.data?.demo ?? false}
           connecting={connecting}
           counts={counts}
           onConnect={onConnect}

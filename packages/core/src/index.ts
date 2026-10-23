@@ -32,3 +32,4 @@ export * from "./transaction-view";
 export * from "./transaction-edit";
 export * from "./recurring-month";
 export * from "./forecast";
+export * from "./demo-data";

@@ -152,8 +152,15 @@
     {
       "idx": 21,
       "version": "7",
-      "when": 1792785943287,
-      "tag": "0021_more-account-types-company-equity",
+      "when": 1792785109415,
+      "tag": "0021_demo_users",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1792787135542,
+      "tag": "0022_more-account-types-company-equity",
       "breakpoints": true
     }
   ]
