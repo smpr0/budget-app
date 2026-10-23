@@ -183,6 +183,17 @@ Before saying a task is done, run `pnpm lint && pnpm typecheck && pnpm test && p
 - Use plan mode for anything beyond a small change.
 - Every function added to `packages/core` gets tests.
 
+## Documentation rule (non-negotiable)
+
+Every change that alters what a person sees or does (a screen, a flow, a rule, a setting, an email, a data export, a limit) is not done until the documents say so. In the same branch as the change:
+
+1. **BRD** (`docs/BRD.md`): update the matching requirement (its section in 4.x, status, acceptance criteria, and scope or open questions that changed) and, when the screen map, a user flow or a mockup changed, the UX part (section 8). New capability that has no requirement yet gets one (next free requirement number in its section).
+2. **Screenshots** (`docs/screenshots/`): a fresh screenshot of every screen you added or changed, desktop width and 375px phone width, named `<feature>-<screen>.png` and `<feature>-<screen>-mobile.png` (lowercase, hyphens; replace the old file rather than adding a dated copy), taken from the running app against local data with no private data visible (use the dev test account). The BRD links to them (section 8.3 and the requirement it belongs to).
+3. **Flows** (`docs/flows.md`): every user flow that changed or was added (sign-up, sign-in with two-factor, password reset, joining a household, budget walkthrough, connecting a bank, and so on) as a short numbered list plus a Mermaid diagram, so it can be reviewed as text. The PNG flow images in `docs/brd-images/` are the original design references: don't delete them; when a flow differs from them, `docs/flows.md` is the truth and the BRD says so.
+4. Also update `docs/FEATURES.md` (pages, behaviour, API reference) and `docs/ARCHITECTURE.md` (data model, decisions) as before.
+
+The pull request or final report of every change must end with a line: "BRD updated: <sections or 'no user-visible change'>; screenshots: <files or none>; flows: <flows or none>". A change with no visible effect (a refactor, a test) says "no user-visible change". Keep `AGENTS.md` (repository root) identical to this file: when you change a rule here, copy the file over it in the same commit.
+
 ## Roadmap
 
 0. Setup ✅: Next.js, Tailwind, shadcn/ui, Turborepo monorepo, `@budget/core`
