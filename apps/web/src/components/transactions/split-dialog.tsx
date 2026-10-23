@@ -185,7 +185,7 @@ function SplitForm({
           <PlusIcon data-icon="inline-start" />
           Add part
         </Button>
-        <p aria-live="polite" className={cn("text-sm", remainder === 0 && !hasBadAmount ? "text-green-600 dark:text-green-400" : "text-muted-foreground")}>
+        <p aria-live="polite" className={cn("text-sm", remainder === 0 && !hasBadAmount ? "text-success" : "text-muted-foreground")}>
           {hasBadAmount
             ? "Check the amounts"
             : remainder === 0

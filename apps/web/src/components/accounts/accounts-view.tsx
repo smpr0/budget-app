@@ -315,7 +315,7 @@ function ChangeLine({ change }: { change: ReturnType<typeof groupChange> }) {
     <span
       className={cn(
         "flex items-center gap-1 text-xs tabular-nums",
-        change.favourable ? "text-emerald-700 dark:text-emerald-400" : "text-red-700 dark:text-red-400",
+        change.favourable ? "text-success" : "text-red-700 dark:text-red-400",
       )}
     >
       <Arrow className="size-3.5" aria-hidden />

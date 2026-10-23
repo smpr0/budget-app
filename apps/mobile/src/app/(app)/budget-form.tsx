@@ -52,7 +52,7 @@ export default function BudgetFormScreen() {
 
       <View className="flex-row items-center justify-between gap-4">
         <View className="flex-1">
-          <Text className="text-base text-neutral-900 dark:text-neutral-50">Roll over</Text>
+          <Text className="text-base text-foreground dark:text-dark-foreground">Roll over</Text>
           <Muted>Carry what&apos;s left (or overspent) into the next month.</Muted>
         </View>
         <Switch accessibilityLabel="Roll over" value={rollover} onValueChange={setRollover} />

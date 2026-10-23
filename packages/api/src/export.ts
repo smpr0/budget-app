@@ -9,6 +9,8 @@ import {
   desc,
   eq,
   goalAccounts,
+  goalAllocations,
+  debtSettings,
   goals,
   plaidItems,
   recurringItems,
@@ -22,7 +24,7 @@ import { strToU8, zipSync } from "fflate";
 
 import { accountBalanceHistory, inVisibleAccount, listAccountsWithBalances } from "./queries";
 
-const README = `Your Budget App data
+const README = `Your FIRE data
 
 Every file is a CSV you can open in Excel, Numbers or Google Sheets.
 
@@ -41,6 +43,8 @@ const day = (value: Date | null) => (value ? value.toISOString().slice(0, 10) : 
  */
 export async function buildExportFiles(db: Database, scope: Scope, now: Date): Promise<{ name: string; content: string }[]> {
   const today = toUtcDateString(now);
+  const allocationRows = await db.select().from(goalAllocations).where(eq(goalAllocations.householdId, scope.householdId));
+  const debtRows = await db.select().from(debtSettings).where(eq(debtSettings.householdId, scope.householdId));
 
   const [accountList, transactionRows, splitRows, groupRows, categoryRows, ruleRows, budgetRows, goalRows, goalLinkRows, recurringRows, bankRows] =
     await Promise.all([
@@ -158,7 +162,7 @@ export async function buildExportFiles(db: Database, scope: Scope, now: Date): P
       rows: goalRows.map((g) => [
         g.name,
         g.type,
-        money(g.targetCents),
+        g.targetCents === null ? null : money(g.targetCents),
         g.targetDate,
         g.plannedMonthlyCents === null ? null : money(g.plannedMonthlyCents),
         money(g.manualCents),
@@ -171,6 +175,16 @@ export async function buildExportFiles(db: Database, scope: Scope, now: Date): P
       name: "goal-accounts.csv",
       header: ["Goal", "Account", "Share of balance (%)"],
       rows: visibleLinks.map((link) => [nameOf(link.goalId, goalName), nameOf(link.accountId, accountName), link.shareBps / 100]),
+    },
+    {
+      name: "goal-allocations.csv",
+      header: ["Goal", "Account", "Amount", "Date", "Note"],
+      rows: allocationRows.filter((row) => accountName.has(row.accountId)).map((row) => [nameOf(row.goalId, goalName), nameOf(row.accountId, accountName), money(row.amountCents), row.date, row.note]),
+    },
+    {
+      name: "debt-settings.csv",
+      header: ["Account", "APR (%)", "Monthly payment", "Included"],
+      rows: debtRows.filter((row) => accountName.has(row.accountId)).map((row) => [nameOf(row.accountId, accountName), row.aprBps / 100, money(row.paymentCents), yesNo(row.included)]),
     },
     {
       name: "recurring.csv",

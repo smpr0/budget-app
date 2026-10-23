@@ -2,6 +2,8 @@ import { Ionicons } from "@expo/vector-icons";
 import { Tabs } from "expo-router";
 import { useColorScheme } from "react-native";
 
+import { fireTheme } from "@/lib/theme";
+
 const TABS = [
   { name: "index", title: "Home", icon: "home" },
   { name: "accounts", title: "Accounts", icon: "wallet" },
@@ -11,15 +13,15 @@ const TABS = [
 ] as const;
 
 export default function TabsLayout() {
-  const dark = useColorScheme() === "dark";
+  const colors = fireTheme[useColorScheme() === "dark" ? "dark" : "light"];
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: dark ? "#60a5fa" : "#2563eb",
-        tabBarInactiveTintColor: dark ? "#a3a3a3" : "#737373",
+        tabBarActiveTintColor: colors.primary,
+        tabBarInactiveTintColor: colors.muted,
         tabBarLabelStyle: { fontSize: 12, fontWeight: "600" },
-        tabBarStyle: { backgroundColor: dark ? "#0a0a0a" : "#ffffff" },
+        tabBarStyle: { backgroundColor: colors.background, borderTopColor: colors.border },
       }}
     >
       {TABS.map((tab) => (

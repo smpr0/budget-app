@@ -162,7 +162,9 @@ function Sidebar({
   variant?: "sidebar" | "floating" | "inset"
   collapsible?: "offcanvas" | "icon" | "none"
 }) {
-  const { isMobile, state, openMobile, setOpenMobile } = useSidebar()
+  const { state, openMobile, setOpenMobile } = useSidebar()
+  // Read the viewport inside this Suspense boundary so its hydration uses the server snapshot.
+  const isMobile = useIsMobile()
 
   if (collapsible === "none") {
     return (

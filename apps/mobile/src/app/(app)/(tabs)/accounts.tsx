@@ -27,7 +27,7 @@ export default function AccountsScreen() {
               <Card>
                 <Muted>Net worth</Muted>
                 <Money cents={data.summary.netWorthCents} className="text-3xl font-bold" />
-                <View className="flex-row gap-4 border-t border-neutral-200 pt-3 dark:border-neutral-800">
+                <View className="flex-row gap-4 border-t border-border pt-3 dark:border-dark-border">
                   <Stat label="Assets" cents={data.summary.assetsCents} />
                   <Stat label="Liabilities" cents={data.summary.liabilitiesCents} />
                 </View>
@@ -59,7 +59,7 @@ export default function AccountsScreen() {
                         className="flex-row items-center justify-between gap-3 active:opacity-60"
                       >
                         <View className="flex-1">
-                          <Text className="text-base text-neutral-900 dark:text-neutral-50" numberOfLines={1}>
+                          <Text className="text-base text-foreground dark:text-dark-foreground" numberOfLines={1}>
                             {account.name}
                           </Text>
                           <Muted>{ACCOUNT_TYPE_LABELS[account.type]}</Muted>

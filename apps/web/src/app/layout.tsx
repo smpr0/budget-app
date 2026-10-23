@@ -1,12 +1,14 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 
+import { BRAND } from "@/lib/brand";
+
 import { Providers } from "@/components/providers";
 
 import "./globals.css";
 
 const geistSans = Geist({
-  variable: "--font-sans",
+  variable: "--font-geist-sans",
   subsets: ["latin"],
 });
 
@@ -16,16 +18,16 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: { default: "Budget App", template: "%s · Budget App" },
-  description: "Personal finance and budgeting",
+  title: { default: BRAND.fullName, template: "%s · FIRE" },
+  description: BRAND.description,
   // iPhone "Add to Home Screen": open full screen with this title.
-  appleWebApp: { capable: true, title: "Budget", statusBarStyle: "default" },
+  appleWebApp: { capable: true, title: BRAND.name, statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
-    { media: "(prefers-color-scheme: dark)", color: "#0a0a0a" },
+    { media: "(prefers-color-scheme: light)", color: "#FFF8EF" },
+    { media: "(prefers-color-scheme: dark)", color: "#20242A" },
   ],
 };
 

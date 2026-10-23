@@ -64,7 +64,7 @@ describe("data export", () => {
     await db.insert(transactionSplits).values({ userId: tx.userId, householdId: tx.householdId, transactionId: tx.id, categoryId: groceries.id, amountCents: -4_550, sortOrder: 0 });
 
     const result = await caller.data.export({ password: TEST_PASSWORD });
-    expect(result.filename).toMatch(/^budget-export-\d{4}-\d{2}-\d{2}\.zip$/);
+    expect(result.filename).toMatch(/^fire-export-\d{4}-\d{2}-\d{2}\.zip$/);
     const out = files(result.base64);
 
     expect(Object.keys(out).sort()).toEqual(
@@ -76,6 +76,8 @@ describe("data export", () => {
         "budgets.csv",
         "categories.csv",
         "goal-accounts.csv",
+        "goal-allocations.csv",
+        "debt-settings.csv",
         "goals.csv",
         "recurring.csv",
         "rules.csv",

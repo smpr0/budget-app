@@ -46,7 +46,7 @@ export function GoalsWidget() {
       ) : (
         <ul className="flex flex-col divide-y">
           {shown.map((goal) => {
-            const percent = Math.min(100, Math.max(0, Math.round((goal.progressCents / goal.targetCents) * 100)));
+            const percent = goal.targetCents === null ? 0 : Math.min(100, Math.max(0, Math.round((goal.progressCents / goal.targetCents) * 100)));
             return (
               <li key={goal.id} className="flex flex-col gap-2 py-3 first:pt-0 last:pb-0">
                 <div className="flex items-start justify-between gap-3">
@@ -62,9 +62,9 @@ export function GoalsWidget() {
                     {goal.status === "active" && goal.averageMonthlyCents !== null && <Change cents={goal.averageMonthlyCents} suffix="a month lately" className="text-xs" />}
                   </div>
                 </div>
-                <ProgressBar percent={percent} label={`${goal.name} progress`} tone={goal.progressCents >= goal.targetCents ? "good" : "primary"} />
+                {goal.targetCents !== null && <ProgressBar percent={percent} label={`${goal.name} progress`} tone={goal.progressCents >= goal.targetCents ? "good" : "primary"} />}
                 <p className="text-xs text-muted-foreground tabular-nums">
-                  {percent}% of {formatCents(goal.targetCents)}
+                  {goal.targetCents === null ? "Open-ended savings" : `${percent}% of ${formatCents(goal.targetCents)}`}
                 </p>
               </li>
             );

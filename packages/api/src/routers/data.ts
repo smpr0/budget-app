@@ -18,7 +18,7 @@ export const dataRouter = createTRPCRouter({
     await ctx.reauth(input);
     const now = new Date();
     const zip = await buildExportZip(ctx.db, ctx.scope, now);
-    return { filename: `budget-export-${toUtcDateString(now)}.zip`, base64: Buffer.from(zip).toString("base64") };
+    return { filename: `fire-export-${toUtcDateString(now)}.zip`, base64: Buffer.from(zip).toString("base64") };
   }),
 
   /**

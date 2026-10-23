@@ -28,7 +28,7 @@ export function MobileTabBar() {
                 aria-current={active ? "page" : undefined}
                 className={cn(
                   "flex h-14 flex-col items-center justify-center gap-1 text-[11px] font-medium text-muted-foreground transition-colors",
-                  active && "text-foreground",
+                  active && "text-primary",
                 )}
               >
                 <item.icon className="size-5" />

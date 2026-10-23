@@ -1,19 +1,21 @@
 import type { MetadataRoute } from "next";
 
+import { BRAND } from "@/lib/brand";
+
 // Makes the web app installable ("Add to Home Screen" on iPhone, "Install" in Chrome and Edge). There is no
 // service worker yet, so the app still needs a connection: this gives it an icon and a full-screen window, not
 // offline use.
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Budget App",
-    short_name: "Budget",
-    description: "Personal finance and budgeting",
+    name: BRAND.fullName,
+    short_name: BRAND.name,
+    description: BRAND.description,
     start_url: "/dashboard",
     scope: "/",
     display: "standalone",
     orientation: "portrait",
-    background_color: "#ffffff",
-    theme_color: "#2563eb",
+    background_color: "#FFF8EF",
+    theme_color: "#20242A",
     icons: [
       { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
       { src: "/icons/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },

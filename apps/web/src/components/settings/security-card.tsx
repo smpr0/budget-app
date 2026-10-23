@@ -215,10 +215,10 @@ function CodesStep({ codes, onDone }: { codes: string[]; onDone: () => void }) {
   const text = codes.join("\n");
 
   function download() {
-    const url = URL.createObjectURL(new Blob([`Budget App recovery codes\nEach code works once.\n\n${text}\n`], { type: "text/plain" }));
+    const url = URL.createObjectURL(new Blob([`FIRE recovery codes\nEach code works once.\n\n${text}\n`], { type: "text/plain" }));
     const link = document.createElement("a");
     link.href = url;
-    link.download = "budget-app-recovery-codes.txt";
+    link.download = "fire-recovery-codes.txt";
     link.click();
     URL.revokeObjectURL(url);
   }

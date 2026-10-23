@@ -1,5 +1,5 @@
 import { goalProgress, toUtcDateString } from "@budget/core";
-import { accounts, and, eq, goalAccounts, goals, sql } from "@budget/db";
+import { accounts, and, eq, goalAccounts, goalAllocations, goals, sql } from "@budget/db";
 import { accountInput, accountPrivateInput, accountUpdateInput, creditLimitInput, idInput } from "@budget/validators";
 import { TRPCError } from "@trpc/server";
 
@@ -78,7 +78,13 @@ export const accountRouter = createTRPCRouter({
       .from(goalAccounts)
       .where(and(eq(goalAccounts.accountId, input.id), eq(goalAccounts.householdId, householdId)));
 
+    const allocations = await ctx.db.select().from(goalAllocations).where(and(eq(goalAllocations.accountId, input.id), eq(goalAllocations.householdId, householdId)));
+    const assigned = new Map<string, number>();
+    for (const allocation of allocations) assigned.set(allocation.goalId, (assigned.get(allocation.goalId) ?? 0) + allocation.amountCents);
     await ctx.db.delete(accounts).where(and(eq(accounts.id, input.id), eq(accounts.householdId, householdId)));
+    for (const [goalId, amount] of assigned) {
+      if (amount > 0) await ctx.db.update(goals).set({ manualCents: sql`${goals.manualCents} + ${amount}` }).where(and(eq(goals.id, goalId), eq(goals.householdId, householdId)));
+    }
 
     // Done after the delete: if this step failed the goal would merely lose that share, never count it twice.
     for (const link of links) {

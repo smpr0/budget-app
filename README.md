@@ -1,4 +1,8 @@
-# Budget App
+# FIRE — Financial Independence
+
+**Build your freedom.** Budget with purpose, track your progress, and work toward financial independence.
+
+Ember uses warm ivory, charcoal, ember orange and forest green, with light and dark appearances. See [brand requirements](docs/BRD.md#fire-brand-and-ember-theme).
 
 A personal finance and budgeting app for web and (soon) mobile, built as a Turborepo monorepo.
 
@@ -88,6 +92,7 @@ All apps and packages read one `.env.local` at the repo root (copy [`.env.exampl
 | Variable | Local development | Production |
 | --- | --- | --- |
 | `DATABASE_URL` | `postgres://postgres:postgres@localhost:5433/postgres` (the PGlite server started by `pnpm dev`) | Your Postgres connection string (e.g. from Neon) |
+| `DATABASE_URL_UNPOOLED` | Optional; leave empty for local Postgres/PGlite | Neon's direct connection string, used by migrations and Drizzle Kit; the app keeps using the pooled `DATABASE_URL` |
 | `DATABASE_POOL_MAX` | `1` (local PGlite can't handle overlapping queries) | `10` (the default when unset) |
 | `BETTER_AUTH_SECRET` | Any random 32+ character string | A different random 32+ character string |
 | `BETTER_AUTH_URL` | `http://localhost:3000` | The public URL of the deployed app |
@@ -95,7 +100,7 @@ All apps and packages read one `.env.local` at the repo root (copy [`.env.exampl
 | `PLAID_ENV` | `sandbox` | `production` |
 | `PLAID_TOKEN_ENCRYPTION_KEY` | Optional: 32 random bytes, base64 | A different one. Back it up: changing it makes linked banks unreadable |
 | `RESEND_API_KEY` | Optional: a [Resend](https://resend.com) key (sending access); empty means mail goes to `.data/outbox` | Optional, same |
-| `EMAIL_FROM` | Optional: Resend's test sender (only delivers to your own Resend address) | `Budget App <noreply@yourdomain.com>` on a domain you verified |
+| `EMAIL_FROM` | Optional: Resend's test sender (only delivers to your own Resend address) | `FIRE <noreply@yourdomain.com>` on a domain you verified |
 | `EMAIL_DELIVERY` | Optional: `outbox` to keep mail local even with a key | Leave empty |
 
 The Plaid and email variables are all optional: with any Plaid one missing, bank sync is simply off; with no Resend key, email goes to `.data/outbox`. `pnpm --filter @budget/email send-test you@yourdomain.com` sends one real test message.
@@ -145,9 +150,13 @@ CI runs lint, typecheck, test and build on every pull request, plus a security a
 
 ## Deploying (Vercel + Neon)
 
-1. Create a free Postgres database on [Neon](https://neon.tech) and copy its connection string.
-2. Apply migrations to it: set `DATABASE_URL` to the Neon string in `.env.local` temporarily and run `pnpm db:migrate`.
+1. Create a free Postgres database on [Neon](https://neon.com). To manage it with the CLI, install `neon`, run `neon init -y --org-id <org> --project-id <project> --branch <branch> --services postgres`, then `neon deploy`. In this pnpm workspace, install generated dependencies with `pnpm add -w @neon/config @neon/env` if init reports `ERR_PNPM_ADDING_TO_ROOT`.
+2. `neon deploy` applies `neon.ts` and merges `DATABASE_URL` (pooled), `DATABASE_URL_UNPOOLED` (direct), and `NEON_BRANCH` into `.env.local`. Keep the existing Better Auth settings. Run `pnpm db:migrate`; migrations automatically use the direct URL when available. With manual setup, paste both connection strings into `.env.local` instead. Never commit them.
 3. Import the GitHub repo on [Vercel](https://vercel.com) with **Root Directory** set to `apps/web` (Vercel detects pnpm and Turborepo).
 4. Add the environment variables from the table above in Vercel, using the **Production** column: `DATABASE_URL`, `DATABASE_POOL_MAX` (`10`; don't copy the local value `1`), `BETTER_AUTH_SECRET` (a new random value) and `BETTER_AUTH_URL` (your Vercel URL, e.g. `https://budget-app.vercel.app`).
+
+Neon hosts Postgres only in this setup. Better Auth and tRPC remain in the Next.js server; `auth: false` in `neon.ts` leaves Neon managed Auth disabled. The existing Drizzle/postgres-js driver is retained for the Node.js runtime. No database URL belongs in browser or Expo public environment variables.
+
+To verify a Neon sandbox, run `npm run build`, then `pnpm --filter @budget/web start`. In a second terminal run `node scripts/neon-smoke.mjs --run`. This opt-in check requires `BETTER_AUTH_URL` to point to localhost and `DATABASE_URL` to point to Neon. It creates synthetic users, checks API persistence, balances, session revocation, cross-household isolation and authenticated pages, then removes only the test households/users it created. See [docs/NEON-SETUP.md](docs/NEON-SETUP.md) for the current setup and verification.
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how it fits together and [CLAUDE.md](CLAUDE.md) for conventions and the roadmap.

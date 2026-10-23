@@ -117,7 +117,7 @@ export const goals = pgTable(
     householdId: householdId(),
     name: text("name").notNull(),
     type: goalTypeEnum("type").notNull().default("savings"),
-    targetCents: bigint("target_cents", { mode: "number" }).notNull(),
+    targetCents: bigint("target_cents", { mode: "number" }),
     targetDate: date("target_date", { mode: "string" }),
     /** What the person plans to set aside each month. Null means "whatever is needed to hit the date". */
     plannedMonthlyCents: bigint("planned_monthly_cents", { mode: "number" }),
@@ -163,3 +163,27 @@ export const goalAccounts = pgTable(
     check("goal_accounts_share_range", sql`${table.shareBps} between 1 and 10000`),
   ],
 );
+
+/** Dated dollar assignments. Negative amounts return funds to the same account. */
+export const goalAllocations = pgTable("goal_allocations", {
+  id: id(),
+  userId: userId(),
+  householdId: householdId(),
+  goalId: text("goal_id").notNull().references(() => goals.id, { onDelete: "cascade" }),
+  accountId: text("account_id").notNull().references(() => accounts.id, { onDelete: "cascade" }),
+  amountCents: bigint("amount_cents", { mode: "number" }).notNull(),
+  date: date("date", { mode: "string" }).notNull(),
+  note: text("note").notNull().default(""),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  index("goal_allocations_household_idx").on(table.householdId, table.accountId),
+  check("goal_allocations_nonzero", sql`${table.amountCents} <> 0`),
+]);
+
+export const debtSettings = pgTable("debt_settings", {
+  id: id(), userId: userId(), householdId: householdId(),
+  accountId: text("account_id").notNull().references(() => accounts.id, { onDelete: "cascade" }),
+  aprBps: integer("apr_bps").notNull().default(0),
+  paymentCents: bigint("payment_cents", { mode: "number" }).notNull().default(0),
+  included: boolean("included").notNull().default(true),
+}, (table) => [unique("debt_settings_account_unique").on(table.accountId), check("debt_settings_positive", sql`${table.aprBps} >= 0 and ${table.paymentCents} >= 0`)]);

@@ -8,7 +8,7 @@ const optional = <T extends z.ZodType>(schema: T) =>
 const schema = z.object({
   /** A Resend API key (resend.com, API Keys). Server only: it never goes in the app or in chat. */
   RESEND_API_KEY: optional(z.string().min(1)),
-  /** The sender, for example `Budget App <noreply@yourdomain.com>`. Resend's `onboarding@resend.dev` only delivers to your own address. */
+  /** The sender, for example `FIRE <noreply@yourdomain.com>`. Resend's `onboarding@resend.dev` only delivers to your own address. */
   EMAIL_FROM: optional(z.string().min(3)),
   /** `outbox` writes mail to .data/outbox instead of sending it, even when a key is set (handy while developing). */
   EMAIL_DELIVERY: optional(z.enum(["resend", "outbox"])),

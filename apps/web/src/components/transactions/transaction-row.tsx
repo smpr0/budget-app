@@ -48,7 +48,7 @@ function editedText(row: TransactionRow) {
 
 function AmountText({ row, className }: { row: TransactionRow; className?: string }) {
   return (
-    <span className={cn("font-medium tabular-nums", row.amountCents > 0 && "text-emerald-600 dark:text-emerald-400", className)}>
+    <span className={cn("font-medium tabular-nums", row.amountCents > 0 && "text-success", className)}>
       {formatTransactionAmount(row.amountCents)}
     </span>
   );

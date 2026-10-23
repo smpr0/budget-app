@@ -1,5 +1,5 @@
 import { addMonths, addMonthsToDate, monthOf, toUtcDateString } from "@budget/core";
-import type { Database } from "@budget/db";
+import { eq, householdMembers, type Database } from "@budget/db";
 import { beforeAll, describe, expect, it } from "vitest";
 
 import { callerFor, createTestDb, createUser } from "./test-utils";
@@ -37,6 +37,56 @@ async function setup() {
 }
 
 describe("goals: access", () => {
+  it("supports open-ended savings without incorrectly completing them", async () => {
+    const { a, base } = await setup();
+    const goal = await a.goal.create({ ...base, targetCents: null });
+    expect((await a.goal.list()).find((row) => row.id === goal.id)).toMatchObject({ targetCents: null, standing: "no_target", projectedDate: null, neededCents: null });
+    await expect(a.goal.complete({ id: goal.id })).rejects.toMatchObject({ code: "BAD_REQUEST" });
+  });
+  it("hides private account assignments from another member of the same household", async () => {
+    const { a, b, alice, bob, savings, create } = await setup();
+    await db.update(householdMembers).set({ householdId: alice.householdId }).where(eq(householdMembers.userId, bob.id));
+    const goal = await create(a);
+    await a.goal.allocate({ goalId: goal.id, accountId: savings.id, amountCents: 10_000, date: today });
+    await a.account.setPrivate({ id: savings.id, isPrivate: true });
+    expect((await b.goal.list()).find((row) => row.id === goal.id)?.allocatedCents).toBe(0);
+    expect(await b.goal.activity({ id: goal.id })).toEqual([]);
+    expect((await b.goal.funds()).some((row) => row.id === savings.id)).toBe(false);
+    await expect(b.goal.allocate({ goalId: goal.id, accountId: savings.id, amountCents: -1, date: today })).rejects.toMatchObject({ code: "NOT_FOUND" });
+  });
+  it("lists debts and persists payment details without exposing other households", async () => {
+    const { a, b, newAccount } = await setup();
+    const debt = await newAccount(a, "Card", -100_000, "credit_card");
+    await a.goal.saveDebt({ accountId: debt.id, aprBps: 1900, paymentCents: 5000, included: true });
+    expect(await a.goal.debts()).toEqual([expect.objectContaining({ id: debt.id, principalCents: 100_000, aprBps: 1900, paymentCents: 5000 })]);
+    expect(await b.goal.debts()).toEqual([]);
+    await expect(b.goal.saveDebt({ accountId: debt.id, aprBps: 0, paymentCents: 1, included: true })).rejects.toMatchObject({ code: "NOT_FOUND" });
+  });
+  it("assigns dollars once, returns them, and keeps an audit trail", async () => {
+    const { a, savings, create, find } = await setup();
+    const goal = await create(a);
+    await a.goal.allocate({ goalId: goal.id, accountId: savings.id, amountCents: 600_000, date: today });
+    expect((await find(a, goal.id)).progressCents).toBe(600_000);
+    expect((await a.goal.funds()).find((row) => row.id === savings.id)?.availableCents).toBe(400_000);
+    await expect(a.goal.allocate({ goalId: goal.id, accountId: savings.id, amountCents: 400_001, date: today })).rejects.toMatchObject({ code: "BAD_REQUEST" });
+    await a.goal.allocate({ goalId: goal.id, accountId: savings.id, amountCents: -200_000, date: today });
+    expect((await find(a, goal.id)).progressCents).toBe(400_000);
+    expect(await a.goal.activity({ id: goal.id })).toHaveLength(2);
+    await expect(a.goal.allocate({ goalId: goal.id, accountId: savings.id, amountCents: -400_001, date: today })).rejects.toMatchObject({ code: "BAD_REQUEST" });
+  });
+  it("denies foreign goals and accounts for assignments and history", async () => {
+    const { a, b, savings, bobSavings, create } = await setup();
+    const goal = await create(a);
+    await expect(b.goal.activity({ id: goal.id })).rejects.toMatchObject({ code: "NOT_FOUND" });
+    await expect(b.goal.allocate({ goalId: goal.id, accountId: bobSavings.id, amountCents: 1, date: today })).rejects.toMatchObject({ code: "NOT_FOUND" });
+    await expect(b.goal.allocate({ goalId: goal.id, accountId: savings.id, amountCents: 1, date: today })).rejects.toThrow();
+    expect(await b.goal.funds()).toHaveLength(1);
+  });
+  it("prevents mixing dollar claims and percentage tracking", async () => {
+    const { a, savings, create } = await setup();
+    const goal = await create(a, { links: [{ accountId: savings.id, shareBps: 5000 }] });
+    await expect(a.goal.allocate({ goalId: goal.id, accountId: savings.id, amountCents: 1, date: today })).rejects.toMatchObject({ code: "BAD_REQUEST" });
+  });
   it("rejects signed-out callers", async () => {
     const anon = callerFor(db, null);
     await expect(anon.goal.list()).rejects.toMatchObject({ code: "UNAUTHORIZED" });

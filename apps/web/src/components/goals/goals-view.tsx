@@ -19,6 +19,8 @@ import { useTRPC } from "@/trpc/react";
 
 import { GoalDialog, type GoalRow } from "./goal-dialog";
 import { GoalStatusBadge } from "./goal-status";
+import { GoalFunds } from "./goal-funds";
+import { DebtView } from "./debt-view";
 
 export function GoalsView() {
   const trpc = useTRPC();
@@ -28,6 +30,7 @@ export function GoalsView() {
   const [dialog, setDialog] = useState<{ open: boolean; goal?: GoalRow }>({ open: false });
   const [deleting, setDeleting] = useState<GoalRow | null>(null);
   const [showArchived, setShowArchived] = useState(false);
+  const [tab, setTab] = useState<"savings" | "debt">("savings");
 
   const done = (message: string) => () => {
     refresh();
@@ -69,6 +72,10 @@ export function GoalsView() {
           New goal
         </Button>
       </PageHeader>
+
+      <div className="flex gap-2" aria-label="Goal type"><Button variant={tab === "savings" ? "default" : "outline"} onClick={() => setTab("savings")}>Save up</Button><Button variant={tab === "debt" ? "default" : "outline"} onClick={() => setTab("debt")}>Pay down</Button></div>
+      {tab === "debt" ? <DebtView /> : <>
+      {!isPending && !isError && <GoalFunds goals={goals} />}
 
       {isPending ? (
         <div className="flex flex-col gap-3">
@@ -128,6 +135,7 @@ export function GoalsView() {
         </>
       )}
 
+      </>}
       <GoalDialog
         key={dialog.goal?.id ?? "new"}
         open={dialog.open}
@@ -156,8 +164,8 @@ type Handlers = {
 };
 
 function GoalCard({ goal, onEdit, onComplete, onArchive, onReopen, onDelete }: { goal: GoalRow } & Handlers) {
-  const percent = Math.min(100, Math.max(0, Math.round((goal.progressCents / goal.targetCents) * 100)));
-  const reached = goal.progressCents >= goal.targetCents;
+  const percent = goal.targetCents === null ? 0 : Math.min(100, Math.max(0, Math.round((goal.progressCents / goal.targetCents) * 100)));
+  const reached = goal.targetCents !== null && goal.progressCents >= goal.targetCents;
   const active = goal.status === "active";
 
   return (
@@ -208,9 +216,9 @@ function GoalCard({ goal, onEdit, onComplete, onArchive, onReopen, onDelete }: {
       <CardContent className="flex flex-col gap-3">
         <div className="flex items-baseline justify-between gap-3">
           <Money cents={goal.progressCents} className="text-2xl font-semibold" />
-          <span className="text-sm text-muted-foreground tabular-nums">of {formatCents(goal.targetCents)}</span>
+          <span className="text-sm text-muted-foreground tabular-nums">{goal.targetCents === null ? "Open-ended savings" : `of ${formatCents(goal.targetCents)}`}</span>
         </div>
-        <div
+        {goal.targetCents !== null && <div
           role="progressbar"
           aria-valuemin={0}
           aria-valuemax={100}
@@ -218,9 +226,9 @@ function GoalCard({ goal, onEdit, onComplete, onArchive, onReopen, onDelete }: {
           aria-label={`${goal.name} progress`}
           className="h-2 overflow-hidden rounded-full bg-muted"
         >
-          <div className={cn("h-full rounded-full transition-all", reached ? "bg-green-600" : "bg-primary")} style={{ width: `${percent}%` }} />
-        </div>
-        <p className="text-xs text-muted-foreground">{percent}% of the way there</p>
+          <div className={cn("h-full rounded-full transition-all", reached ? "bg-success" : "bg-primary")} style={{ width: `${percent}%` }} />
+        </div>}
+        {goal.targetCents !== null && <p className="text-xs text-muted-foreground">{percent}% of the way there</p>}
 
         {active && (
           <dl className="grid grid-cols-2 gap-3 text-sm">
@@ -256,8 +264,9 @@ function GoalCard({ goal, onEdit, onComplete, onArchive, onReopen, onDelete }: {
           </dl>
         )}
 
-        {(goal.links.length > 0 || goal.manualCents > 0) && (
+        {(goal.links.length > 0 || goal.manualCents > 0 || goal.allocatedCents > 0) && (
           <ul className="flex flex-col gap-1 border-t pt-3 text-xs text-muted-foreground">
+            {goal.allocatedCents > 0 && <li className="flex justify-between gap-3"><span>Dollar assignments</span><span>{formatCents(goal.allocatedCents)}</span></li>}
             {goal.links.map((link) => (
               <li key={link.accountId} className="flex justify-between gap-3">
                 <span className="truncate">

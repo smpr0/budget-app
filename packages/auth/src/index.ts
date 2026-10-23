@@ -34,7 +34,7 @@ export const auth = betterAuth({
     // failed second-step attempts in a row the account is locked for 15 minutes (the plugin's default). A device the
     // person chooses to trust skips the code for 30 days.
     twoFactor({
-      issuer: "Budget App",
+      issuer: "FIRE",
       backupCodeOptions: { amount: 10 },
       trustDeviceMaxAge: 60 * 60 * 24 * 30,
     }),

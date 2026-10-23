@@ -124,8 +124,29 @@
     {
       "idx": 17,
       "version": "7",
-      "when": 1792769832385,
-      "tag": "0017_recurring-monthly",
+      "when": 1792773280598,
+      "tag": "0017_goal-allocations",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1792773612377,
+      "tag": "0018_debt-settings",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1792774400492,
+      "tag": "0019_optional-goal-target",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1792783559157,
+      "tag": "0020_recurring-monthly",
       "breakpoints": true
     }
   ]
