@@ -1,6 +1,6 @@
 # Budget App — Business Requirements Document
 
-Oct 21, 2026
+Oct 21, 2026 (written before the build); status updated Oct 23, 2026 to match `main`
 
 ## 1. Executive summary
 
@@ -12,9 +12,11 @@ Budget App makes five promises: **Track** (net worth, spending, cash flow), **Bu
 | --- | --- |
 | Document type | Business Requirements Document (BRD) |
 | Product | Budget App: responsive web first, then iOS and Android |
-| Version | 0.1 draft |
+| Version | 0.2: requirements unchanged, built status added |
 | Sources | Product research and general product knowledge |
 | Approvers | Product owner, engineering lead, security lead (to be named) |
+
+**How to read this document now.** The requirements, user stories, rules and acceptance criteria were written before anything was built. Each module in section 4 now also has a **Status as built** table (Done, Partly, Not built, or Deliberately not built), a short **Acceptance criteria check** that says which criteria are verifiably met and where (a test file or a screenshot), and requirements for capabilities that were built but were not in the original list (marked "added after build"). The product is a web app first (Phases 0 to 9 built; see section 7); the iPhone app exists but has not been run on a real device. Two things were **deliberately not built**: the AI assistant and AI categorisation (module 4.13, CAT-5), and a credit score. Where the app differs from the original design, [`flows.md`](flows.md) and [`screenshots/`](screenshots/) show the built version; the images in [`brd-images/`](brd-images/) are the original design references and are kept. Rule for the future: every user-visible change updates this document, the screenshots and `flows.md` in the same branch (see [`CLAUDE.md`](../CLAUDE.md)).
 
 ## 2. Objectives, success metrics and scope
 
@@ -77,6 +79,20 @@ The product needs 15 modules; aggregation, transactions, budgets and collaborati
 | ONB-1 | Sign up with email and password, Google or Apple; email verification | M |
 | ONB-2 | Guided setup: connect first account, choose budget style, invite partner (skippable) | M |
 | ONB-3 | Import history from Mint, other apps or a spreadsheet via CSV | S |
+| ONB-4 | Sign in, forgot and reset password, with the same generic answer for any address (added after build) | M |
+
+**Status as built** (Done, Partly, Not built, Deliberately not built)
+
+| ID | Status | What exists | Still open |
+| --- | --- | --- | --- |
+| ONB-1 | Partly | Email and password sign-up with a breached-password check in production; a confirmation email is sent and can be re-sent from Settings (encouraged, not required). | Google and Apple sign-in; making verification a gate. |
+| ONB-2 | Partly | No wizard. A new user lands on the dashboard with empty states, and an optional "Getting started guide" widget (off by default) ticks off account, transactions, budget, recurring bill and goal. | Guided setup, budget-style choice, partner-invite step, resumable checklist on by default. |
+| ONB-3 | Done | CSV import: delimiter detection, column mapping, date order and sign flip, preview with duplicate flags and unreadable rows listed. | Limit is 1000 rows and 2 MB (not 100,000); no Mint-specific mapping or tags column. |
+| ONB-4 | Done | Sign-in (with `?next=`), forgot password, reset by emailed link (one hour, once, signs out everywhere), rate limits in production. | Shared rate-limit store after the deploy. |
+
+**Acceptance criteria check.** AC-ONB-1: partly met (sign-up and email work; setup does not open at "Connect an account", it opens the dashboard). AC-ONB-2: met for CSV (preview with duplicates, mapped columns, a result with rows imported and skipped; covered in `packages/core/src/csv.test.ts` and `packages/api/src/api.test.ts`; categories are matched by the rules, not created from the file).
+
+**Screens:** auth-sign-up: [desktop](screenshots/auth-sign-up.png) · [phone](screenshots/auth-sign-up-mobile.png); auth-sign-in: [desktop](screenshots/auth-sign-in.png) · [phone](screenshots/auth-sign-in-mobile.png); auth-forgot-password: [desktop](screenshots/auth-forgot-password.png) · [phone](screenshots/auth-forgot-password-mobile.png); auth-reset-password: [desktop](screenshots/auth-reset-password.png) · [phone](screenshots/auth-reset-password-mobile.png); transactions-import: [desktop](screenshots/transactions-import.png) · [phone](screenshots/transactions-import-mobile.png); dashboard-home: [desktop](screenshots/dashboard-home.png) · [phone](screenshots/dashboard-home-mobile.png). Flows: [sign-up and first run](flows.md#1-sign-up-and-first-run), [forgot and reset password](flows.md#3-forgot-and-reset-password), [import a CSV](flows.md#7-import-a-csv).
 
 **User stories**
 
@@ -118,6 +134,30 @@ The product needs 15 modules; aggregation, transactions, budgets and collaborati
 | ACC-7 | Hide, close or exclude an account from budgets and net worth; keep history | M |
 | ACC-8 | Balance history chart per account | S |
 | ACC-9 | Multi-currency: accounts in their own currency, converted to the household's display currency at daily rates | C |
+| ACC-10 | Credit limit per credit card and credit utilization (per card and overall) with Good / Watch / High bands (added after build) | S |
+| ACC-11 | Accounts page: tabs by group with totals and 1-month change, 12-week sparklines, Summary card (assets and liabilities, totals or percent), sort, filter tree, Download CSV, Refresh all (added after build) | S |
+| ACC-12 | Real estate accounts: an asset whose balance is its estimated value, entered by hand (added after build) | S |
+
+**Status as built** (Done, Partly, Not built, Deliberately not built)
+
+| ID | Status | What exists | Still open |
+| --- | --- | --- | --- |
+| ACC-1 | Partly | Plaid Link in Settings → Bank connections, tried against the Plaid **sandbox** only (accounts, balances, transactions, Sync now, sign in again, disconnect). | Real banks, a second aggregator with fallback, 13,000+ institutions, webhooks and scheduled sync (all after the deploy). |
+| ACC-2 | Partly | Checking, savings, cash, credit card, loan (incl. mortgage), investment, real estate, other. Liabilities stored negative, entered as "amount owed". | Separate mortgage, retirement, crypto and vehicle types. |
+| ACC-3 | Done | Plaid is read-only; the access token is encrypted (AES-256-GCM), never returned or logged; no bank credentials stored (`packages/api/src/crypto.test.ts`, `bank.test.ts`, `docs/SECURITY.md`). |  |
+| ACC-4 | Done | Manual accounts with an opening balance plus manual and imported transactions; balance is never stored. | Entering a balance history. |
+| ACC-5 | Not built | Real estate value is typed by hand (ACC-12). | Value by address, vehicles, monthly refresh. |
+| ACC-6 | Partly | Each connection shows status and last sync, "Sync now", and "Sign in again"; accounts show "Synced 5 hours ago". | Public status page, 7-day error email and banner. |
+| ACC-7 | Not built | Accounts can be deleted (cascades to transactions) or made private (COL-6). | Hide, close, or exclude from budgets and net worth while keeping history. |
+| ACC-8 | Partly | 12-week sparkline per account; Net worth chart for the selection. | A full balance-history chart per account. |
+| ACC-9 | Not built | US dollars only (non-USD Plaid accounts are skipped). | Multi-currency. |
+| ACC-10 | Done | `credit_limit_cents` on credit cards only; utilization per card and overall; word plus colour (`packages/core/src/account-overview.test.ts`, `packages/api/src/account-overview.test.ts`). | Statement balance and due date. |
+| ACC-11 | Done | Tabs, Summary, sort, filter tree and CSV (`packages/core/src/account-list.test.ts`, `account-overview.test.ts`). |  |
+| ACC-12 | Done | `real_estate` account type in the Real estate group and Summary. | Valuation service (ACC-5). |
+
+**Acceptance criteria check.** AC-ACC-1 met in the sandbox (accounts and balances after Plaid Link, verified against Plaid's test bank, `bank.test.ts` with a fake gateway). AC-ACC-2 partly met: "Sign in again" reconnects the same bank without duplicates (tested), but the label says "Sign in again", not "Reconnect". AC-ACC-3 not met (no valuation service). AC-ACC-4 not met (no hide). AC-ACC-5 met in effect: disconnecting keeps accounts and transactions as ordinary ones (`bank.test.ts`).
+
+**Screens:** accounts-all: [desktop](screenshots/accounts-all.png) · [phone](screenshots/accounts-all-mobile.png); accounts-credit-cards: [desktop](screenshots/accounts-credit-cards.png) · [phone](screenshots/accounts-credit-cards-mobile.png); accounts-cash: [desktop](screenshots/accounts-cash.png) · [phone](screenshots/accounts-cash-mobile.png); accounts-loans: [desktop](screenshots/accounts-loans.png) · [phone](screenshots/accounts-loans-mobile.png); accounts-investments: [desktop](screenshots/accounts-investments.png) · [phone](screenshots/accounts-investments-mobile.png); accounts-real-estate: [desktop](screenshots/accounts-real-estate.png) · [phone](screenshots/accounts-real-estate-mobile.png); accounts-filters: [desktop](screenshots/accounts-filters.png) · [phone](screenshots/accounts-filters-mobile.png); accounts-add: [desktop](screenshots/accounts-add.png) · [phone](screenshots/accounts-add-mobile.png); accounts-net-worth-breakdown: [desktop](screenshots/accounts-net-worth-breakdown.png) · [phone](screenshots/accounts-net-worth-breakdown-mobile.png); settings-bank-connections: [desktop](screenshots/settings-bank-connections.png) · [phone](screenshots/settings-bank-connections-mobile.png). Flows: [connect a bank](flows.md#6-connect-a-bank-plaid).
 
 **User stories**
 
@@ -175,6 +215,30 @@ The product needs 15 modules; aggregation, transactions, budgets and collaborati
 | TXN-8 | Hide from reports/budgets; pending vs posted status | M |
 | TXN-9 | Itemised retailer orders (e.g. Amazon) matched to card charges | C |
 | TXN-10 | Export transactions to CSV | M |
+| TXN-11 | Transactions toolbar: Search, Date panel (presets and range), Filters panel (categories, merchants, accounts, amount, other), view dropdown, Sort, Columns (added after build) | M |
+| TXN-12 | Row detail panel: edit merchant, category, date and notes in place, mark as reviewed, previous and next, activity ("edited by"), delete (added after build) | M |
+| TXN-13 | Edit multiple: bulk change of merchant, category, date, notes and review status, and bulk delete (added after build) | S |
+| TXN-14 | Inline category picker with Recommended suggestions (added after build) | S |
+
+**Status as built** (Done, Partly, Not built, Deliberately not built)
+
+| ID | Status | What exists | Still open |
+| --- | --- | --- | --- |
+| TXN-1 | Done | One list across accounts; filters by text (merchant or notes), date, accounts, categories, merchants, amount range, money in or out, and flags (has notes, split, transfer, from a bank). | Tag filter (no tags exist); search by amount. |
+| TXN-2 | Done | Merchant, category, date, amount and notes editable. Amount and account are edited through the `...` menu. | Synced transactions' amount is not locked. |
+| TXN-3 | Done | `reviewed_at`: typed and transfer rows start reviewed, imported and synced start unreviewed (dot on the row); Mark as reviewed toggles; Filters → Other has Reviewed and Needs review. | A dedicated review-queue screen; reviewing by editing the category. |
+| TXN-4 | Done | 2 to 20 parts, same sign, exact sum; parent has no category (`packages/core/src/splits.test.ts`). |  |
+| TXN-5 | Not built |  | Tags and receipt attachments. |
+| TXN-6 | Done | Edit multiple (merchant, category, date, notes, review status; up to 200) and bulk delete (`packages/api/src/transaction-edit.test.ts`). | Tags and hide. |
+| TXN-7 | Partly | Transfers are two linked transactions made by hand and excluded from spending and income (`transfers.test.ts`). | Auto-detecting transfer pairs and card payments. |
+| TXN-8 | Partly | Pending bank transactions are skipped until they post. | Hide from reports; showing pending. |
+| TXN-9 | Not built |  | Itemised retailer orders. |
+| TXN-10 | Partly | Settings → Your data exports everything as a ZIP of CSVs; Accounts and the Reports tabs have Download CSV. | Exporting exactly the filtered Transactions list. |
+| TXN-11 to TXN-14 | Done | As described in the added requirements; tests in `transaction-list.test.ts` and `transaction-edit.test.ts`. | Tags, goals and attachments sections of the filter panel. |
+
+**Acceptance criteria check.** AC-TXN-1: met functionally (filters tested); the 500 ms target is not measured. AC-TXN-2: met (core test; Save is blocked with the amount left). AC-TXN-3: not met (no automatic proposal). AC-TXN-4: met (skipped counts are reported; `transaction-edit.test.ts`). AC-TXN-5: not met (no filtered export).
+
+**Screens:** transactions-list: [desktop](screenshots/transactions-list.png) · [phone](screenshots/transactions-list-mobile.png); transactions-search: [desktop](screenshots/transactions-search.png) · [phone](screenshots/transactions-search-mobile.png); transactions-date-range: [desktop](screenshots/transactions-date-range.png) · [phone](screenshots/transactions-date-range-mobile.png); transactions-filters: [desktop](screenshots/transactions-filters.png) · [phone](screenshots/transactions-filters-mobile.png); transactions-columns: [desktop](screenshots/transactions-columns.png); transactions-sort: [desktop](screenshots/transactions-sort.png); transactions-add: [desktop](screenshots/transactions-add.png) · [phone](screenshots/transactions-add-mobile.png); transactions-detail-panel: [desktop](screenshots/transactions-detail-panel.png) · [phone](screenshots/transactions-detail-panel-mobile.png); transactions-edit-multiple: [desktop](screenshots/transactions-edit-multiple.png) · [phone](screenshots/transactions-edit-multiple-mobile.png); transactions-import: [desktop](screenshots/transactions-import.png) · [phone](screenshots/transactions-import-mobile.png). Columns and Sort live in the desktop toolbar only. Flows: [add and edit](flows.md#8-add-and-edit-a-transaction), [split](flows.md#9-split-a-transaction), [weekly review](flows.md#17-weekly-review).
 
 **User stories**
 
@@ -226,6 +290,20 @@ The product needs 15 modules; aggregation, transactions, budgets and collaborati
 | CAT-3 | Rules: if merchant/amount/account/description matches, then set category, merchant, tags, hide, or review status; ordered, first match wins | M |
 | CAT-4 | Offer to create a rule when the user re-categorises; apply rule to past transactions | S |
 | CAT-5 | AI auto-categorisation for transactions no rule matches | S |
+
+**Status as built** (Done, Partly, Not built, Deliberately not built)
+
+| ID | Status | What exists | Still open |
+| --- | --- | --- | --- |
+| CAT-1 | Done | Default groups and categories seeded per household; add, rename and delete in Settings → Categories. | Icons, hiding a category, choosing a replacement on delete (its transactions become uncategorised). |
+| CAT-2 | Not built | A transaction's merchant can be edited, singly or in bulk. | Normalised merchant names, logos, rename everywhere. |
+| CAT-3 | Partly | Rules: merchant contains, starts with or is exactly, optional direction and amount range, then set a category; ordered, first match wins; fill missing categories only (`packages/core/src/rules.test.ts`). | Actions other than category; editing a rule in the UI (delete and re-add). |
+| CAT-4 | Partly | "Apply to uncategorised" runs the rules over existing rows. | Offering a rule after the second re-categorisation; preview before applying. |
+| CAT-5 | Deliberately not built | No AI categorisation, on purpose. | Not planned. |
+
+**Acceptance criteria check.** AC-CAT-1 met (rules test, rows categorised on import and sync; the rule name is not shown on the detail). AC-CAT-2 met (rules never override a chosen category). AC-CAT-3 not met (deleting a category makes its transactions uncategorised and drops its budgets). AC-CAT-4 met (first match wins).
+
+**Screens:** settings-categories: [desktop](screenshots/settings-categories.png) · [phone](screenshots/settings-categories-mobile.png); settings-rules: [desktop](screenshots/settings-rules.png) · [phone](screenshots/settings-rules-mobile.png).
 
 **User stories**
 
@@ -281,6 +359,20 @@ The product needs 15 modules; aggregation, transactions, budgets and collaborati
 | BUD-10 | Move a category between the Fixed, Non-Monthly and Flexible buckets | M |
 
 **Status (web, `feat/budget-flex`):** BUD-1 to BUD-10 are built on the web. The phone app keeps its category budget screen (with a Flexible budget card and flexible categories shown as "flexible" when the household uses Flex); setting up Flex, Settings, the walkthrough and the Year / Decade views are web-only for now. Not built yet: the accumulated balance for Non-monthly categories (rule 3 below: today the person types the monthly set-aside), "Add group" in the walkthrough, and the Flex rollover of a single bucket per category.
+
+**Status as built** (Done, Partly, Not built, Deliberately not built)
+
+| ID | Status | What exists | Still open |
+| --- | --- | --- | --- |
+| BUD-1 | Done (web) | Flex and Category systems with a switch in Budget Settings; Flex buckets Fixed / Flexible / Non-monthly (`packages/core/src/budget-plan.test.ts`, `packages/api/src/budget-flex.test.ts`). | Phone: setup and switching are web-only. |
+| BUD-2 | Done | Monthly amount per category carried forward until a later month changes it; "this month only" or "all future months" (`packages/core/src/budgets.test.ts`). | Budget per group. |
+| BUD-3 | Done | Per-category rollover; the flexible number can roll over too. | Flex rollover of a single bucket per category. |
+| BUD-4 | Done | Progress, remaining, over-budget in words and colour; goals line. | |
+| BUD-5 | Done (web) | Recalculate default budgets (last 3 full months, nearest $5) and suggestions in the walkthrough. | |
+| BUD-6 | Done (web) | Planned income and Left to budget; "Over-allocated" when negative. | |
+| BUD-7 to BUD-10 | Done (web) | Settings, walkthrough, Month / Year / Decade views, moving a category between buckets (added by the budget change; criteria AC-BUD-6 to AC-BUD-10 below). | Non-monthly accumulated balance (rule 3), "Add group" in the walkthrough. |
+
+**Screens:** [month](screenshots/budget-month.png) · [month, phone](screenshots/budget-month-mobile.png), [settings](screenshots/budget-settings.png), walkthrough ([system](screenshots/budget-walkthrough-system.png), [income](screenshots/budget-walkthrough-income.png), [fixed](screenshots/budget-walkthrough-fixed.png), [summary](screenshots/budget-walkthrough-summary.png)), [year](screenshots/budget-year.png), [decade](screenshots/budget-decade.png) · [phone](screenshots/budget-decade-mobile.png). Flow: [budgeting](flows.md#10-budgeting).
 
 **User stories**
 
@@ -339,6 +431,19 @@ The product needs 15 modules; aggregation, transactions, budgets and collaborati
 | --- | --- | --- |
 | CF-1 | Income vs expenses and savings rate by month, quarter, year | M |
 | CF-2 | Breakdown by category, group or merchant; Sankey view of where income goes | S |
+| CF-3 | Drill-down page for one category, group or merchant: bucketed chart, transactions, budget card, summary and CSV (added after build) | S |
+
+**Status as built** (Done, Partly, Not built, Deliberately not built)
+
+| ID | Status | What exists | Still open |
+| --- | --- | --- | --- |
+| CF-1 | Done | `/cash-flow`: monthly, quarterly and yearly bars (income up, expenses down, net line, dashed while unfinished), selectable period, four tiles incl. savings rate ("No income" instead of a number when income is zero), paging back to the oldest transaction (`packages/api/src/cash-flow.test.ts`, `packages/core/src/cash-flow.test.ts`). | Custom ranges live on the Reports page. |
+| CF-2 | Done | Bar-chart view (income and expenses lists by category, group or merchant) and Sankey with "Spent beyond income" when overspent; share menu; Table twin on each chart. |  |
+| CF-3 | Done | `/cash-flow/category|group|merchant/<id>`: daily to yearly buckets, striped credits, average line, transactions card, budget card (expense categories), summary with Download CSV, Edit category (`drilldown.test.ts`). | Reset Rollover; Edit multiple inside the drill-down. |
+
+**Acceptance criteria check.** AC-CF-1 met (net and rate computed from the same formula as the tiles). AC-CF-2 met (transfers never counted; tested). AC-CF-3 met (selecting a bar re-filters the lists). Note: income is the sum of positive amounts, so a refund counts as income on Cash Flow (the Spending tab nets refunds instead); this differs from the edge-case text above.
+
+**Screens:** cash-flow-main: [desktop](screenshots/cash-flow-main.png) · [phone](screenshots/cash-flow-main-mobile.png); cash-flow-sankey: [desktop](screenshots/cash-flow-sankey.png) · [phone](screenshots/cash-flow-sankey-mobile.png); cash-flow-filters: [desktop](screenshots/cash-flow-filters.png) · [phone](screenshots/cash-flow-filters-mobile.png); cash-flow-drill-down: [desktop](screenshots/cash-flow-drill-down.png) · [phone](screenshots/cash-flow-drill-down-mobile.png).
 
 **User stories**
 
@@ -379,6 +484,20 @@ The product needs 15 modules; aggregation, transactions, budgets and collaborati
 | REC-3 | Confirm, edit or dismiss a detected recurring item; add one manually | M |
 | REC-4 | Credit-card and loan statement balances and due dates where the aggregator provides them | S |
 | REC-5 | Alert on price increases and new subscriptions | S |
+
+**Status as built** (Done, Partly, Not built, Deliberately not built)
+
+| ID | Status | What exists | Still open |
+| --- | --- | --- | --- |
+| REC-1 | Done | Detection of 3+ charges at a regular interval within 10% (bills and income), scan on opening and on demand; idempotent and user-scoped (`packages/core/src/recurring.test.ts`, `packages/api/src/recurring.test.ts`). |  |
+| REC-2 | Partly | Tracked list with Overdue / Due / Paid / Upcoming, summary tiles and a dashboard widget for what is still due this month. | Calendar view; 14-day look-ahead list. |
+| REC-3 | Done | Track, Dismiss (never suggested again, can be brought back), add by hand, edit, stop tracking, remove. |  |
+| REC-4 | Not built |  | Statement balances and due dates. |
+| REC-5 | Partly | Price-change notice (> $1 and > 5%) until "Got it"; possibly-cancelled flag. | Push or email alerts; new-subscription and free-trial alerts. |
+
+**Acceptance criteria check.** AC-REC-1 met (tests build dates relative to today). AC-REC-2 partly met (the item updates and shows "Price up"; no alert is sent). AC-REC-3 met (overdue three days after the expected date). AC-REC-4 partly met (appears in the list; no calendar).
+
+**Screens:** recurring-list: [desktop](screenshots/recurring-list.png) · [phone](screenshots/recurring-list-mobile.png); recurring-add: [desktop](screenshots/recurring-add.png) · [phone](screenshots/recurring-add-mobile.png). Flow: [track a recurring bill](flows.md#12-track-a-recurring-bill).
 
 **User stories**
 
@@ -428,6 +547,22 @@ The product needs 15 modules; aggregation, transactions, budgets and collaborati
 | GOL-6 | Forecasting: project balances and net worth from income, budget and goals | C |
 | GOL-7 | Advice checklists: guided steps for common plans (emergency fund, pay off credit cards, save for retirement) with progress | C |
 
+**Status as built** (Done, Partly, Not built, Deliberately not built)
+
+| ID | Status | What exists | Still open |
+| --- | --- | --- | --- |
+| GOL-1 | Done | Savings goals with target, optional date, saved amount; complete, archive, reopen, delete. |  |
+| GOL-2 | Done | Linked asset accounts with a share each; the 100% rule is enforced (`packages/api/src/goal.test.ts`, `packages/core/src/goals.test.ts`). |  |
+| GOL-3 | Done | Monthly amount needed (rounded up), projection from the last 3 full months, standing words. |  |
+| GOL-4 | Not built |  | Debt payoff goals (avalanche, snowball). |
+| GOL-5 | Partly | A goals line in the Budget lowers Left; deleting a linked account folds its share into the saved amount. | Goal contributions in cash flow. |
+| GOL-6 | Not built |  | Forecasting. |
+| GOL-7 | Not built |  | Advice checklists. |
+
+**Acceptance criteria check.** AC-GOL-1 met (core test: $12,000 in 12 months with $3,000 saved is $750). AC-GOL-2 met. AC-GOL-3 not built. AC-GOL-4 met in the budget (goals line and Left).
+
+**Screens:** goals-empty: [desktop](screenshots/goals-empty.png) · [phone](screenshots/goals-empty-mobile.png); goals-new: [desktop](screenshots/goals-new.png) · [phone](screenshots/goals-new-mobile.png). A populated goal list is not shown because the local test data has no goal. Flow: [create a goal](flows.md#11-create-a-goal).
+
 **User stories**
 
 - As a couple, we want a "House down payment: $60,000 by June 2028" goal, so that we save toward it together.
@@ -472,6 +607,17 @@ The product needs 15 modules; aggregation, transactions, budgets and collaborati
 | INV-3 | Allocation by asset class, account and holding; performance vs benchmark (e.g. S&P 500) | S |
 | INV-4 | Equity compensation: options, RSUs, RSAs, private-company equity, vesting schedules | C |
 
+**Status as built** (Done, Partly, Not built, Deliberately not built)
+
+| ID | Status | What exists | Still open |
+| --- | --- | --- | --- |
+| INV-1 | Not built | Investment accounts exist with balances only; the dashboard Investments widget lists them and says there are no holdings or prices. It never invents a daily change or top movers. | Holdings, quantity, cost basis, gain and loss. |
+| INV-2 | Not built |  | Manual holdings and daily prices. |
+| INV-3 | Not built |  | Allocation and benchmark performance. |
+| INV-4 | Not built |  | Equity compensation. |
+
+No acceptance criteria in this module can be met yet.
+
 **User stories**
 
 - As an investor, I want all holdings across brokerages in one list, so that I see my real exposure.
@@ -512,6 +658,19 @@ The product needs 15 modules; aggregation, transactions, budgets and collaborati
 | --- | --- | --- |
 | NW-1 | Net worth = assets − liabilities, with history from the earliest synced data | M |
 | NW-2 | Breakdown by account type and change over a period | M |
+| NW-3 | Net worth chart on the Accounts page: Performance (area) and Breakdown (stacked bars by group), ranges 1 month to All time, Chart / Table twin (added after build) | S |
+
+**Status as built** (Done, Partly, Not built, Deliberately not built)
+
+| ID | Status | What exists | Still open |
+| --- | --- | --- | --- |
+| NW-1 | Done | Net worth = assets − liabilities, with history computed from opening balances and transactions (no stored snapshots), month-end values in Reports → Net worth and daily values on the dashboard and Accounts. | Imported balance history; stale markers. |
+| NW-2 | Done | Breakdown by account group and change over a period (Accounts Breakdown tab and Summary card) (`packages/core/src/net-worth-chart.test.ts`). |  |
+| NW-3 | Done | Performance and Breakdown charts, daily points to 3 months and monthly beyond, dashed current period, table twin. |  |
+
+**Acceptance criteria check.** AC-NW-1 met (the sign of liabilities is handled; transfers do not change it). AC-NW-2 met (group changes sum to the total change).
+
+**Screens:** accounts-all: [desktop](screenshots/accounts-all.png) · [phone](screenshots/accounts-all-mobile.png); accounts-net-worth-breakdown: [desktop](screenshots/accounts-net-worth-breakdown.png) · [phone](screenshots/accounts-net-worth-breakdown-mobile.png); reports-net-worth: [desktop](screenshots/reports-net-worth.png) · [phone](screenshots/reports-net-worth-mobile.png).
 
 **User stories**
 
@@ -549,6 +708,25 @@ The product needs 15 modules; aggregation, transactions, budgets and collaborati
 | RPT-3 | Export a report to CSV | S |
 | RPT-4 | Weekly and monthly recap (in-app and email) | S |
 | DSH-2 | Phone home-screen widgets (iOS and Android): budget left, net worth, upcoming bills | C |
+| DSH-3 | Customize dialog: switch widgets on or off and reorder them by drag, keyboard or touch buttons; saved per person on the server (added after build) | M |
+| RPT-5 | Reports page with four tabs (Cash flow, Spending, Income, Net worth), date-range panel, filters (accounts, categories, merchants), chart types (trend bars, Sankey, pie, breakdown, treemap) and a Summary card (added after build) | M |
+
+**Status as built** (Done, Partly, Not built, Deliberately not built)
+
+| ID | Status | What exists | Still open |
+| --- | --- | --- | --- |
+| DSH-1 | Done | Widgets: Transactions, Budget, Investments, Savings goals, Recurring transactions, Spending trend, Net worth, Getting started guide (`packages/core/src/dashboard.test.ts`, `packages/api/src/dashboard.test.ts`). | Review queue widget; "needs attention" strip. |
+| RPT-1 | Done | Spending and income by category, group or merchant; net worth over time; cash flow trend. | Group by tag or account. |
+| RPT-2 | Done | Custom ranges (up to five years), filters, saved reports per person (up to 50, presets stay relative), Chart / Table toggle. | Comparison with the previous range. |
+| RPT-3 | Partly | Download CSV on the Spending and Income summaries and PNG on charts. | CSV on every report. |
+| RPT-4 | Not built |  | Weekly and monthly recap (needs scheduled jobs after the deploy). |
+| DSH-2 | Not built |  | Phone home-screen widgets. |
+| DSH-3 | Done | `dashboard_layouts` (one row per user); `mergeDashboardLayout` keeps new widgets appearing at the end. |  |
+| RPT-5 | Done | Four tabs under `/reports`; refunds net against their category on Spending; Sankey and trend on Cash flow. | Mobile charts. |
+
+**Acceptance criteria check.** AC-RPT-1 met (layout is stored on the server per user). AC-RPT-2 met (saved presets are relative, tested in `packages/core/src/report-views.test.ts`). AC-RPT-3 partly met (Groceries totals share `categoryTotals`, but the Cash flow tab uses the sign-based definition, so refunds can make totals differ). AC-RPT-4 met (every chart has a Table view). Credit score: **deliberately not built**.
+
+**Screens:** dashboard-home: [desktop](screenshots/dashboard-home.png) · [phone](screenshots/dashboard-home-mobile.png); dashboard-customize: [desktop](screenshots/dashboard-customize.png) · [phone](screenshots/dashboard-customize-mobile.png); reports-cash-flow: [desktop](screenshots/reports-cash-flow.png) · [phone](screenshots/reports-cash-flow-mobile.png); reports-chart-type: [desktop](screenshots/reports-chart-type.png) · [phone](screenshots/reports-chart-type-mobile.png); reports-sankey: [desktop](screenshots/reports-sankey.png) · [phone](screenshots/reports-sankey-mobile.png); reports-spending: [desktop](screenshots/reports-spending.png) · [phone](screenshots/reports-spending-mobile.png); reports-income: [desktop](screenshots/reports-income.png) · [phone](screenshots/reports-income-mobile.png); reports-net-worth: [desktop](screenshots/reports-net-worth.png) · [phone](screenshots/reports-net-worth-mobile.png); reports-date-range: [desktop](screenshots/reports-date-range.png) · [phone](screenshots/reports-date-range-mobile.png); reports-filters: [desktop](screenshots/reports-filters.png) · [phone](screenshots/reports-filters-mobile.png); reports-save: [desktop](screenshots/reports-save.png) · [phone](screenshots/reports-save-mobile.png); reports-saved-menu: [desktop](screenshots/reports-saved-menu.png) · [phone](screenshots/reports-saved-menu-mobile.png). Flows: [customize the dashboard](flows.md#18-customize-the-dashboard).
 
 **User stories**
 
@@ -595,6 +773,25 @@ The product needs 15 modules; aggregation, transactions, budgets and collaborati
 | COL-4 | Invite a financial professional with scoped access; revoke anytime | S |
 | COL-5 | Professional directory to find an advisor | C |
 | COL-6 | Shared vs private: each member can mark own accounts private (hidden from others) and filter views to "mine", "partner's" or "household" | S |
+| COL-7 | Leave a household, remove a member, hand over ownership; the leaver keeps their own accounts (added after build) | M |
+| COL-8 | Invite link, optionally emailed; single use, 7 days, revocable, at most 5 open links and 5 people (added after build; refines COL-1) | M |
+
+**Status as built** (Done, Partly, Not built, Deliberately not built)
+
+| ID | Status | What exists | Still open |
+| --- | --- | --- | --- |
+| COL-1 | Done | Each person has a login and a household; the owner creates invite links (COL-8) and the invitee joins from `/join/<token>`. | Joining with existing data (nothing is merged; the joiner must be a fresh account). |
+| COL-2 | Done | Accounts, transactions, categories, budgets, goals, rules and bills are shared by `household_id` (`packages/api/src/household.test.ts`, `security.test.ts`). |  |
+| COL-3 | Partly | Accounts show their owner; a transaction's activity shows who last edited it and when (`updated_by`). | Who reviewed it. |
+| COL-4 | Not built |  | Advisor role and scoped, expiring read access. |
+| COL-5 | Not built |  | Professional directory. |
+| COL-6 | Done | `is_private` per account (owner only); hidden everywhere for others with a "N private accounts hidden" note; bill detection ignores private accounts for everyone. | "Mine / partner's / household" view filter. |
+| COL-7 | Done | `moveMemberOut`, ownership handover; an owner cannot leave while others remain (`households.test.ts`). | Moving connections with re-authorisation. |
+| COL-8 | Done | Only the SHA-256 of the token is stored; claimed in one conditional update; generic "not valid" answer. |  |
+
+**Acceptance criteria check.** AC-COL-1 met. AC-COL-2 met (tests across every area, plus the screens below). AC-COL-3 and AC-COL-4 not built (no advisor). AC-COL-5 met (edited by and time in the detail panel). The household owner limit is 5 people in total (the document said owner plus 4).
+
+**Screens:** settings-household: [desktop](screenshots/settings-household.png) · [phone](screenshots/settings-household-mobile.png); household-invite: [desktop](screenshots/household-invite.png) · [phone](screenshots/household-invite-mobile.png); household-join: [desktop](screenshots/household-join.png) · [phone](screenshots/household-join-mobile.png); household-members: [desktop](screenshots/household-members.png) · [phone](screenshots/household-members-mobile.png); household-member-view: [desktop](screenshots/household-member-view.png) · [phone](screenshots/household-member-view-mobile.png); household-private-menu: [desktop](screenshots/household-private-menu.png); household-private-accounts: [desktop](screenshots/household-private-accounts.png) · [phone](screenshots/household-private-accounts-mobile.png); household-hidden-note: [desktop](screenshots/household-hidden-note.png) · [phone](screenshots/household-hidden-note-mobile.png). The private-account menu is shown on desktop only. Flows: [invite and join](flows.md#13-invite-and-join-a-household), [leave or remove](flows.md#14-leave-or-remove-a-member), [make an account private](flows.md#15-make-an-account-private).
 
 **User stories**
 
@@ -644,6 +841,17 @@ The product needs 15 modules; aggregation, transactions, budgets and collaborati
 | AI-3 | Strategy guidance (e.g. debt payoff order) framed as education, not regulated advice | C |
 | AI-4 | Send minimum data per request; no retention or training by model providers | M |
 
+**Status as built** (Done, Partly, Not built, Deliberately not built)
+
+| ID | Status | What exists | Still open |
+| --- | --- | --- | --- |
+| AI-1 | Deliberately not built | The AI assistant was skipped on purpose; do not add it without being asked. | Not planned. |
+| AI-2 | Deliberately not built |  | Not planned. |
+| AI-3 | Deliberately not built |  | Not planned. |
+| AI-4 | Not applicable | No data is sent to any model provider because there is none. |  |
+
+The user stories, rules and acceptance criteria below are kept as the original design only. Section 5 (NFR-5) and the risk about AI answers read as advice do not apply while this module is not built.
+
 **User stories**
 
 - As a user, I want to ask "How much did we spend on restaurants this year vs last?", so that I get an answer without building a report.
@@ -686,6 +894,15 @@ The product needs 15 modules; aggregation, transactions, budgets and collaborati
 | NOT-1 | Push and email: large transactions, low balance, budget exceeded, bill due, connection error | M |
 | NOT-2 | Per-user notification preferences and thresholds | M |
 
+**Status as built** (Done, Partly, Not built, Deliberately not built)
+
+| ID | Status | What exists | Still open |
+| --- | --- | --- | --- |
+| NOT-1 | Not built | The only automatic messages are emails: password reset, email confirmation, emailed household invite and a new-device sign-in notice (see SET-5). There are no push notifications and no in-app alerts. | Large transaction, low balance, budget exceeded, bill due, connection error (need scheduled jobs after the deploy). |
+| NOT-2 | Not built |  | Per-user preferences and thresholds. |
+
+No acceptance criteria in this module can be met yet.
+
 **User stories**
 
 - As a user, I want an alert for any charge over $500, so that I catch fraud fast.
@@ -724,6 +941,23 @@ The product needs 15 modules; aggregation, transactions, budgets and collaborati
 | SET-2 | Export all data; delete account and all data permanently | M |
 | SET-3 | Help center, in-app support chat, "What's new" changelog | S |
 | SET-4 | Calculators: financial health, debt payoff, mortgage | C |
+| SET-5 | Email: reset link, confirmation link, emailed household invite, new-device sign-in notice; provider Resend behind an `EmailSender` interface, local outbox without a key (added after build) | M |
+| SET-6 | Security hardening: security headers and CSP, rate limits on sign-in and expensive calls, safe error logs, breached-password check, automated cross-user and public-procedure tests (added after build) | M |
+
+**Status as built** (Done, Partly, Not built, Deliberately not built)
+
+| ID | Status | What exists | Still open |
+| --- | --- | --- | --- |
+| SET-1 | Partly | Profile, two-factor with authenticator app and 10 recovery codes (trust a device for 30 days), password change, signed-in devices list with sign-out of one or all others. | Changing the email; location (city) in the device list; requiring 2FA for a household; recovery when phone and codes are lost. |
+| SET-2 | Partly | Download my data (ZIP of CSVs) and Delete my account, both asking the password (and a code with 2FA); deletion revokes bank connections first (`packages/api/src/data.test.ts`). | Emailed 24-hour link, large exports as a background job, 30-day backup window (an immediate delete is built). |
+| SET-3 | Not built |  | Help centre, support chat, changelog. |
+| SET-4 | Not built |  | Calculators. |
+| SET-5 | Done | Needs `RESEND_API_KEY` and a verified `EMAIL_FROM` domain for real delivery; without one mail goes to `.data/outbox`. | A verified sending domain (after the deploy); bill and sync alerts and an "export ready" email. |
+| SET-6 | Done | `packages/api/src/security.test.ts`, `error-log.test.ts`, `rate-limit.test.ts`; `pnpm security:bundles`; findings in [`SECURITY.md`](SECURITY.md). | Shared rate-limit store, nonce-based CSP, external penetration test. |
+
+**Acceptance criteria check.** AC-SET-1 partly met (the 6-digit code is asked; the one-time email passcode for an unrecognised device is replaced by a notice email). AC-SET-2 partly met (the ZIP contains accounts, balance history, transactions, splits, categories, rules, budgets, goals and more, but it downloads at once instead of by email). AC-SET-3 partly met (sign-in is refused and connections are revoked before deletion; no 30-day window).
+
+**Screens:** settings-profile: [desktop](screenshots/settings-profile.png) · [phone](screenshots/settings-profile-mobile.png); settings-two-factor: [desktop](screenshots/settings-two-factor.png) · [phone](screenshots/settings-two-factor-mobile.png); settings-password: [desktop](screenshots/settings-password.png) · [phone](screenshots/settings-password-mobile.png); settings-devices: [desktop](screenshots/settings-devices.png) · [phone](screenshots/settings-devices-mobile.png); settings-data: [desktop](screenshots/settings-data.png) · [phone](screenshots/settings-data-mobile.png); settings-bank-connections: [desktop](screenshots/settings-bank-connections.png) · [phone](screenshots/settings-bank-connections-mobile.png); settings-categories: [desktop](screenshots/settings-categories.png) · [phone](screenshots/settings-categories-mobile.png); settings-rules: [desktop](screenshots/settings-rules.png) · [phone](screenshots/settings-rules-mobile.png); settings-appearance: [desktop](screenshots/settings-appearance.png) · [phone](screenshots/settings-appearance-mobile.png). Flows: [two-factor sign-in](flows.md#2-sign-in-with-two-factor), [turn on two-factor](flows.md#5-turn-on-two-factor), [email verification](flows.md#4-email-verification), [export and delete](flows.md#16-export-data-and-delete-the-account).
 
 **User stories**
 
@@ -779,6 +1013,25 @@ Security is the gating requirement: the product holds a complete picture of a ho
 | NFR-13 | Observability | No transaction data, account numbers or tokens in logs |
 | NFR-14 | Backup | Point-in-time recovery; RPO ≤ 15 min, RTO ≤ 4 h |
 
+**Status as built**
+
+| ID | Status | Note |
+| --- | --- | --- |
+| NFR-1 | Partly | Plaid tokens are encrypted with AES-256-GCM; TLS and encryption at rest depend on the host (Vercel and Neon) after the deploy. |
+| NFR-2 | Done | Plaid products used: Transactions only; nothing moves money. |
+| NFR-3 | Partly | Authenticator-app 2FA, recovery codes, breached-password check in production, new-device email notice. No one-time passcode on unrecognised devices. |
+| NFR-4 | Not built | No SOC 2; export and delete exist. |
+| NFR-5 | Done | No AI providers; no data sold. |
+| NFR-6 | Done | `ctx.scope` on every query; tests: a second user cannot read or change the first user's rows, and no query filters a shared table by `user_id`. |
+| NFR-7 | Not measured | Not deployed. |
+| NFR-8 | Not measured | No performance tests yet. |
+| NFR-9 | Partly | Daily and on-demand sync needs the scheduled job; on-demand sync is built. |
+| NFR-10 | Done | Integer cents; Plaid balances re-matched on every sync. |
+| NFR-11 | Partly | Responsive web and PWA manifest built; the Expo iPhone app is built but not run on a real device; no Android build. |
+| NFR-12 | Partly | Every chart has a table twin; colour is never the only signal; no formal WCAG audit. |
+| NFR-13 | Done | Safe error log lines; no `console.log`; tested. |
+| NFR-14 | Not built | Backups are the database host's job after the deploy. |
+
 ## 6. Integrations and data model
 
 **External integrations**
@@ -793,6 +1046,8 @@ Security is the gating requirement: the product holds a complete picture of a ho
 | Email and push providers | Notifications and recaps |
 
 Aggregator names are examples; providers are chosen during vendor selection.
+
+**Integrations as built.** Plaid (sandbox) for accounts, balances and transactions; Resend (free tier) for email, behind an `EmailSender` interface (decision made; the verified sending domain and production keys wait for the deploy). Not integrated: other aggregators, crypto, valuation, market data, an LLM provider (deliberately), push notifications.
 
 **Core data entities**
 
@@ -809,6 +1064,30 @@ Aggregator names are examples; providers are chosen during vendor selection.
 | Recurring item | merchant, frequency, expected amount, next date |
 | Goal | type (save, payoff), target, date, linked accounts |
 | Holding / security | symbol, quantity, cost basis, price |
+
+**Data model as built** (Postgres via Drizzle; migrations `0000` to `0016` in `packages/db/drizzle`; details in [`ARCHITECTURE.md`](ARCHITECTURE.md))
+
+| Table | Purpose | Migration |
+| --- | --- | --- |
+| `user`, `session`, `account`, `verification` | Better Auth users, sessions, credentials, email-verification and reset tokens (generated, not hand-edited) | 0000 |
+| `category_groups`, `categories`, `accounts`, `transactions` | Finance core; money is signed integer cents; an account's balance is never stored | 0001 |
+| `rules` | Categorisation rules, ordered | 0002 |
+| (`transfer_id` on `transactions`) | Linked pair of transfer legs | 0003 |
+| `transaction_splits` | Parts of a split transaction | 0004 |
+| `budgets` | One row per category and month, with rollover | 0005 |
+| `plaid_items`, Plaid columns on `accounts` and `transactions` | Bank connections (encrypted token, cursor, status) | 0006 |
+| `recurring_items`, `goals`, `goal_accounts` | Bills and subscriptions; goals and their linked accounts | 0007 |
+| `two_factor` | Authenticator secret and recovery codes | 0008 |
+| `households`, `household_members`, `household_invites`; `household_id` on shared tables | Households and invites (only the token's hash stored) | 0009 |
+| `accounts.is_private`, `transactions.updated_by` | Private accounts and "edited by" | 0010 |
+| `known_devices` | Device labels for the new-device email notice | 0011 |
+| `dashboard_layouts` | Per-person dashboard widget layout | 0012 |
+| `accounts.credit_limit_cents`, `real_estate` account type | Credit utilization and real estate | 0013 |
+| `transactions.reviewed_at` | Review status | 0014 |
+| `saved_reports` | Saved Reports per person | 0015 |
+| `budget_settings`, `category_flex_buckets`, `flex_budgets` | Budget system (Flex or Category), default edit scope, each category's Flex bucket, and the flexible amount per month | 0016 |
+
+Differences from the entity list above: a household has an owner or member role (no advisor); `Connection` is `plaid_items`; there are no tags, holdings, securities, or stored net-worth snapshots (history is computed); the Account has `is_private` and `credit_limit_cents` instead of "hidden" and "include in net worth".
 
 ## 7. Assumptions, risks, phasing and open questions
 
@@ -835,11 +1114,41 @@ The biggest risk is connection reliability, not features: users judge the produc
 
 Each phase starts only when the gate before it is met; phases are ordered, not dated.
 
+**Build status by phase** (as of Oct 23, 2026; the phase numbers are the project roadmap in `CLAUDE.md`, not the three phases of the image above)
+
+| Phase | Scope | Status |
+| --- | --- | --- |
+| 0 | Setup: monorepo, Next.js, Tailwind, shadcn/ui, core package | Done |
+| 1 | Foundation: app shell, Postgres, auth, tRPC, CI | Done; Vercel deploy pending |
+| 2 | Accounts, manual transactions, categories | Done |
+| 3 | Transactions: filters, bulk edit, CSV import, rules, transfers, splits | Done (the toolbar, detail panel and Edit multiple were reworked since) |
+| 4 | Budgets with rollover | Done, then rebuilt: Flex and Category budgets, Settings, setup walkthrough, Year and Decade views (web; the phone keeps the category screen) |
+| 5 | Dashboard and reports | Done, since extended: customizable dashboard, Cash Flow page and drill-down, four-tab Reports with saved reports |
+| 6 | Mobile app (Expo) | Built and checked by tests and a bundle export; **not yet run on a real iPhone** |
+| 7 | Bank sync (Plaid) | Sandbox done; real banks, webhooks, scheduled sync wait for the deploy |
+| 8 | Smart features | Recurring bills and goals done; **AI skipped on purpose**; debt payoff, forecasting, calendar, alerts not built |
+| 9 | Polish: security, two-factor, devices, export and delete, households, email | Done on the web; verified sending domain and a household two-factor requirement pending |
+
+**Risks added since the first draft**
+
+| Risk | Impact | Mitigation |
+| --- | --- | --- |
+| The phone app has not been tried on a device (the first connection attempt failed) | Medium: unknown defects in the main promise "on iOS and Android" | Test after the deploy (HTTPS); plain `http` works only in Expo Go |
+| Email sends only to the provider account's own address until a domain is verified | Medium: resets and invites will not reach other people | Verify a sending domain with Resend during the deploy |
+| In-memory rate limiters on serverless hosting | Low to medium | Shared store (Redis or the database) at the deploy |
+| Linking a real bank needs Plaid production access and HTTPS | High for launch | Apply for Plaid Trial or paid plan during the deploy |
+| Several parallel builds change the same screens | Low | The Documentation rule: each change updates the BRD, screenshots and flows |
+
 **Open questions**
 
-- [ ] Which aggregators to contract first?
+- [x] Email provider: **Resend** (free tier chosen over SES), built behind an `EmailSender` interface.
+- [x] AI features: skipped on purpose; revisit only if asked.
+- [ ] Which aggregators to contract first? (Plaid is used for the sandbox; real banks and any second provider are undecided.)
 - [ ] Launch markets beyond the US (Canada?) and currency support?
-- [ ] Advisor access: read-only or edit?
+- [ ] Advisor access: read-only or edit? (Not built.)
+- [ ] When is the deploy (Vercel and Neon), and which domain sends email?
+- [ ] Should the owner be able to require two-factor for every household member?
+- [ ] Release builds: Apple Developer and Expo accounts needed for 6.5.
 
 ## 8. UX design: principles, references and structure
 
@@ -873,13 +1182,21 @@ The design goal is that a user finds out where they stand in one glance, then fi
 | Phone bottom tabs | Dashboard, Transactions, Budget, Goals, More (the rest) |
 | Global | Search, "Add transaction", assistant button, household switcher and profile menu |
 
+### 8.0 Design references and the built version
+
+The images in `brd-images/` are the **original design references** (drawn before the build, with sample data). They are kept unchanged. Where the app differs, [`flows.md`](flows.md) (every flow as a numbered list and a diagram) and [`screenshots/`](screenshots/) (the real screens at desktop width and at 375 px phone width) show the built version, and the "As built" tables below list them. Main differences: no review-queue card screen and no setup wizard; the sidebar is Dashboard, Accounts, Transactions, Budget, Reports, Cash Flow, Recurring, Goals, Settings (no Investments or Net worth pages: net worth lives on Accounts and in Reports); there is no assistant button; the dashboard has no needs-attention strip; Cash Flow, Reports (four tabs) and Accounts tabs were designed after the mockups.
+
 ### 8.1 Screen map
 
 ![screen map · dashboard hub, 5 groups, 20 screens](brd-images/screen-map.png)
 
 New users pass through sign-up and the setup checklist once; after that the dashboard is the hub. On desktop all five groups sit in the sidebar; on phones the first four tabs are Dashboard, Transactions, Budget and Goals, and everything else lives under More.
 
+**As built:** the dashboard (a customizable set of widgets) is the hub. Sidebar on desktop: Dashboard, Accounts, Transactions, Budget, Reports, Cash Flow, Recurring, Goals, Settings. Phone: bottom tab bar (the web app). Settings holds profile, two-factor, household, password, devices, your data, bank connections, categories, rules and appearance. Outside the shell: sign-in, sign-up, two-factor, forgot and reset password, and `/join/<token>`.
+
 ### 8.2 User flows
+
+**As built:** all flows (18 of them, including those below) are in [`flows.md`](flows.md). Differences from the design images are noted under each flow there.
 
 **Onboarding and first sync** (requirements ONB-1, ONB-2, ACC-1, ACC-4)
 
@@ -960,6 +1277,76 @@ Each goal states its status and the monthly amount needed. The recurring list sh
 
 One card per decision on the review screen: "Looks right" confirms in one tap, "Change" opens the category picker, and the suggested category and split are chips under the amount. Screens use the same numbers as desktop.
 
+**As built: screenshot index.** Every implemented screen, at desktop width (about 1440 px, "desktop") and phone width (375 px, "phone"), with the local test account and Plaid sandbox data and no private data. The Budget screens were added by the budget change (they are listed under Budget below; the Year and Decade views and the walkthrough steps have a desktop image only, and Month and Decade have a phone one).
+
+| Area | Screen | Screenshots | Requirement |
+| --- | --- | --- | --- |
+| Sign-in and account | auth sign in | [desktop](screenshots/auth-sign-in.png) · [phone](screenshots/auth-sign-in-mobile.png) | ONB-1, ONB-4, SET-1 |
+| Sign-in and account | auth sign up | [desktop](screenshots/auth-sign-up.png) · [phone](screenshots/auth-sign-up-mobile.png) | ONB-1, ONB-4, SET-1 |
+| Sign-in and account | auth two factor | [desktop](screenshots/auth-two-factor.png) · [phone](screenshots/auth-two-factor-mobile.png) | ONB-1, ONB-4, SET-1 |
+| Sign-in and account | auth forgot password | [desktop](screenshots/auth-forgot-password.png) · [phone](screenshots/auth-forgot-password-mobile.png) | ONB-1, ONB-4, SET-1 |
+| Sign-in and account | auth reset password | [desktop](screenshots/auth-reset-password.png) · [phone](screenshots/auth-reset-password-mobile.png) | ONB-1, ONB-4, SET-1 |
+| Dashboard | dashboard home | [desktop](screenshots/dashboard-home.png) · [phone](screenshots/dashboard-home-mobile.png) | DSH-1, DSH-3 |
+| Dashboard | dashboard customize | [desktop](screenshots/dashboard-customize.png) · [phone](screenshots/dashboard-customize-mobile.png) | DSH-1, DSH-3 |
+| Accounts | accounts all | [desktop](screenshots/accounts-all.png) · [phone](screenshots/accounts-all-mobile.png) | ACC-10 to ACC-12, NW-3 |
+| Accounts | accounts credit cards | [desktop](screenshots/accounts-credit-cards.png) · [phone](screenshots/accounts-credit-cards-mobile.png) | ACC-10 to ACC-12, NW-3 |
+| Accounts | accounts cash | [desktop](screenshots/accounts-cash.png) · [phone](screenshots/accounts-cash-mobile.png) | ACC-10 to ACC-12, NW-3 |
+| Accounts | accounts loans | [desktop](screenshots/accounts-loans.png) · [phone](screenshots/accounts-loans-mobile.png) | ACC-10 to ACC-12, NW-3 |
+| Accounts | accounts investments | [desktop](screenshots/accounts-investments.png) · [phone](screenshots/accounts-investments-mobile.png) | ACC-10 to ACC-12, NW-3 |
+| Accounts | accounts real estate | [desktop](screenshots/accounts-real-estate.png) · [phone](screenshots/accounts-real-estate-mobile.png) | ACC-10 to ACC-12, NW-3 |
+| Accounts | accounts net worth breakdown | [desktop](screenshots/accounts-net-worth-breakdown.png) · [phone](screenshots/accounts-net-worth-breakdown-mobile.png) | ACC-10 to ACC-12, NW-3 |
+| Accounts | accounts filters | [desktop](screenshots/accounts-filters.png) · [phone](screenshots/accounts-filters-mobile.png) | ACC-10 to ACC-12, NW-3 |
+| Accounts | accounts add | [desktop](screenshots/accounts-add.png) · [phone](screenshots/accounts-add-mobile.png) | ACC-10 to ACC-12, NW-3 |
+| Transactions | transactions list | [desktop](screenshots/transactions-list.png) · [phone](screenshots/transactions-list-mobile.png) | TXN-11 to TXN-14 |
+| Transactions | transactions search | [desktop](screenshots/transactions-search.png) · [phone](screenshots/transactions-search-mobile.png) | TXN-11 to TXN-14 |
+| Transactions | transactions date range | [desktop](screenshots/transactions-date-range.png) · [phone](screenshots/transactions-date-range-mobile.png) | TXN-11 to TXN-14 |
+| Transactions | transactions filters | [desktop](screenshots/transactions-filters.png) · [phone](screenshots/transactions-filters-mobile.png) | TXN-11 to TXN-14 |
+| Transactions | transactions columns | [desktop](screenshots/transactions-columns.png) · no phone version | TXN-11 to TXN-14 |
+| Transactions | transactions sort | [desktop](screenshots/transactions-sort.png) · no phone version | TXN-11 to TXN-14 |
+| Transactions | transactions add | [desktop](screenshots/transactions-add.png) · [phone](screenshots/transactions-add-mobile.png) | TXN-11 to TXN-14 |
+| Transactions | transactions detail panel | [desktop](screenshots/transactions-detail-panel.png) · [phone](screenshots/transactions-detail-panel-mobile.png) | TXN-11 to TXN-14 |
+| Transactions | transactions edit multiple | [desktop](screenshots/transactions-edit-multiple.png) · [phone](screenshots/transactions-edit-multiple-mobile.png) | TXN-11 to TXN-14 |
+| Transactions | transactions import | [desktop](screenshots/transactions-import.png) · [phone](screenshots/transactions-import-mobile.png) | TXN-11 to TXN-14 |
+| Budget | budget month | [desktop](screenshots/budget-month.png) · [phone](screenshots/budget-month-mobile.png) | BUD-1 to BUD-10 |
+| Budget | budget settings | [desktop](screenshots/budget-settings.png) · no phone version | BUD-7 |
+| Budget | budget walkthrough (system, income, fixed, summary) | [system](screenshots/budget-walkthrough-system.png) · [income](screenshots/budget-walkthrough-income.png) · [fixed](screenshots/budget-walkthrough-fixed.png) · [summary](screenshots/budget-walkthrough-summary.png) | BUD-8 |
+| Budget | budget year and decade | [year](screenshots/budget-year.png) · [decade](screenshots/budget-decade.png) · [decade, phone](screenshots/budget-decade-mobile.png) | BUD-9 |
+| Cash flow | cash flow main | [desktop](screenshots/cash-flow-main.png) · [phone](screenshots/cash-flow-main-mobile.png) | CF-1 to CF-3 |
+| Cash flow | cash flow sankey | [desktop](screenshots/cash-flow-sankey.png) · [phone](screenshots/cash-flow-sankey-mobile.png) | CF-1 to CF-3 |
+| Cash flow | cash flow filters | [desktop](screenshots/cash-flow-filters.png) · [phone](screenshots/cash-flow-filters-mobile.png) | CF-1 to CF-3 |
+| Cash flow | cash flow drill down | [desktop](screenshots/cash-flow-drill-down.png) · [phone](screenshots/cash-flow-drill-down-mobile.png) | CF-1 to CF-3 |
+| Reports | reports cash flow | [desktop](screenshots/reports-cash-flow.png) · [phone](screenshots/reports-cash-flow-mobile.png) | RPT-1, RPT-2, RPT-5 |
+| Reports | reports chart type | [desktop](screenshots/reports-chart-type.png) · [phone](screenshots/reports-chart-type-mobile.png) | RPT-1, RPT-2, RPT-5 |
+| Reports | reports sankey | [desktop](screenshots/reports-sankey.png) · [phone](screenshots/reports-sankey-mobile.png) | RPT-1, RPT-2, RPT-5 |
+| Reports | reports spending | [desktop](screenshots/reports-spending.png) · [phone](screenshots/reports-spending-mobile.png) | RPT-1, RPT-2, RPT-5 |
+| Reports | reports income | [desktop](screenshots/reports-income.png) · [phone](screenshots/reports-income-mobile.png) | RPT-1, RPT-2, RPT-5 |
+| Reports | reports net worth | [desktop](screenshots/reports-net-worth.png) · [phone](screenshots/reports-net-worth-mobile.png) | RPT-1, RPT-2, RPT-5 |
+| Reports | reports date range | [desktop](screenshots/reports-date-range.png) · [phone](screenshots/reports-date-range-mobile.png) | RPT-1, RPT-2, RPT-5 |
+| Reports | reports filters | [desktop](screenshots/reports-filters.png) · [phone](screenshots/reports-filters-mobile.png) | RPT-1, RPT-2, RPT-5 |
+| Reports | reports save | [desktop](screenshots/reports-save.png) · [phone](screenshots/reports-save-mobile.png) | RPT-1, RPT-2, RPT-5 |
+| Reports | reports saved menu | [desktop](screenshots/reports-saved-menu.png) · [phone](screenshots/reports-saved-menu-mobile.png) | RPT-1, RPT-2, RPT-5 |
+| Recurring and goals | recurring list | [desktop](screenshots/recurring-list.png) · [phone](screenshots/recurring-list-mobile.png) | REC-1 to REC-5 |
+| Recurring and goals | recurring add | [desktop](screenshots/recurring-add.png) · [phone](screenshots/recurring-add-mobile.png) | REC-1 to REC-5 |
+| Recurring and goals | goals empty | [desktop](screenshots/goals-empty.png) · [phone](screenshots/goals-empty-mobile.png) | GOL-1 to GOL-3 |
+| Recurring and goals | goals new | [desktop](screenshots/goals-new.png) · [phone](screenshots/goals-new-mobile.png) | GOL-1 to GOL-3 |
+| Settings | settings profile | [desktop](screenshots/settings-profile.png) · [phone](screenshots/settings-profile-mobile.png) | SET-1 to SET-6 |
+| Settings | settings two factor | [desktop](screenshots/settings-two-factor.png) · [phone](screenshots/settings-two-factor-mobile.png) | SET-1 to SET-6 |
+| Settings | settings household | [desktop](screenshots/settings-household.png) · [phone](screenshots/settings-household-mobile.png) | SET-1 to SET-6 |
+| Settings | settings password | [desktop](screenshots/settings-password.png) · [phone](screenshots/settings-password-mobile.png) | SET-1 to SET-6 |
+| Settings | settings devices | [desktop](screenshots/settings-devices.png) · [phone](screenshots/settings-devices-mobile.png) | SET-1 to SET-6 |
+| Settings | settings data | [desktop](screenshots/settings-data.png) · [phone](screenshots/settings-data-mobile.png) | SET-1 to SET-6 |
+| Settings | settings bank connections | [desktop](screenshots/settings-bank-connections.png) · [phone](screenshots/settings-bank-connections-mobile.png) | SET-1 to SET-6 |
+| Settings | settings categories | [desktop](screenshots/settings-categories.png) · [phone](screenshots/settings-categories-mobile.png) | SET-1 to SET-6 |
+| Settings | settings rules | [desktop](screenshots/settings-rules.png) · [phone](screenshots/settings-rules-mobile.png) | SET-1 to SET-6 |
+| Settings | settings appearance | [desktop](screenshots/settings-appearance.png) · [phone](screenshots/settings-appearance-mobile.png) | SET-1 to SET-6 |
+| Households and private accounts | household invite | [desktop](screenshots/household-invite.png) · [phone](screenshots/household-invite-mobile.png) | COL-1 to COL-8 |
+| Households and private accounts | household join | [desktop](screenshots/household-join.png) · [phone](screenshots/household-join-mobile.png) | COL-1 to COL-8 |
+| Households and private accounts | household members | [desktop](screenshots/household-members.png) · [phone](screenshots/household-members-mobile.png) | COL-1 to COL-8 |
+| Households and private accounts | household member view | [desktop](screenshots/household-member-view.png) · [phone](screenshots/household-member-view-mobile.png) | COL-1 to COL-8 |
+| Households and private accounts | household private menu | [desktop](screenshots/household-private-menu.png) · no phone version | COL-1 to COL-8 |
+| Households and private accounts | household private accounts | [desktop](screenshots/household-private-accounts.png) · [phone](screenshots/household-private-accounts-mobile.png) | COL-1 to COL-8 |
+| Households and private accounts | household hidden note | [desktop](screenshots/household-hidden-note.png) · [phone](screenshots/household-hidden-note-mobile.png) | COL-1 to COL-8 |
+
 ### 8.4 States every screen must handle
 
 | State | Behaviour |
@@ -971,5 +1358,7 @@ One card per decision on the review screen: "Looks right" confirms in one tap, "
 | Over budget | Warning colour and the overspent amount as text, not colour alone |
 | Offline (phone) | Last synced numbers stay readable; edits queue and sync when back online |
 | Private account | "1 private account hidden" note wherever totals could look short (COL-6) |
+
+**As built:** loading shows skeletons or a dimmed previous chart; empty states have one action (for example "Create your first goal"); over budget shows the amount in words; the private-account note ("N private accounts hidden") appears on accounts, transactions, budget and cash-flow totals; errors show inline with Retry. Offline mode on the phone and the stale-connection banner are not built.
 
 Note: some features (Sankey cash flow, retailer order sync, vehicle values) come from general product knowledge and should be validated before build.
