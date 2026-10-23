@@ -4,10 +4,14 @@ import { getEmailSender, passwordResetEmail, sendInBackground, verifyEmailEmail 
 import { MIN_PASSWORD_LENGTH } from "@budget/validators";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
-import { haveIBeenPwned, twoFactor } from "better-auth/plugins";
+import { APIError, createAuthMiddleware } from "better-auth/api";
+import { anonymous, haveIBeenPwned, twoFactor } from "better-auth/plugins";
 
+import { DEMO_EMAIL_DOMAIN, isDemoEnabled } from "./demo";
 import { noteSignIn } from "./devices";
 import { env } from "./env";
+
+export { DEMO_EMAIL_DOMAIN, isDemoEnabled };
 
 /** The deep-link scheme of the phone app. Must match "scheme" in apps/mobile/app.json. */
 const MOBILE_APP_SCHEME = "budgetapp";
@@ -30,6 +34,11 @@ export const auth = betterAuth({
   plugins: [
     // Lets the phone app sign in: it keeps the session cookie in secure storage and sends it as a header.
     expo(),
+    // "Try the demo": a throwaway user with no password (`user.isAnonymous`), filled with sample data by `demo.start`.
+    // Always registered so the session type has `isAnonymous`; the hook below refuses the sign-in when DEMO_MODE is off.
+    // Signing in or up to a real account afterwards deletes the demo user (nothing is carried over); the household and
+    // all its rows go with it, because they cascade from the user.
+    anonymous({ emailDomainName: DEMO_EMAIL_DOMAIN, generateName: () => "Demo user" }),
     // Two-factor sign-in with an authenticator app (6-digit codes) and 10 one-time recovery codes. No SMS. After 10
     // failed second-step attempts in a row the account is locked for 15 minutes (the plugin's default). A device the
     // person chooses to trust skips the code for 30 days.
@@ -49,6 +58,11 @@ export const auth = betterAuth({
     // Expo Go (development only) identifies itself as exp://<your PC's address>:8081.
     ...(isProduction ? [] : ["exp://**"]),
   ],
+  hooks: {
+    before: createAuthMiddleware(async (ctx) => {
+      if (ctx.path === "/sign-in/anonymous" && !isDemoEnabled()) throw new APIError("NOT_FOUND", { message: "Not found" });
+    }),
+  },
   emailAndPassword: {
     enabled: true,
     minPasswordLength: MIN_PASSWORD_LENGTH,
@@ -72,6 +86,7 @@ export const auth = betterAuth({
     customRules: {
       "/sign-in/email": perMinute(5),
       "/sign-up/email": perMinute(5),
+      "/sign-in/anonymous": perMinute(5),
       "/change-password": perMinute(5),
       "/forget-password": perMinute(3),
       "/request-password-reset": perMinute(3),

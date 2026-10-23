@@ -154,7 +154,7 @@ describe("bank sync: access", () => {
   it("says so when bank sync isn't configured, and refuses to do anything", async () => {
     const user = await createUser(db, "No Plaid");
     const caller = callerFor(db, user, null);
-    expect(await caller.bank.status()).toEqual({ configured: false });
+    expect(await caller.bank.status()).toEqual({ configured: false, demo: false });
     expect(await caller.bank.list()).toEqual([]);
     await expect(caller.bank.linkToken()).rejects.toMatchObject({ code: "PRECONDITION_FAILED" });
     await expect(caller.bank.exchange({ publicToken: "x" })).rejects.toMatchObject({ code: "PRECONDITION_FAILED" });
@@ -164,7 +164,7 @@ describe("bank sync: access", () => {
 
   it("reports that it is configured and creates a link token for the signed-in user", async () => {
     const { a, alice, fake } = await setup();
-    expect(await a.bank.status()).toEqual({ configured: true });
+    expect(await a.bank.status()).toEqual({ configured: true, demo: false });
     expect(await a.bank.linkToken()).toEqual({ linkToken: "link-sandbox-token" });
     expect(fake.log).toContain(`link:${alice.id}`);
   });

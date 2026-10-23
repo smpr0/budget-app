@@ -24,18 +24,19 @@ export async function createTestDb() {
   return db as unknown as Database;
 }
 
-export async function createUser(db: Database, name = "Test User") {
+/** `isAnonymous` makes it a demo user, like "Try the demo" does. */
+export async function createUser(db: Database, name = "Test User", isAnonymous = false) {
   const id = randomUUID();
-  await db.insert(schema.user).values({ id, name, email: `${id}@example.test` });
+  await db.insert(schema.user).values({ id, name, email: `${id}@example.test`, isAnonymous });
   // Like sign-up: every user starts in a household of their own.
   const householdId = await ensureHousehold(db, id);
-  return { id, name, email: `${id}@example.test`, householdId };
+  return { id, name, email: `${id}@example.test`, householdId, isAnonymous };
 }
 
 /** A tRPC caller acting as the given user (or signed out when `user` is null). */
 export function callerFor(
   db: Database,
-  user: { id: string; name: string; email: string } | null,
+  user: { id: string; name: string; email: string; isAnonymous?: boolean } | null,
   plaid: PlaidConfig | null = null,
   reauth: Reauth = fakeReauth,
   email: EmailSender = createOutbox(),
@@ -43,7 +44,7 @@ export function callerFor(
   const now = new Date();
   const session = user
     ? {
-        user: { ...user, emailVerified: true, image: null, twoFactorEnabled: false, createdAt: now, updatedAt: now },
+        user: { ...user, isAnonymous: user.isAnonymous ?? false, emailVerified: true, image: null, twoFactorEnabled: false, createdAt: now, updatedAt: now },
         session: {
           id: randomUUID(),
           userId: user.id,

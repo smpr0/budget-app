@@ -17,7 +17,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem, useSidebar } from "@/components/ui/sidebar";
 
-type NavUserProps = { name: string; email: string; image?: string | null };
+type NavUserProps = { name: string; email: string; image?: string | null; isDemo?: boolean };
 
 function initials(name: string) {
   return name
@@ -28,13 +28,21 @@ function initials(name: string) {
     .toUpperCase();
 }
 
-export function NavUser({ name, email, image }: NavUserProps) {
+export function NavUser({ name, email: realEmail, image, isDemo = false }: NavUserProps) {
+  // A demo user's address is made up; say what they are instead.
+  const email = isDemo ? "Demo with sample data" : realEmail;
   const router = useRouter();
   const { isMobile } = useSidebar();
 
   async function signOut() {
-    await authClient.signOut();
-    router.replace("/sign-in");
+    // A demo user's data is deleted along with them.
+    if (isDemo) {
+      const { error } = await authClient.deleteAnonymousUser();
+      if (error) await authClient.signOut();
+    } else {
+      await authClient.signOut();
+    }
+    router.replace(isDemo ? "/" : "/sign-in");
     router.refresh();
   }
 
@@ -64,7 +72,7 @@ export function NavUser({ name, email, image }: NavUserProps) {
             </DropdownMenuItem>
             <DropdownMenuItem onClick={signOut}>
               <LogOutIcon />
-              Sign out
+              {isDemo ? "Exit demo" : "Sign out"}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>

@@ -37,6 +37,7 @@
   --color-viz-real-estate: var(--viz-real-estate);
   --color-viz-loans: var(--viz-loans);
   --color-viz-credit-cards: var(--viz-credit-cards);
+  --color-viz-other-liabilities: var(--viz-other-liabilities);
   --color-ring: var(--ring);
   --color-input: var(--input);
   --color-border: var(--border);
@@ -120,6 +121,7 @@
   --viz-credit-cards: #B16D6D;
   --success: #4D7759;
   --warning: #8B651C;
+  --viz-other-liabilities: #b0507a;
   --success-foreground: #FFFFFF;
 }
 
@@ -178,6 +180,7 @@
   --warning: #D8B775;
   --success-foreground: #191E1C;
   --viz-muted: #A1B7A7;
+  --viz-other-liabilities: #c86a92;
 }
 
 @layer base {

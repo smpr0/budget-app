@@ -15,6 +15,7 @@ const GROUP_COLOR: Record<AccountGroupKey, string> = {
   real_estate: "bg-viz-real-estate",
   loans: "bg-viz-loans",
   credit_cards: "bg-viz-credit-cards",
+  other_liabilities: "bg-viz-other-liabilities",
   other: "bg-viz-muted",
 };
 

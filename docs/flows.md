@@ -189,7 +189,7 @@ flowchart TD
 
 Requirements: ACC-1, ACC-3, ACC-6. Screens: [bank connections](screenshots/settings-bank-connections.png), [accounts](screenshots/accounts-all.png). Sandbox only for now.
 
-1. Settings → Bank connections → Connect a bank (needs the Plaid keys; otherwise the card says bank sync is not set up).
+1. Settings → Bank connections → Connect a bank, or Accounts → Add account → the search box / Banks & credit cards / Investments & loans (needs the Plaid keys; otherwise the card or dialog says bank sync is not set up). Both use the same `usePlaidConnect` hook, so the rest is identical.
 2. The server mints a link token; Plaid Link opens; the user signs in at their bank (the app never sees the password; sandbox login `user_good` / `pass_good`).
 3. The server exchanges the public token, stores the access token **encrypted**, and runs the first sync.
 4. Accounts arrive typed automatically with the bank's balance; settled transactions arrive unreviewed and are categorised by the user's rules.
@@ -215,6 +215,35 @@ flowchart TD
 ```
 
 **Not built yet:** real banks, webhooks and scheduled sync (after the deploy), and "last sync failed" email alerts.
+
+## 6b. Add an account (manual kinds and company equity)
+
+Requirements: ACC-13, ACC-14, ACC-15. Screens: accounts-add-home, accounts-add-manual, accounts-add-equity (not yet photographed).
+
+1. Accounts → **Add account** opens one dialog with a back arrow between steps.
+2. Home: bank search and the two bank tiles open Plaid Link (flow 6); "Real estate, crypto, and more" lists the manual kinds that aren't cash or credit; "Import transactions" goes to the CSV import (flow 7); "Add manual account" lists every manual kind.
+3. Picking a manual kind (Cash, Investments, Real estate, Vehicles, Valuables, Other assets, Credit card, Mortgage, Loans, Other liabilities) opens the account form for it. Liabilities are typed as a positive "amount owed" and stored negative.
+4. **Company equity:** fill the company (name, status, valuation method with its price), optionally link an existing asset account; then add the first grant (options need a strike price) or skip. The vested value becomes the balance of a new Company equity account.
+5. Later, the account's menu → **Manage equity** adds or removes grants, edits prices (not the valuation method) or removes the company.
+
+```mermaid
+flowchart TD
+  A["Accounts: Add account"] --> B["Add an account"]
+  B --> C["Bank search / bank tiles"]
+  B --> D["Real estate, crypto, and more"]
+  B --> E["Add manual account"]
+  B --> F["Company equity"]
+  B --> G["Import transactions"]
+  C --> H["Plaid Link (flow 6)"]
+  D --> I["Manual picker (some kinds)"]
+  E --> I
+  I --> J["Account form with the type preset"]
+  J --> K["Account added"]
+  F --> L["Company form"]
+  L --> M["First grant, or skip"]
+  M --> N["Equity account valued from vested grants"]
+  G --> O["CSV import (flow 7)"]
+```
 
 ## 7. Import a CSV
 
@@ -519,6 +548,37 @@ flowchart TD
 ```
 
 Goal creation refinement: choose a template or custom name, optionally add a target (required for a date), monthly plan and separate saved amount, then create. Assign dollar funds on Save up; use the collapsed percentage section only when desired. Targetless savings have no progress percentage.
+
+## 19. Try the demo
+
+Requirements: ONB-5. Screens: [landing](screenshots/demo-landing.png), [dashboard with banner](screenshots/demo-dashboard.png), [settings](screenshots/demo-settings.png).
+
+1. On the landing page (top bar or hero) or under the sign-in form, the visitor presses **Try the demo**. The button says "Setting up your demo…".
+2. The browser asks Better Auth for an anonymous sign-in: a new demo user with a session cookie and no password. If the visitor already has a demo session, this step is skipped.
+3. `demo.start` fills the demo user's household with sample data (once; calling it again changes nothing) and runs the recurring-bill scan.
+4. The dashboard opens with a banner on every page: "You're exploring a demo with sample data." with **Create your own account** and **Exit demo**.
+5. The visitor uses the app normally. Settings shows only Categories, Rules and Appearance; bank, export, delete, household and password actions are refused by the server.
+6. **Exit demo** (or the user menu) deletes the demo user and its data and returns to the landing page. **Create your own account** opens sign-up: signing up or signing in to a real account deletes the demo user and carries nothing over. A demo not ended this way is deleted after 24 hours.
+
+```mermaid
+sequenceDiagram
+  participant V as Visitor
+  participant W as Web
+  participant A as Better Auth
+  participant T as demo.start
+  V->>W: Try the demo
+  W->>A: sign-in/anonymous
+  A-->>W: session cookie (isAnonymous)
+  W->>T: demo.start
+  T->>T: delete expired demos, seed sample data, scan recurring
+  T-->>W: ok
+  W->>V: dashboard with demo banner
+  V->>W: Exit demo or sign up
+  W->>A: delete-anonymous-user / sign-up
+  A-->>V: demo user and data deleted
+```
+
+**Not in the original design images:** the demo has no counterpart there.
 
 ## Initial forecasting cash scenario
 1. Open Forecasting from navigation.

@@ -1,4 +1,6 @@
 export * from "./accounts";
+export * from "./add-account";
+export * from "./equity";
 export * from "./account-overview";
 export * from "./account-list";
 export * from "./net-worth-chart";
@@ -30,3 +32,4 @@ export * from "./transaction-view";
 export * from "./transaction-edit";
 export * from "./recurring-month";
 export * from "./forecast";
+export * from "./demo-data";

@@ -16,7 +16,7 @@ import {
   roleOf,
   webBaseUrl,
 } from "../households";
-import { createTRPCRouter, limitedProcedure, protectedProcedure } from "../trpc";
+import { createTRPCRouter, limitedNonDemoProcedure, nonDemoProcedure, protectedProcedure } from "../trpc";
 
 /** Invite previews and joins take a secret from the client, so they are limited like a login. */
 const JOIN_LIMIT = { max: 10, windowMs: 60_000 };
@@ -78,7 +78,7 @@ export const householdRouter = createTRPCRouter({
     };
   }),
 
-  rename: protectedProcedure.input(householdRenameInput).mutation(async ({ ctx, input }) => {
+  rename: nonDemoProcedure.input(householdRenameInput).mutation(async ({ ctx, input }) => {
     await requireOwner(ctx);
     await ctx.db.update(households).set({ name: input.name }).where(eq(households.id, ctx.scope.householdId));
     return { name: input.name };
@@ -88,7 +88,7 @@ export const householdRouter = createTRPCRouter({
    * A new invite link for the owner to send. The secret token is returned once and never stored (only its hash is), so
    * it can't be shown again: create another if it is lost.
    */
-  createInvite: limitedProcedure("household.createInvite", INVITE_LIMIT).input(householdInviteInput).mutation(async ({ ctx, input }) => {
+  createInvite: limitedNonDemoProcedure("household.createInvite", INVITE_LIMIT).input(householdInviteInput).mutation(async ({ ctx, input }) => {
     await requireOwner(ctx);
     const { userId, householdId } = ctx.scope;
     const now = new Date();
@@ -130,7 +130,7 @@ export const householdRouter = createTRPCRouter({
     return { id: invite!.id, token, expiresAt, emailed };
   }),
 
-  revokeInvite: protectedProcedure.input(idInput).mutation(async ({ ctx, input }) => {
+  revokeInvite: nonDemoProcedure.input(idInput).mutation(async ({ ctx, input }) => {
     await requireOwner(ctx);
     const revoked = await ctx.db
       .update(householdInvites)
@@ -142,7 +142,7 @@ export const householdRouter = createTRPCRouter({
   }),
 
   /** What the join page shows before someone accepts: whose household it is, and whether this account can join. */
-  previewInvite: limitedProcedure("household.previewInvite", JOIN_LIMIT).input(householdTokenInput).query(async ({ ctx, input }) => {
+  previewInvite: limitedNonDemoProcedure("household.previewInvite", JOIN_LIMIT).input(householdTokenInput).query(async ({ ctx, input }) => {
     const invite = await findInvite(ctx.db, input.token);
     if (!invite || inviteState(invite, new Date()) !== "valid") {
       throw new TRPCError({ code: "NOT_FOUND", message: "This invite link isn't valid any more. Ask for a new one." });
@@ -157,12 +157,12 @@ export const householdRouter = createTRPCRouter({
     return { householdName: household!.name, ownerName: household!.ownerName, canJoin: problems.length === 0, problems };
   }),
 
-  join: limitedProcedure("household.join", JOIN_LIMIT).input(householdTokenInput).mutation(({ ctx, input }) =>
+  join: limitedNonDemoProcedure("household.join", JOIN_LIMIT).input(householdTokenInput).mutation(({ ctx, input }) =>
     joinHousehold(ctx.db, ctx.scope.userId, ctx.scope.householdId, input.token, new Date()),
   ),
 
   /** Leave a shared household. Your own accounts and their transactions come with you to a new household. */
-  leave: protectedProcedure.mutation(async ({ ctx }) => {
+  leave: nonDemoProcedure.mutation(async ({ ctx }) => {
     const { userId, householdId } = ctx.scope;
     if ((await memberCount(ctx.db, householdId)) <= 1) throw new TRPCError({ code: "BAD_REQUEST", message: "You are the only person in your household." });
     if ((await roleOf(ctx.db, userId)) === "owner") {
@@ -172,7 +172,7 @@ export const householdRouter = createTRPCRouter({
   }),
 
   /** The owner removes someone. They keep their own accounts and transactions, in a household of their own. */
-  removeMember: protectedProcedure.input(householdMemberInput).mutation(async ({ ctx, input }) => {
+  removeMember: nonDemoProcedure.input(householdMemberInput).mutation(async ({ ctx, input }) => {
     await requireOwner(ctx);
     const member = await findOtherMember(ctx, input.userId);
     await moveMemberOut(ctx.db, member.userId, ctx.scope.householdId, member.name);
@@ -180,7 +180,7 @@ export const householdRouter = createTRPCRouter({
   }),
 
   /** Makes another member the owner; the caller becomes a member. */
-  transferOwnership: protectedProcedure.input(householdMemberInput).mutation(async ({ ctx, input }) => {
+  transferOwnership: nonDemoProcedure.input(householdMemberInput).mutation(async ({ ctx, input }) => {
     await requireOwner(ctx);
     const member = await findOtherMember(ctx, input.userId);
     await inTransaction(ctx.db, async (tx) => {

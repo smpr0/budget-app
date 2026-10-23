@@ -4,10 +4,10 @@ import type { RouterOutputs } from "@budget/api";
 import { ACCOUNT_TYPE_LABELS } from "@budget/core";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { LandmarkIcon, RefreshCwIcon } from "lucide-react";
-import { useEffect, useState } from "react";
-import { usePlaidLink } from "react-plaid-link";
+import { useState } from "react";
 import { toast } from "sonner";
 
+import { usePlaidConnect } from "@/components/bank/use-plaid-connect";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -18,35 +18,7 @@ import { useTRPC } from "@/trpc/react";
 
 type Connection = RouterOutputs["bank"]["list"][number];
 
-/** What Plaid Link is being opened for: a new bank, or signing in again to an existing connection. */
-type LinkRequest = { token: string; itemId: string | null };
-
 const formatWhen = (date: Date) => new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(date);
-
-/**
- * Opens Plaid Link as soon as it is ready, then reports how it ended. It exists as its own component because the Plaid
- * hook needs the link token when it starts: this only mounts after a token has been fetched.
- */
-function PlaidLauncher({
-  token,
-  onSuccess,
-  onClose,
-}: {
-  token: string;
-  onSuccess: (publicToken: string) => void;
-  onClose: () => void;
-}) {
-  const { open, ready } = usePlaidLink({
-    token,
-    // A missing public token means Link finished without connecting anything: treat it like closing the window.
-    onSuccess: (publicToken) => (publicToken ? onSuccess(publicToken) : onClose()),
-    onExit: onClose,
-  });
-  useEffect(() => {
-    if (ready) open();
-  }, [ready, open]);
-  return null;
-}
 
 function StatusBadge({ status }: { status: Connection["status"] }) {
   if (status === "ok") return <Badge variant="secondary">Connected</Badge>;
@@ -60,25 +32,9 @@ export function BankConnectionsCard() {
   const status = useQuery(trpc.bank.status.queryOptions());
   const connections = useQuery(trpc.bank.list.queryOptions());
 
-  const [link, setLink] = useState<LinkRequest | null>(null);
   const [disconnecting, setDisconnecting] = useState<Connection | null>(null);
   const [syncingId, setSyncingId] = useState<string | null>(null);
 
-  const linkToken = useMutation(
-    trpc.bank.linkToken.mutationOptions({
-      onError: (e) => toast.error(e.message),
-    }),
-  );
-  const exchange = useMutation(
-    trpc.bank.exchange.mutationOptions({
-      onSuccess: (result) => {
-        refresh();
-        if (result.synced) toast.success("Bank connected");
-        else toast.warning("Bank connected, but the first sync didn't finish. Press Sync now to try again.");
-      },
-      onError: (e) => toast.error(e.message),
-    }),
-  );
   const sync = useMutation(
     trpc.bank.sync.mutationOptions({
       onSuccess: (result) => {
@@ -103,24 +59,9 @@ export function BankConnectionsCard() {
     }),
   );
 
-  function startLink(itemId: string | null) {
-    linkToken.mutate(itemId ? { itemId } : undefined, {
-      onSuccess: ({ linkToken: token }) => setLink({ token, itemId }),
-    });
-  }
-
-  function onLinkSuccess(publicToken: string) {
-    const request = link;
-    setLink(null);
-    if (request?.itemId) {
-      // Signing in again to an existing connection: there is no new token to store, just pick up where it left off.
-      sync.mutate({ id: request.itemId });
-    } else {
-      exchange.mutate({ publicToken });
-    }
-  }
-
-  const busy = linkToken.isPending || exchange.isPending || link !== null;
+  const connect = usePlaidConnect({ onReconnected: (id) => sync.mutate({ id }) });
+  const startLink = connect.start;
+  const busy = connect.busy;
 
   return (
     <Card>
@@ -202,14 +143,14 @@ export function BankConnectionsCard() {
 
             <div>
               <Button disabled={busy || !status.data.configured} onClick={() => startLink(null)}>
-                {linkToken.isPending || exchange.isPending ? "Connecting…" : "Connect a bank"}
+                {connect.connecting ? "Connecting…" : "Connect a bank"}
               </Button>
             </div>
           </>
         )}
       </CardContent>
 
-      {link && <PlaidLauncher token={link.token} onSuccess={onLinkSuccess} onClose={() => setLink(null)} />}
+      {connect.launcher}
 
       <ConfirmDialog
         open={disconnecting !== null}

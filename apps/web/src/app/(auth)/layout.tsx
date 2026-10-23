@@ -10,7 +10,9 @@ import { getSession } from "@/lib/session";
  * exists, and a stale cookie must not trap a person away from /sign-in), so the real check is here.
  */
 async function RedirectIfSignedIn() {
-  if (await getSession()) redirect("/dashboard");
+  // A demo user may still sign in or sign up: that replaces the demo.
+  const session = await getSession();
+  if (session && !session.user.isAnonymous) redirect("/dashboard");
   return null;
 }
 

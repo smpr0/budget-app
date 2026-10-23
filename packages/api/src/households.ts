@@ -9,6 +9,8 @@ import {
   categoryGroups,
   count,
   eq,
+  equityCompanies,
+  equityGrants,
   goalAccounts,
   goalAllocations,
   debtSettings,
@@ -157,6 +159,12 @@ export async function moveMemberOut(db: Database, userId: string, fromHouseholdI
     }
 
     await tx.update(accounts).set({ householdId: newId }).where(inArray(accounts.id, accountIds));
+    const movingCompanies = await tx.select({ id: equityCompanies.id }).from(equityCompanies).where(inArray(equityCompanies.accountId, accountIds));
+    if (movingCompanies.length > 0) {
+      const companyIds = movingCompanies.map((company) => company.id);
+      await tx.update(equityCompanies).set({ householdId: newId }).where(inArray(equityCompanies.id, companyIds));
+      await tx.update(equityGrants).set({ householdId: newId }).where(inArray(equityGrants.companyId, companyIds));
+    }
     await tx.update(debtSettings).set({ householdId: newId }).where(and(eq(debtSettings.householdId, fromHouseholdId), inArray(debtSettings.accountId, accountIds)));
     if (transactionIds.length > 0) {
       await tx.update(transactions).set({ householdId: newId }).where(inArray(transactions.id, transactionIds));

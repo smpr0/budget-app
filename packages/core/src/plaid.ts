@@ -43,7 +43,7 @@ export function mapPlaidAccountType(type: string | null | undefined, subtype: st
     case "credit":
       return "credit_card";
     case "loan":
-      return "loan";
+      return sub === "mortgage" ? "mortgage" : "loan";
     case "investment":
     case "brokerage":
       return "investment";

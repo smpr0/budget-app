@@ -210,6 +210,9 @@ export function RefreshAllButton() {
     sync.mutate();
   }
 
+  // Demo users can't connect banks, so there is nothing to refresh.
+  if (status.data?.demo) return null;
+
   return (
     <Button variant="outline" aria-label="Refresh all banks" title={reason ?? "Sync every linked bank"} disabled={!!reason || sync.isPending} onClick={onClick}>
       {sync.isPending ? <Loader2Icon className="animate-spin" data-icon="inline-start" /> : <RefreshCwIcon data-icon="inline-start" />}

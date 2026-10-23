@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 
 import { Brand } from "@/components/brand";
+import { DemoBanner } from "@/components/demo/demo-banner";
 import { AppSidebar } from "@/components/app-shell/app-sidebar";
 import { MobileTabBar } from "@/components/app-shell/mobile-tab-bar";
 import { UserMenu, UserMenuSkeleton } from "@/components/app-shell/user-menu";
@@ -31,6 +32,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
             <ThemeToggle />
           </div>
         </header>
+        <Suspense fallback={null}>
+          <DemoBanner />
+        </Suspense>
         <div className="flex flex-1 flex-col gap-6 p-4 pb-24 md:p-6 md:pb-6">{children}</div>
       </SidebarInset>
       <Suspense fallback={null}>

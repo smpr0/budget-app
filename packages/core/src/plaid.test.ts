@@ -74,7 +74,8 @@ describe("mapPlaidAccountType", () => {
 
   it("maps credit, loan and investment", () => {
     expect(mapPlaidAccountType("credit", "credit card")).toBe("credit_card");
-    expect(mapPlaidAccountType("loan", "mortgage")).toBe("loan");
+    expect(mapPlaidAccountType("loan", "mortgage")).toBe("mortgage");
+    expect(mapPlaidAccountType("loan", "student")).toBe("loan");
     expect(mapPlaidAccountType("investment", "401k")).toBe("investment");
     expect(mapPlaidAccountType("brokerage", null)).toBe("investment");
   });
