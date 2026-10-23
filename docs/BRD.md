@@ -364,14 +364,15 @@ The product needs 15 modules; aggregation, transactions, budgets and collaborati
 
 | ID | Status | What exists | Still open |
 | --- | --- | --- | --- |
-| BUD-1 | Partly | Category budgeting only. **Flex budgeting is in progress on `feat/budget-flex`** and will update this section, the screenshots and the budget flow when it merges. | Flex (fixed / flexible / non-monthly) and the style switch. |
-| BUD-2 | Done | Monthly amount per expense category, carried forward until a later month changes it; "Undo this month's change" (`packages/core/src/budgets.test.ts`). | Budget per group. |
-| BUD-3 | Done | Per-category rollover of unspent or overspent money. |  |
-| BUD-4 | Done | Progress bars, remaining, over-budget in words and colour; goals line. |  |
-| BUD-5 | Not built |  | Suggestions from past spending. |
-| BUD-6 | Partly | Left = budgeted − spent − goals; spending outside the budget is shown. | Planned income. |
+| BUD-1 | Done (web) | Flex and Category systems with a switch in Budget Settings; Flex buckets Fixed / Flexible / Non-monthly (`packages/core/src/budget-plan.test.ts`, `packages/api/src/budget-flex.test.ts`). | Phone: setup and switching are web-only. |
+| BUD-2 | Done | Monthly amount per category carried forward until a later month changes it; "this month only" or "all future months" (`packages/core/src/budgets.test.ts`). | Budget per group. |
+| BUD-3 | Done | Per-category rollover; the flexible number can roll over too. | Flex rollover of a single bucket per category. |
+| BUD-4 | Done | Progress, remaining, over-budget in words and colour; goals line. | |
+| BUD-5 | Done (web) | Recalculate default budgets (last 3 full months, nearest $5) and suggestions in the walkthrough. | |
+| BUD-6 | Done (web) | Planned income and Left to budget; "Over-allocated" when negative. | |
+| BUD-7 to BUD-10 | Done (web) | Settings, walkthrough, Month / Year / Decade views, moving a category between buckets (added by the budget change; criteria AC-BUD-6 to AC-BUD-10 below). | Non-monthly accumulated balance (rule 3), "Add group" in the walkthrough. |
 
-The budget screenshots and the budget flow ([flow 10](flows.md#10-budgeting)) are completed by the budget rebuild's own change; until then they describe `main` only.
+**Screens:** [month](screenshots/budget-month.png) · [month, phone](screenshots/budget-month-mobile.png), [settings](screenshots/budget-settings.png), walkthrough ([system](screenshots/budget-walkthrough-system.png), [income](screenshots/budget-walkthrough-income.png), [fixed](screenshots/budget-walkthrough-fixed.png), [summary](screenshots/budget-walkthrough-summary.png)), [year](screenshots/budget-year.png), [decade](screenshots/budget-decade.png) · [phone](screenshots/budget-decade-mobile.png). Flow: [budgeting](flows.md#10-budgeting).
 
 **User stories**
 
@@ -1064,7 +1065,7 @@ Aggregator names are examples; providers are chosen during vendor selection.
 | Goal | type (save, payoff), target, date, linked accounts |
 | Holding / security | symbol, quantity, cost basis, price |
 
-**Data model as built** (Postgres via Drizzle; migrations `0000` to `0015` in `packages/db/drizzle`; details in [`ARCHITECTURE.md`](ARCHITECTURE.md))
+**Data model as built** (Postgres via Drizzle; migrations `0000` to `0016` in `packages/db/drizzle`; details in [`ARCHITECTURE.md`](ARCHITECTURE.md))
 
 | Table | Purpose | Migration |
 | --- | --- | --- |
@@ -1084,6 +1085,7 @@ Aggregator names are examples; providers are chosen during vendor selection.
 | `accounts.credit_limit_cents`, `real_estate` account type | Credit utilization and real estate | 0013 |
 | `transactions.reviewed_at` | Review status | 0014 |
 | `saved_reports` | Saved Reports per person | 0015 |
+| `budget_settings`, `category_flex_buckets`, `flex_budgets` | Budget system (Flex or Category), default edit scope, each category's Flex bucket, and the flexible amount per month | 0016 |
 
 Differences from the entity list above: a household has an owner or member role (no advisor); `Connection` is `plaid_items`; there are no tags, holdings, securities, or stored net-worth snapshots (history is computed); the Account has `is_private` and `credit_limit_cents` instead of "hidden" and "include in net worth".
 
@@ -1120,7 +1122,7 @@ Each phase starts only when the gate before it is met; phases are ordered, not d
 | 1 | Foundation: app shell, Postgres, auth, tRPC, CI | Done; Vercel deploy pending |
 | 2 | Accounts, manual transactions, categories | Done |
 | 3 | Transactions: filters, bulk edit, CSV import, rules, transfers, splits | Done (the toolbar, detail panel and Edit multiple were reworked since) |
-| 4 | Budgets with rollover | Done; **Flex budgeting and a walkthrough are in progress on `feat/budget-flex`** |
+| 4 | Budgets with rollover | Done, then rebuilt: Flex and Category budgets, Settings, setup walkthrough, Year and Decade views (web; the phone keeps the category screen) |
 | 5 | Dashboard and reports | Done, since extended: customizable dashboard, Cash Flow page and drill-down, four-tab Reports with saved reports |
 | 6 | Mobile app (Expo) | Built and checked by tests and a bundle export; **not yet run on a real iPhone** |
 | 7 | Bank sync (Plaid) | Sandbox done; real banks, webhooks, scheduled sync wait for the deploy |
@@ -1275,7 +1277,7 @@ Each goal states its status and the monthly amount needed. The recurring list sh
 
 One card per decision on the review screen: "Looks right" confirms in one tap, "Change" opens the category picker, and the suggested category and split are chips under the amount. Screens use the same numbers as desktop.
 
-**As built: screenshot index.** Every implemented screen, at desktop width (about 1440 px, "desktop") and phone width (375 px, "phone"), with the local test account and Plaid sandbox data and no private data. The budget screens are left to the budget rebuild's own change.
+**As built: screenshot index.** Every implemented screen, at desktop width (about 1440 px, "desktop") and phone width (375 px, "phone"), with the local test account and Plaid sandbox data and no private data. The Budget screens were added by the budget change (they are listed under Budget below; the Year and Decade views and the walkthrough steps have a desktop image only, and Month and Decade have a phone one).
 
 | Area | Screen | Screenshots | Requirement |
 | --- | --- | --- | --- |
@@ -1305,6 +1307,10 @@ One card per decision on the review screen: "Looks right" confirms in one tap, "
 | Transactions | transactions detail panel | [desktop](screenshots/transactions-detail-panel.png) · [phone](screenshots/transactions-detail-panel-mobile.png) | TXN-11 to TXN-14 |
 | Transactions | transactions edit multiple | [desktop](screenshots/transactions-edit-multiple.png) · [phone](screenshots/transactions-edit-multiple-mobile.png) | TXN-11 to TXN-14 |
 | Transactions | transactions import | [desktop](screenshots/transactions-import.png) · [phone](screenshots/transactions-import-mobile.png) | TXN-11 to TXN-14 |
+| Budget | budget month | [desktop](screenshots/budget-month.png) · [phone](screenshots/budget-month-mobile.png) | BUD-1 to BUD-10 |
+| Budget | budget settings | [desktop](screenshots/budget-settings.png) · no phone version | BUD-7 |
+| Budget | budget walkthrough (system, income, fixed, summary) | [system](screenshots/budget-walkthrough-system.png) · [income](screenshots/budget-walkthrough-income.png) · [fixed](screenshots/budget-walkthrough-fixed.png) · [summary](screenshots/budget-walkthrough-summary.png) | BUD-8 |
+| Budget | budget year and decade | [year](screenshots/budget-year.png) · [decade](screenshots/budget-decade.png) · [decade, phone](screenshots/budget-decade-mobile.png) | BUD-9 |
 | Cash flow | cash flow main | [desktop](screenshots/cash-flow-main.png) · [phone](screenshots/cash-flow-main-mobile.png) | CF-1 to CF-3 |
 | Cash flow | cash flow sankey | [desktop](screenshots/cash-flow-sankey.png) · [phone](screenshots/cash-flow-sankey-mobile.png) | CF-1 to CF-3 |
 | Cash flow | cash flow filters | [desktop](screenshots/cash-flow-filters.png) · [phone](screenshots/cash-flow-filters-mobile.png) | CF-1 to CF-3 |

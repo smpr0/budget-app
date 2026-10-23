@@ -224,22 +224,33 @@ flowchart TD
 
 ## 10. Budgeting
 
-Requirements: BUD-2 to BUD-4, BUD-6. Screens: none yet in this branch. **The Budget page is being rebuilt on `feat/budget-flex` (flex budgets, walkthrough); that change updates this flow, the BRD section 4.5 and the budget screenshots.** What is on `main`:
+Requirements: BUD-1 to BUD-10. Screens: [month](screenshots/budget-month.png), [settings](screenshots/budget-settings.png), walkthrough ([system](screenshots/budget-walkthrough-system.png), [income](screenshots/budget-walkthrough-income.png), [fixed](screenshots/budget-walkthrough-fixed.png), [summary](screenshots/budget-walkthrough-summary.png)), [year](screenshots/budget-year.png), [decade](screenshots/budget-decade.png). The step-by-step wording of the walkthrough and the Settings actions is in BRD section 4.5 (rules 10 to 15); this is the overview.
 
-1. Budget → pick the month.
-2. Tap an expense category → set its monthly amount and optional rollover; it applies from that month onward and carries forward until changed.
-3. "Undo this month's change" goes back to the earlier amount.
-4. The page shows budgeted, spent, goals set aside and left (= budgeted − spent − goals), with progress bars; over-budget is shown in words as well as colour.
+1. A household with no setting yet uses the Category budget with "all future months". Budget → Settings (or the walkthrough) chooses **Flex** or **Category**; switching keeps every amount.
+2. **Walkthrough** (optional, started from Settings): confirm income, choose Flex or Category, review expenses by bucket (Fixed, Non-monthly, Flexible) with amounts suggested from the last 3 full months, then a summary. Nothing is saved until the last step ("View my budget"); leaving earlier asks to confirm if anything changed.
+3. **Month view:** pick the month; set an amount per category (Flex: Fixed and Non-monthly amounts plus one flexible number); choose whether the edit applies "this month only" or "all future months" (the Settings default can be overridden per edit); optional rollover.
+4. The page shows planned income, planned expenses, Left to budget (green when positive; "Over-allocated" when negative) and spent against planned; goals set aside lower Left.
+5. A category can be moved between the Fixed, Non-monthly and Flexible buckets.
+6. **Year and Decade views** show the planned amounts, one column per month or per year.
+7. Settings also has **Recalculate default budgets** (replaces amounts from this month on with 3-month averages, after a confirmation) and **Clear all budget values** (after a confirmation).
 
 ```mermaid
 flowchart TD
-  A["Open Budget, choose month"] --> B["Tap a category"]
-  B --> C["Set amount and rollover"]
-  C --> D["Applies from this month forward"]
-  D --> E["Progress bars and Left update"]
-  E --> F{"Change of mind?"}
-  F -- "Yes" --> G["Undo this month's change"]
-  G --> E
+  A["Open Budget"] --> B{"First time?"}
+  B -- "Yes" --> C["Optional walkthrough: income, system, expenses, summary"]
+  B -- "No" --> D["Month view"]
+  C --> E{"Finish with View my budget?"}
+  E -- "Exit early" --> F["Confirm, nothing saved"]
+  E -- "Yes" --> D
+  F --> D
+  D --> G["Edit an amount"]
+  G --> H{"Apply to"}
+  H --> I["This month only"]
+  H --> J["All future months"]
+  I --> K["Left to budget updates"]
+  J --> K
+  D --> L["Settings: system, recalculate, clear"]
+  D --> M["Year or Decade view"]
 ```
 
 ## 11. Create a goal
