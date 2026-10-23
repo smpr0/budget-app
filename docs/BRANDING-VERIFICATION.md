@@ -41,3 +41,14 @@ Machine-readable evidence: [screens](screenshots/fire-review-results.json), [int
 Additional phone navigation: [dark phone](screenshots/fire-navigation-dark-mobile.png).
 
 Other screenshots remain historical feature/scenario references; only this index is evidence for the current FIRE theme. Financial behavior and permissions were not changed by this rebrand.
+
+## Latest-main integration and Demo verification
+
+Merged main through f7cf256 before publishing the branding changes, preserving Demo mode, its access restrictions, and the new account/company equity features. The CSS merge retains the new other-liabilities chart token alongside the subtle green palette.
+
+- Final lint and TypeScript checks passed across the workspace.
+- All 1,327 tests passed across the packages; 11 opt-in mobile integration tests remain skipped. The API suite passed all 605 tests with two workers after the default parallel run exhausted local database setup capacity.
+- Production build passed using the direct Node launcher with Demo enabled only for local review.
+- Production-preview browser checks passed for Demo entry, a fully populated dashboard, restricted settings, and the subtle green surface color at 1440 px and 375 px. No horizontal overflow or browser page errors. This focused check does not exercise every Demo action.
+
+Refreshed Demo captures: [landing](screenshots/demo-landing.png), [phone landing](screenshots/demo-landing-mobile.png), [dashboard](screenshots/demo-dashboard.png), [phone dashboard](screenshots/demo-dashboard-mobile.png), [settings](screenshots/demo-settings.png), [phone settings](screenshots/demo-settings-mobile.png). [Machine-readable results](screenshots/demo-branding-results.json).
