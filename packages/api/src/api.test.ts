@@ -814,9 +814,13 @@ describe("budgets", () => {
     expect(find(await a.budget.month({ month: "2026-03" }), groceries.id).progress?.spentCents).toBe(7_500);
   });
 
-  it("only budgets expense categories and validates input", async () => {
-    const { a, groceries, paycheck } = await seed();
-    await expect(a.budget.set({ categoryId: paycheck.id, month: "2026-03", amountCents: 100, rollover: false })).rejects.toMatchObject({
+  it("budgets income and expense categories (never transfers) and validates input", async () => {
+    const { a, groceries, paycheck, findCategory } = await seed();
+    await a.budget.set({ categoryId: paycheck.id, month: "2026-03", amountCents: 100, rollover: true });
+    const income = (await a.budget.plan({ month: "2026-03" })).groups.flatMap((g) => g.categories).find((c) => c.categoryId === paycheck.id);
+    expect(income).toMatchObject({ plannedCents: 100, rollover: false });
+    const transfer = await findCategory(a, "Transfer");
+    await expect(a.budget.set({ categoryId: transfer.id, month: "2026-03", amountCents: 100, rollover: false })).rejects.toMatchObject({
       code: "BAD_REQUEST",
     });
     await expect(a.budget.set({ categoryId: groceries.id, month: "2026-13", amountCents: 100, rollover: false })).rejects.toThrow();
