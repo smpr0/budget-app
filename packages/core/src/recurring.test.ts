@@ -193,6 +193,7 @@ describe("detectRecurring", () => {
     expect(found).toHaveLength(1);
     expect(found[0]).toMatchObject({
       merchantKey: "spotify",
+      firstDate: "2026-01-03",
       frequency: "monthly",
       expectedAmountCents: -1199,
       variable: false,

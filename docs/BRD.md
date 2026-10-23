@@ -484,20 +484,28 @@ The product needs 15 modules; aggregation, transactions, budgets and collaborati
 | REC-3 | Confirm, edit or dismiss a detected recurring item; add one manually | M |
 | REC-4 | Credit-card and loan statement balances and due dates where the aggregator provides them | S |
 | REC-5 | Alert on price increases and new subscriptions | S |
+| REC-6 | Monthly page: income, expenses and credit card progress, Upcoming and Complete lists with totals, month navigation, List or Calendar view | M |
+| REC-7 | All recurring page: groups by status, category or frequency, and Filters (type, payment account, categories, frequency, name) | M |
+| REC-8 | Per date: Mark as paid, Skip this month, undo, view transactions, stop tracking, delete | M |
+| REC-9 | Manage recurring: find merchants in my accounts, search for a merchant, add one by hand, open synced accounts | M |
 
 **Status as built** (Done, Partly, Not built, Deliberately not built)
 
 | ID | Status | What exists | Still open |
 | --- | --- | --- | --- |
 | REC-1 | Done | Detection of 3+ charges at a regular interval within 10% (bills and income), scan on opening and on demand; idempotent and user-scoped (`packages/core/src/recurring.test.ts`, `packages/api/src/recurring.test.ts`). |  |
-| REC-2 | Partly | Tracked list with Overdue / Due / Paid / Upcoming, summary tiles and a dashboard widget for what is still due this month. | Calendar view; 14-day look-ahead list. |
+| REC-2 | Done | Monthly tab with a month calendar (Sunday first; upcoming blue, paid gold with a check, overdue red with a warning icon, today circled; on a phone each day shows a count and tapping it lists the day's items), Overdue / Due / Paid / Upcoming status, and a dashboard widget for what is still due this month. | A 14-day look-ahead list. |
 | REC-3 | Done | Track, Dismiss (never suggested again, can be brought back), add by hand, edit, stop tracking, remove. |  |
-| REC-4 | Not built |  | Statement balances and due dates. |
+| REC-4 | Not built |  | Statement balances and due dates. Credit report linking and credit score are deliberately not part of this app. |
 | REC-5 | Partly | Price-change notice (> $1 and > 5%) until "Got it"; possibly-cancelled flag. | Push or email alerts; new-subscription and free-trial alerts. |
+| REC-6 | Done | October 2026 style title with previous / next, Today and a List / Calendar switch; a strip of Income, Expenses and Credit cards (total, progress bar, paid, remaining; "Add recurring income" while there is none); collapsible Upcoming (Date, Payment Account, Category, Amount; overdue in orange with a warning icon, the word Overdue and "(7 days ago)") and Complete (paid date and amount actually paid, check mark) lists, each with a Total bar of Income / Credit cards / Expenses; a Skipped list. Tables scroll inside their card on a phone. Core logic: `packages/core/src/recurring-month.ts`; API `recurring.month`. |  |
+| REC-7 | Done | Tabs Monthly and All recurring; All recurring is a grouped table (By status: Active and Stopped, By category, By frequency) with Next Due Date, Payment Account, Category, Amount and a row menu; Filters panel (popover, full-screen on phones) with Type, Payment account, Categories, Frequency and Name, "N filters selected", Clear, Cancel, Apply. Filters also narrow the Monthly tab and its totals. | Paused items. |
+| REC-8 | Done | Row menu: Edit, Mark as paid (this date; the item moves on and scans never undo it), Skip this month, Undo, View transactions (Transactions searched for the name), Stop tracking, Track again, Delete. | |
+| REC-9 | Done | "Manage recurring": Manage your synced accounts (opens Accounts), Add a recurring merchant manually (name, type, amount, repeats weekly / every 2 weeks / twice a month / monthly / every 3 months / yearly, start date, payment account, category), Find recurring merchants in your accounts (the scan, with a "Finding recurring merchants…" toast, results under "Found for you"), and Search for a merchant (3 characters or more; merchants that repeat; add one). | |
 
-**Acceptance criteria check.** AC-REC-1 met (tests build dates relative to today). AC-REC-2 partly met (the item updates and shows "Price up"; no alert is sent). AC-REC-3 met (overdue three days after the expected date). AC-REC-4 partly met (appears in the list; no calendar).
+**Acceptance criteria check.** AC-REC-1 met (tests build dates relative to today). AC-REC-2 partly met (the item updates and shows "Price up"; no alert is sent). AC-REC-3 met (overdue three days after the expected date). AC-REC-4 met (the calendar and the list show it). AC-REC-5 to AC-REC-8 met (`packages/core/src/recurring-month.test.ts`, `packages/api/src/recurring-month.test.ts`).
 
-**Screens:** recurring-list: [desktop](screenshots/recurring-list.png) · [phone](screenshots/recurring-list-mobile.png); recurring-add: [desktop](screenshots/recurring-add.png) · [phone](screenshots/recurring-add-mobile.png). Flow: [track a recurring bill](flows.md#12-track-a-recurring-bill).
+**Screens:** recurring-monthly: [desktop](screenshots/recurring-monthly.png) · [phone](screenshots/recurring-monthly-mobile.png); recurring-calendar: [desktop](screenshots/recurring-calendar.png) · [phone](screenshots/recurring-calendar-mobile.png); recurring-all: [desktop](screenshots/recurring-all.png) · [phone](screenshots/recurring-all-mobile.png); recurring-filters: [desktop](screenshots/recurring-filters.png) · [phone](screenshots/recurring-filters-mobile.png); recurring-manage: [desktop](screenshots/recurring-manage.png) · [phone](screenshots/recurring-manage-mobile.png). The earlier recurring-list and recurring-add screens are replaced by these. Flows: [track a recurring bill](flows.md#12-track-a-recurring-bill), [add, find and pay recurring items](flows.md#12b-recurring-month-add-find-and-mark-paid). The design follows the Monarch Money Recurring page; its credit report linking screens are out of scope.
 
 **User stories**
 
@@ -515,6 +523,10 @@ The product needs 15 modules; aggregation, transactions, budgets and collaborati
 5. A price change is a new amount differing by more than $1 and 5% from the previous amount for a confirmed item.
 6. Recurring income (paychecks) is tracked the same way and feeds forecasting.
 7. Statement balance and due date come from the aggregator's liability data when available; otherwise the user can enter the due day.
+8. Dates in a month are counted from the item's next date: weekly and every 2 weeks fall every 7 or 14 days (4 to 5, or 2 to 3 times a month); twice a month falls on its day and the day 15 apart (clamped in short months); monthly on the same day (clamped); every 3 months and yearly only in their months. Nothing is shown before the item's start date (the oldest payment recognised, or the first date typed).
+9. Each date has one status: paid (a matching transaction from the household's visible accounts, each transaction settling one date, or marked paid by hand), skipped, overdue (3 or more days past), due (within 7 days ahead or up to 2 days past) or upcoming. Marking a date paid or skipped moves the item to its next date; undo takes it back.
+10. Summary blocks: **Credit cards** are items whose category is Transfer and that pay one of the person's credit card accounts (the name matches the account's name or its last digits, or the item is charged to a credit card account); **Expenses** and **Income** are all other items by direction (a subscription charged to a card is an expense); plain transfers are listed but not counted. A block's total is what was paid plus what is still expected; skipped dates count nowhere.
+11. Items tied to another member's private account are hidden, and transactions in it never settle a date for anyone else.
 
 **Acceptance criteria**
 
@@ -524,6 +536,10 @@ The product needs 15 modules; aggregation, transactions, budgets and collaborati
 | AC-REC-2 | A confirmed $15.49 Netflix bill | A $17.99 Netflix charge posts | The item updates to $17.99 and a price-increase alert is sent |
 | AC-REC-3 | Rent due on the 1st | No matching transaction by the 4th | It shows as overdue on the calendar and dashboard |
 | AC-REC-4 | A user adds a yearly bill manually | Its date arrives | It appears on the calendar for that month and in the upcoming list 14 days ahead |
+| AC-REC-5 | A weekly item and a yearly item | The user opens a month | The weekly one has 4 or 5 dates and the yearly one appears only in its own month |
+| AC-REC-6 | An upcoming $65 bill | The user chooses Mark as paid | It moves to Complete with the check mark, the Upcoming total drops by $65, and a scan does not undo it |
+| AC-REC-7 | A transfer item named like a credit card account | The month opens | It counts under Credit cards, not Expenses |
+| AC-REC-8 | Filters Type = Expense applied | The user looks at either tab | Income items are hidden and the Monthly totals cover only what matches |
 
 **Edge cases**
 
@@ -1325,8 +1341,11 @@ One card per decision on the review screen: "Looks right" confirms in one tap, "
 | Reports | reports filters | [desktop](screenshots/reports-filters.png) · [phone](screenshots/reports-filters-mobile.png) | RPT-1, RPT-2, RPT-5 |
 | Reports | reports save | [desktop](screenshots/reports-save.png) · [phone](screenshots/reports-save-mobile.png) | RPT-1, RPT-2, RPT-5 |
 | Reports | reports saved menu | [desktop](screenshots/reports-saved-menu.png) · [phone](screenshots/reports-saved-menu-mobile.png) | RPT-1, RPT-2, RPT-5 |
-| Recurring and goals | recurring list | [desktop](screenshots/recurring-list.png) · [phone](screenshots/recurring-list-mobile.png) | REC-1 to REC-5 |
-| Recurring and goals | recurring add | [desktop](screenshots/recurring-add.png) · [phone](screenshots/recurring-add-mobile.png) | REC-1 to REC-5 |
+| Recurring and goals | recurring monthly (list) | [desktop](screenshots/recurring-monthly.png) · [phone](screenshots/recurring-monthly-mobile.png) | REC-2, REC-6 |
+| Recurring and goals | recurring monthly (calendar) | [desktop](screenshots/recurring-calendar.png) · [phone](screenshots/recurring-calendar-mobile.png) | REC-2, REC-6 |
+| Recurring and goals | recurring all (grouped table) | [desktop](screenshots/recurring-all.png) · [phone](screenshots/recurring-all-mobile.png) | REC-7, REC-8 |
+| Recurring and goals | recurring filters | [desktop](screenshots/recurring-filters.png) · [phone](screenshots/recurring-filters-mobile.png) | REC-7 |
+| Recurring and goals | recurring manage (Add recurring) | [desktop](screenshots/recurring-manage.png) · [phone](screenshots/recurring-manage-mobile.png) | REC-9 |
 | Recurring and goals | goals empty | [desktop](screenshots/goals-empty.png) · [phone](screenshots/goals-empty-mobile.png) | GOL-1 to GOL-3 |
 | Recurring and goals | goals new | [desktop](screenshots/goals-new.png) · [phone](screenshots/goals-new-mobile.png) | GOL-1 to GOL-3 |
 | Settings | settings profile | [desktop](screenshots/settings-profile.png) · [phone](screenshots/settings-profile-mobile.png) | SET-1 to SET-6 |

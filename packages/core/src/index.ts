@@ -26,3 +26,4 @@ export * from "./report-views";
 export * from "./checkbox-tree";
 export * from "./transaction-view";
 export * from "./transaction-edit";
+export * from "./recurring-month";

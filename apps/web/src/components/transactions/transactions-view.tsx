@@ -73,13 +73,14 @@ import { useUpdateTransaction } from "./use-update-transaction";
 /** `transaction.bulkUpdate` and `bulkDelete` accept this many ids at once. */
 const MAX_BULK = 200;
 
-export function TransactionsView() {
+/** `initialSearch` opens the list already searched (the Recurring page's "View transactions" link uses it). */
+export function TransactionsView({ initialSearch = "" }: { initialSearch?: string }) {
   const trpc = useTRPC();
   const router = useRouter();
   const refresh = useRefreshData();
-  const [filters, setFilters] = useState<TransactionFilterState>(EMPTY_TRANSACTION_FILTERS);
+  const [filters, setFilters] = useState<TransactionFilterState>({ ...EMPTY_TRANSACTION_FILTERS, search: initialSearch });
   const [sort, setSort] = useState<TransactionSort>("date_desc");
-  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(initialSearch !== "");
   const [selectMode, setSelectMode] = useState(false);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [bulkDeleting, setBulkDeleting] = useState(false);
