@@ -1,4 +1,52 @@
-# Features and API reference
+# FIRE — Features and API reference
+
+## FIRE brand and Ember theme
+
+Current visual evidence: [FIRE branding verification](BRANDING-VERIFICATION.md).
+
+**FIRE — Financial Independence** is the public identity. The tagline is **Build your freedom.**
+The promise is: budget with purpose, track your progress, and work toward financial independence.
+Independence means more choice over how users live and work; early retirement is optional. The descriptor is not a redefinition of the established FIRE acronym.
+
+The approved logo is an orange flame with a transparent dollar-sign cutout and matching orange FIRE wordmark on its right. Web landing, authentication and navigation, and native screen headers use the horizontal artwork. Browser, PWA and native install icons and native splash use the flame alone on charcoal (transparent foreground for adaptive icons). The dollar cutout reveals the surrounding surface in both themes. The Financial Independence descriptor remains separate text.
+Use confident typography, warm surfaces and restrained orange accents.
+Apply the identity on landing/authentication screens, app navigation, browser titles, install metadata,
+native app identity, email, recovery-code downloads and data-export readme.
+
+| Role | Ember light | Ember dark |
+| --- | --- | --- |
+| Background | Warm ivory `#FFF8EF` | Charcoal `#20242A` |
+| Card | `#FFFCF7` | `#292E35` |
+| Text | `#20242A` | `#FFF8EF` |
+| Decorative ember | `#C45D32` | `#C45D32` |
+| Primary action / link | Accessible ember `#B84F28` with white text | `#F19A70` with charcoal text |
+| Positive progress | Forest `#34785C` | `#82CCA5` |
+| Muted text | `#70665C` | `#C1B7AC` |
+| Warning / destructive | `#926000` / `#B42332` | `#E9BB68` / `#FF9099` |
+
+Semantic tokens control light/dark surfaces, controls, focus rings and positive states. Orange actions must not replace
+warning/error labels. Charts retain consistent entity colors (income blue, spending orange, net worth aqua), labels and
+table alternatives. Normal text and primary button labels must meet 4.5:1 contrast. No financial outcome or retirement date is guaranteed.
+
+Internal `@budget/*` packages, `budgetapp://` callback scheme, Expo slug, storage keys and existing records remain unchanged
+for compatibility. Existing 2FA enrollments keep working; new authenticator enrollments display FIRE.
+Forecasting and retirement calculations remain separate functional scope, not features introduced by this rebrand.
+
+
+
+**Forecasting planning:** [Forecasting implementation plan](FORECASTING-IMPLEMENTATION-PLAN.md) covers guided setup, account-based projections, scenarios, life events and comparison. Not implemented; release placement is undecided. This can use investment account balances and editable growth assumptions without the deferred holdings screen.
+
+**V1 scope:** the dedicated Investments screen, individual holdings and stock-growth tracking are deferred beyond V1. Existing investment account balances and the balance-only dashboard widget remain. The [Investments implementation plan](INVESTMENTS-IMPLEMENTATION-PLAN.md) is retained for future work.
+
+## Goals upgrade increment (October 2026)
+
+Goals has Save up and Pay down views. Save up adds dated dollar assignments/returns, visible account availability/shortfalls and assignment history. Assignments do not move real money or count as budget actuals. Remove percentage links before assigning dollars from an account. Dollar funds remain reserved through archive/completion until returned. Deleting a funding account folds assignments into saved separately; deleting a goal releases its claims. Member departure drops assignments on moved accounts.
+
+Pay down derives visible outstanding liabilities and saves APR, payment and inclusion. Planned/avalanche/snowball previews support monthly/one-time extras for accelerated strategies and freed-payment rollover. Interest is estimated monthly and rounded to cents; projections stop at 100 years. Zero-payment accounts are excluded. Simulations do not modify budgets or send payments.
+
+New `goal` procedures: `funds`, `activity({id})`, `allocate({goalId,accountId,amountCents,date,note})`, `debts`, `saveDebt({accountId,aprBps,paymentCents,included})`. Positive assignments add funds; negative returns release them. Today/past dates only. Export adds `goal-allocations.csv` and `debt-settings.csv`, filtered to visible accounts.
+
+Remaining Goals 3.0 work: transaction linking, spending/reconciliation, richer forecasts, monthly plan history, debt Save to Budget and native writes. See [implementation plan](GOALS-3-IMPLEMENTATION-PLAN.md).
 
 What is built, how it behaves, and which tRPC procedures back it. Architecture is in [`ARCHITECTURE.md`](ARCHITECTURE.md); working rules are in [`CLAUDE.md`](../CLAUDE.md).
 
@@ -241,3 +289,8 @@ The dashboard (`/dashboard`) is a set of widgets in two columns on wide screens 
 4. **Email follow-ups (after the deploy):** a verified sending domain (`EMAIL_FROM`), bill and sync alerts and an "export ready" link (they need scheduled jobs), and a "Forgot password?" link on the phone's sign-in. Also: require two-factor for a household, manage households on the phone, and a shared (not in-memory) rate limiter.
 
 Ideas not yet scheduled: merging a linked bank with accounts already imported by CSV, showing pending transactions, transfer detection between linked accounts, investment holdings, a custom date range and remembering the chosen range on Reports, an opt-in texture fill for the charts (for color-blind readers, print and forced-colors), a user time-zone setting (so "this month" isn't UTC), collapsing category groups on the Budget page, editing an existing rule in the UI, auto-detecting transfers in imports, handling a deleted account's orphaned transfer leg.
+
+
+Savings setup now offers named templates and optional target amounts. A target date requires a target amount. Open-ended savings show a balance without a progress percentage or automatic completion. Percentage tracking is an optional collapsed section; dollar-backed accounts cannot be selected there.
+
+Forecasting now has an initial /forecasting cash-flow scenario page. It reads visible account balances through account.list, accepts temporary monthly income/expense and cash-interest assumptions, and shows annual nominal cash, modeled net position and funding gaps. Liabilities and noncash assets remain fixed; the full scenario/event planner is not implemented.

@@ -1,4 +1,62 @@
-# User flows
+# FIRE — User flows
+
+## FIRE brand entry and appearance
+
+1. Open FIRE. The landing screen shows the orange flame with a transparent dollar cutout and orange FIRE wordmark on its right, Financial Independence and Build your freedom. Native headers show the same logo; install icons use the standalone flame.
+2. Choose Get started or Sign in; branded auth screens retain existing validation and two-factor behavior.
+3. After authentication, use FIRE navigation to reach existing accounts, budgets and goals.
+4. On web, use Toggle dark mode in the header or Settings to switch Ember light/dark. Native follows device appearance.
+
+```mermaid
+flowchart TD
+  A[FIRE landing] --> B{Get started or sign in}
+  B --> C[Authentication and optional two-factor]
+  C --> D[FIRE dashboard]
+  D --> E[Accounts, budgets and goals]
+  D --> F[Web appearance toggle]
+  F --> G[Ember light or dark]
+```
+
+Branding changes presentation; authentication, financial calculations and permissions retain their existing behavior.
+
+
+## Goal dollar assignments
+
+1. Open Goals → Save up; create a savings goal if needed.
+2. Expand View accounts to inspect available money. Percentage-linked accounts must be unlinked before dollar assignment.
+3. Choose the goal, funding account, Assign or Return, amount, today/past date, and optional note.
+4. Save. Insufficient availability/claim shows an error; success updates progress, available funds and assignment history without changing real account balances.
+5. To reuse money from a completed/archived goal, select that goal and Return. Deleting a goal releases claims; deleting an account preserves current progress as saved separately.
+
+```mermaid
+flowchart TD
+  A[Goals: Save up] --> B[Inspect available funds]
+  B --> C[Choose goal and account]
+  C --> D[Assign or return amount and date]
+  D --> E{Valid funds and visible account?}
+  E -->|No| F[Show error and correct input]
+  F --> D
+  E -->|Yes| G[Save event atomically]
+  G --> H[Refresh progress, availability and history]
+```
+
+## Debt payoff planning
+
+1. Open Goals → Pay down. Visible outstanding liabilities appear automatically.
+2. Enter APR (zero allowed), monthly principal/interest payment, and inclusion; save each account's details.
+3. Choose planned, avalanche or snowball. Accelerated strategies allow monthly and first-payment extras.
+4. Review estimated months/interest and per-account table. Missing-payment accounts are excluded; projections beyond 100 years have no finite payoff estimate.
+5. Adjust assumptions to compare scenarios. This does not update budget plans or execute payments; Save to Budget is still pending.
+
+```mermaid
+flowchart TD
+  A[Goals: Pay down] --> B[Visible outstanding liabilities]
+  B --> C[Save APR, payment and inclusion]
+  C --> D[Choose strategy and optional extras]
+  D --> E[Shared core monthly simulation]
+  E --> F[Read months, interest and account table]
+  F --> D
+```
 
 How each important flow works **as built**, as a numbered list plus a Mermaid diagram so it can be reviewed as text. The original design images in [`brd-images/`](brd-images/) (onboarding, weekly review, partner invite) are the design references and are kept; where a flow here differs from them, **this file is the truth**. Requirement ids (ONB-1, COL-1, ...) are defined in [`BRD.md`](BRD.md); screens are in [`screenshots/`](screenshots/).
 
@@ -258,7 +316,7 @@ flowchart TD
 Requirements: GOL-1 to GOL-3, GOL-5. Screens: [goals empty](screenshots/goals-empty.png), [new goal](screenshots/goals-new.png).
 
 1. Goals → New goal (or Create your first goal).
-2. Enter name, target amount, optional target date, an amount saved by hand, and link asset accounts with a share of each balance.
+2. Choose a template or custom name; optionally add a target amount, date (requires an amount), monthly plan and saved amount. Percentage-linked assets are in an optional collapsed section; dollar assignments are available after creation.
 3. Linking more than 100% of an account across active goals is refused ("Only 40% of Savings is left").
 4. The goal shows progress, standing (on track, behind, no target date...), the monthly amount needed and a projected finish.
 5. Its monthly amount appears in the Budget as a goals line and lowers Left.
@@ -429,4 +487,15 @@ flowchart TD
   C --> E["Saved immediately for this person"]
   D --> E
   E --> F["Dashboard re-renders in new order"]
+```
+
+Goal creation refinement: choose a template or custom name, optionally add a target (required for a date), monthly plan and separate saved amount, then create. Assign dollar funds on Save up; use the collapsed percentage section only when desired. Targetless savings have no progress percentage.
+
+## Initial forecasting cash scenario
+1. Open Forecasting from navigation.
+2. Enter monthly net income and expenses, years ahead and cash interest assumption.
+3. Review annual projected cash and funding gaps; inputs are temporary.
+```mermaid
+flowchart LR
+ A[Forecasting] --> B[Enter assumptions] --> C[Review annual cash scenario]
 ```

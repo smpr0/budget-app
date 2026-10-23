@@ -10,7 +10,7 @@ import { type AuthMode, validateCredentials } from "@/lib/validate-auth";
 const copy = {
   "sign-in": {
     title: "Welcome back",
-    subtitle: "Sign in to your account.",
+    subtitle: "Sign in to FIRE and keep building your freedom.",
     submit: "Sign in",
     switchText: "Don't have an account?",
     switchLabel: "Sign up",
@@ -18,7 +18,7 @@ const copy = {
   },
   "sign-up": {
     title: "Create your account",
-    subtitle: "Start tracking your money in minutes.",
+    subtitle: "Build your freedom, one money decision at a time.",
     submit: "Create account",
     switchText: "Already have an account?",
     switchLabel: "Sign in",
@@ -73,8 +73,8 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
 
   return (
     <Screen>
-      <Text className="mt-8 text-3xl font-bold text-neutral-900 dark:text-neutral-50">{text.title}</Text>
-      <Text className="text-base text-neutral-500 dark:text-neutral-400">{text.subtitle}</Text>
+      <Text className="mt-8 text-3xl font-bold text-foreground dark:text-dark-foreground">{text.title}</Text>
+      <Text className="text-base text-muted-foreground dark:text-dark-muted-foreground">{text.subtitle}</Text>
 
       {mode === "sign-up" && (
         <TextField
@@ -110,9 +110,9 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
       {error && <ErrorText>{error}</ErrorText>}
       <PrimaryButton title={text.submit} onPress={submit} pending={pending} />
 
-      <Text className="text-center text-sm text-neutral-500 dark:text-neutral-400">
+      <Text className="text-center text-sm text-muted-foreground dark:text-dark-muted-foreground">
         {text.switchText}{" "}
-        <Link href={text.switchHref} className="font-semibold text-blue-600 dark:text-blue-400">
+        <Link href={text.switchHref} className="font-semibold text-primary dark:text-dark-primary">
           {text.switchLabel}
         </Link>
       </Text>

@@ -1,18 +1,18 @@
-# Budget App — Business Requirements Document
+# FIRE — Financial Independence: Business Requirements Document
 
-Oct 21, 2026 (written before the build); status updated Oct 23, 2026 to match `main`
+Oct 21, 2026 (written before the build); status and FIRE brand updated Oct 23, 2026
 
 ## 1. Executive summary
 
-This BRD specifies **Budget App**, a personal-finance platform: one place to see every account, track spending, budget, plan goals and manage money with a partner, on web, iOS and Android.
+This BRD specifies **FIRE — Financial Independence**, a personal-finance platform: one place to see every account, track spending, budget, plan goals and manage money with a partner, on web, iOS and Android.
 
-Budget App makes five promises: **Track** (net worth, spending, cash flow), **Budget** (flexible budgets), **Collaborate** (a partner or advisor), **Plan** (goals and forecasts) and **Assist** (an AI assistant over the user's own data). Requirements below are grouped into 15 modules and prioritised MoSCoW (Must, Should, Could).
+FIRE makes five promises: **Track** (net worth, spending, cash flow), **Budget** (flexible budgets), **Collaborate** (a partner or advisor), **Plan** (goals and forecasts) and **Assist** (an AI assistant over the user's own data). Requirements below are grouped into 15 modules and prioritised MoSCoW (Must, Should, Could).
 
 | Item | Value |
 | --- | --- |
 | Document type | Business Requirements Document (BRD) |
-| Product | Budget App: responsive web first, then iOS and Android |
-| Version | 0.2: requirements unchanged, built status added |
+| Product | FIRE: responsive web first, then iOS and Android |
+| Version | 0.3: FIRE brand and Ember light/dark theme; existing functional scope retained |
 | Sources | Product research and general product knowledge |
 | Approvers | Product owner, engineering lead, security lead (to be named) |
 
@@ -537,9 +537,18 @@ The product needs 15 modules; aggregation, transactions, budgets and collaborati
 
 ### 4.8 Goals and planning
 
+**Goals upgrade, October 2026 — delivered increment.** Savings support dated dollar assignments/returns, available balances, shortfalls and history. Percentage links remain supported but cannot share an account with dollar claims. Dollar assignments remain reserved through completion/archive until returned. Pay down lists visible outstanding liabilities, persists APR/payment/inclusion, and previews planned/avalanche/snowball strategies with monthly/one-time extras and freed-payment rollover. Previews do not change budgets or initiate payments. GOL-4 is now partly built; GOL-5 remains partial. Full Goals 3.0 parity is not claimed: transaction linking/rules, spend-from-goal, reconciliation, whole-account growth, effective-month plans, Save to Budget and native write parity remain on the [implementation plan](GOALS-3-IMPLEMENTATION-PLAN.md).
+
+| Requirement | Status | Acceptance criteria |
+| --- | --- | --- |
+| GOL-7 Dollar assignments/history | Done | Assign/return integer cents; cannot assign beyond availability or return beyond a goal's account claim. Household/private visibility enforced. Date/note retained. Real balances unchanged. |
+| GOL-8 Account-backed debt scenarios | Partly | Persist APR/payment/inclusion; simulate planned/avalanche/snowball with extras. Missing payment excluded; no finite payoff beyond 100 years labeled clearly. Save to Budget pending. |
+
+Verification: core allocation/payoff tests and API `goal.test.ts`; browser tested a $10 assignment and a 19% APR/$50 payment yielding a 9-month estimate for a $410 test debt. Screens: assignments [desktop](screenshots/goals-allocations.png) / [375px](screenshots/goals-allocations-mobile.png); debt [desktop](screenshots/goals-debt.png) / [375px](screenshots/goals-debt-mobile.png). Flows: [assign funds](flows.md#goal-dollar-assignments), [debt payoff](flows.md#debt-payoff-planning).
+
 | ID | Requirement | Priority |
 | --- | --- | --- |
-| GOL-1 | Savings goals (e.g. emergency fund, house, vacation) with target amount and date | M |
+| GOL-1 | Savings goals (e.g. emergency fund, house, vacation), optional target amount and dependent optional date | M |
 | GOL-2 | Link one or more accounts or a share of an account balance to a goal | S |
 | GOL-3 | Monthly contribution needed and projected completion date | M |
 | GOL-4 | Debt payoff goals with avalanche or snowball strategy | S |
@@ -551,12 +560,12 @@ The product needs 15 modules; aggregation, transactions, budgets and collaborati
 
 | ID | Status | What exists | Still open |
 | --- | --- | --- | --- |
-| GOL-1 | Done | Savings goals with target, optional date, saved amount; complete, archive, reopen, delete. |  |
+| GOL-1 | Done | Templates, optional target, dependent optional date, saved amount; complete reached targets, archive, reopen, delete. |  |
 | GOL-2 | Done | Linked asset accounts with a share each; the 100% rule is enforced (`packages/api/src/goal.test.ts`, `packages/core/src/goals.test.ts`). |  |
 | GOL-3 | Done | Monthly amount needed (rounded up), projection from the last 3 full months, standing words. |  |
-| GOL-4 | Not built |  | Debt payoff goals (avalanche, snowball). |
+| GOL-4 | Partly | Account-based payoff previews, APR/payment settings, planned/avalanche/snowball and extra payments. | Save to Budget, separate minimum/planned payments, charts and payment actuals. |
 | GOL-5 | Partly | A goals line in the Budget lowers Left; deleting a linked account folds its share into the saved amount. | Goal contributions in cash flow. |
-| GOL-6 | Not built |  | Forecasting. |
+| GOL-6 | Not built | Planning reference: [Forecasting implementation plan](FORECASTING-IMPLEMENTATION-PLAN.md), based on the Monarch guide and supplied UI references. | Forecast engine, baseline setup, scenarios, assumptions, events, timeline and tables. Release placement undecided; independent of the deferred Investments screen. |
 | GOL-7 | Not built |  | Advice checklists. |
 
 **Acceptance criteria check.** AC-GOL-1 met (core test: $12,000 in 12 months with $3,000 saved is $750). AC-GOL-2 met. AC-GOL-3 not built. AC-GOL-4 met in the budget (goals line and Left).
@@ -599,6 +608,8 @@ The product needs 15 modules; aggregation, transactions, budgets and collaborati
 | Missing interest rate on a debt | Ask the user; until entered, exclude that debt from the projected date |
 
 ### 4.9 Investments
+
+**Release scope decision (October 23, 2026): deferred beyond V1.** INV-1 through INV-4 are retained as future requirements, not V1 release gates, regardless of their eventual feature priority below. V1 retains investment account balances and the existing balance-only dashboard widget. The dedicated Investments screen, holdings, individual-stock growth, market data and performance are deferred. Preserve the [implementation plan](INVESTMENTS-IMPLEMENTATION-PLAN.md) for a future release.
 
 | ID | Requirement | Priority |
 | --- | --- | --- |
@@ -942,6 +953,7 @@ No acceptance criteria in this module can be met yet.
 | SET-3 | Help center, in-app support chat, "What's new" changelog | S |
 | SET-4 | Calculators: financial health, debt payoff, mortgage | C |
 | SET-5 | Email: reset link, confirmation link, emailed household invite, new-device sign-in notice; provider Resend behind an `EmailSender` interface, local outbox without a key (added after build) | M |
+| SET-7 | Consistent FIRE identity and Ember light/dark theme across web, native, install surfaces, email and exports. Approved web/native logo: orange flame with transparent dollar cutout, matching orange FIRE wordmark on right; standalone flame for install icons (added after build) | M |
 | SET-6 | Security hardening: security headers and CSP, rate limits on sign-in and expensive calls, safe error logs, breached-password check, automated cross-user and public-procedure tests (added after build) | M |
 
 **Status as built** (Done, Partly, Not built, Deliberately not built)
@@ -953,6 +965,7 @@ No acceptance criteria in this module can be met yet.
 | SET-3 | Not built |  | Help centre, support chat, changelog. |
 | SET-4 | Not built |  | Calculators. |
 | SET-5 | Done | Needs `RESEND_API_KEY` and a verified `EMAIL_FROM` domain for real delivery; without one mail goes to `.data/outbox`. | A verified sending domain (after the deploy); bill and sync alerts and an "export ready" email. |
+| SET-7 | Done | FIRE identity, Ember CSS/NativeWind light/dark tokens, current logo, install metadata/icons, email and exports. [Verification](BRANDING-VERIFICATION.md): 72 web captures, contrast and interaction checks; native web export compiled. | Physical iOS/Android visual checks remain part of release QA. |
 | SET-6 | Done | `packages/api/src/security.test.ts`, `error-log.test.ts`, `rate-limit.test.ts`; `pnpm security:bundles`; findings in [`SECURITY.md`](SECURITY.md). | Shared rate-limit store, nonce-based CSP, external penetration test. |
 
 **Acceptance criteria check.** AC-SET-1 partly met (the 6-digit code is asked; the one-time email passcode for an unrecognised device is replaced by a notice email). AC-SET-2 partly met (the ZIP contains accounts, balance history, transactions, splits, categories, rules, budgets, goals and more, but it downloads at once instead of by email). AC-SET-3 partly met (sign-in is refused and connections are revoked before deletion; no 30-day window).
@@ -982,6 +995,7 @@ No acceptance criteria in this module can be met yet.
 | --- | --- | --- | --- |
 | AC-SET-1 | 2FA enabled | The user signs in on a new device | They are asked for the 6-digit code, then a one-time email passcode for an unrecognised device |
 | AC-SET-2 | A user requests export | The job completes | An email arrives with a link; the ZIP contains every listed CSV |
+| AC-SET-4 | A user opens FIRE on desktop or a 375 px phone | They view navigation, auth, settings or change appearance | FIRE stays legible; Ember light/dark controls use semantic colors; primary labels meet 4.5:1 contrast; no horizontal page overflow |
 | AC-SET-3 | A user deletes their account | They try to sign in next day | Sign-in fails and the aggregator shows the connection revoked |
 
 **Edge cases**
@@ -1182,6 +1196,36 @@ The design goal is that a user finds out where they stand in one glance, then fi
 | Phone bottom tabs | Dashboard, Transactions, Budget, Goals, More (the rest) |
 | Global | Search, "Add transaction", assistant button, household switcher and profile menu |
 
+## FIRE brand and Ember theme
+
+**FIRE — Financial Independence** is the public identity. The tagline is **Build your freedom.**
+The promise is: budget with purpose, track your progress, and work toward financial independence.
+Independence means more choice over how users live and work; early retirement is optional. The descriptor is not a redefinition of the established FIRE acronym.
+
+Use a simple flame, confident typography, warm surfaces and restrained orange accents.
+Apply the identity on landing/authentication screens, app navigation, browser titles, install metadata,
+native app identity, email, recovery-code downloads and data-export readme.
+
+| Role | Ember light | Ember dark |
+| --- | --- | --- |
+| Background | Warm ivory `#FFF8EF` | Charcoal `#20242A` |
+| Card | `#FFFCF7` | `#292E35` |
+| Text | `#20242A` | `#FFF8EF` |
+| Decorative ember | `#C45D32` | `#C45D32` |
+| Primary action / link | Accessible ember `#B84F28` with white text | `#F19A70` with charcoal text |
+| Positive progress | Forest `#34785C` | `#82CCA5` |
+| Muted text | `#70665C` | `#C1B7AC` |
+| Warning / destructive | `#926000` / `#B42332` | `#E9BB68` / `#FF9099` |
+
+Semantic tokens control light/dark surfaces, controls, focus rings and positive states. Orange actions must not replace
+warning/error labels. Charts retain consistent entity colors (income blue, spending orange, net worth aqua), labels and
+table alternatives. Normal text and primary button labels must meet 4.5:1 contrast. No financial outcome or retirement date is guaranteed.
+
+Internal `@budget/*` packages, `budgetapp://` callback scheme, Expo slug, storage keys and existing records remain unchanged
+for compatibility. Existing 2FA enrollments keep working; new authenticator enrollments display FIRE.
+Forecasting and retirement calculations remain separate functional scope, not features introduced by this rebrand.
+
+
 ### 8.0 Design references and the built version
 
 The images in `brd-images/` are the **original design references** (drawn before the build, with sample data). They are kept unchanged. Where the app differs, [`flows.md`](flows.md) (every flow as a numbered list and a diagram) and [`screenshots/`](screenshots/) (the real screens at desktop width and at 375 px phone width) show the built version, and the "As built" tables below list them. Main differences: no review-queue card screen and no setup wizard; the sidebar is Dashboard, Accounts, Transactions, Budget, Reports, Cash Flow, Recurring, Goals, Settings (no Investments or Net worth pages: net worth lives on Accounts and in Reports); there is no assistant button; the dashboard has no needs-attention strip; Cash Flow, Reports (four tabs) and Accounts tabs were designed after the mockups.
@@ -1235,6 +1279,12 @@ flowchart TD
 Screenshots: [income](screenshots/budget-walkthrough-income.png), [two ways to track](screenshots/budget-walkthrough-system.png), [fixed expenses](screenshots/budget-walkthrough-fixed.png), [summary](screenshots/budget-walkthrough-summary.png).
 
 ### 8.3 Mockups
+
+**FIRE brand evidence (SET-7 / AC-SET-4):** [full verification and screenshot index](BRANDING-VERIFICATION.md). Landing: [desktop](screenshots/fire-landing.png) / [phone](screenshots/fire-landing-mobile.png). Dashboard: [light](screenshots/dashboard-home.png) / [dark](screenshots/dashboard-home-dark.png).
+
+**Approved FIRE logo (SET-7):** [horizontal artwork](../apps/web/public/brand/fire-logo.png), [standalone mark](../apps/web/public/brand/fire-mark.png). Acceptance: the dollar sign reveals the current surface; FIRE is orange on the right; web landing/auth/navigation and native headers use the approved artwork, while browser/PWA/native icons use its flame. Logo integration is verified on web: [72 refreshed desktop/375px light/dark captures](BRANDING-VERIFICATION.md#captures), with no browser errors or horizontal overflow. Primary control contrast is 5.02:1 light and 7.12:1 dark. Native theme and logo compile in the Expo web export; physical-device visual QA remains pending. Other screenshots remain historical scenario references. User steps remain as described in [brand entry flow](flows.md#fire-brand-entry-and-appearance).
+
+**Goals upgrade screens:** Save up includes dollar assignments/activity; Pay down includes payment details/scenarios. Assignments: [desktop](screenshots/goals-allocations.png) / [375px](screenshots/goals-allocations-mobile.png). Debt: [desktop](screenshots/goals-debt.png) / [375px](screenshots/goals-debt-mobile.png). [flows.md](flows.md#goal-dollar-assignments) is the current flow reference.
 
 All mockups use sample data that agrees across screens (March, budget $4,300, net worth $180,240). They show layout and hierarchy only; colours, type and icons come later in visual design.
 
@@ -1362,3 +1412,8 @@ One card per decision on the review screen: "Looks right" confirms in one tap, "
 **As built:** loading shows skeletons or a dimmed previous chart; empty states have one action (for example "Create your first goal"); over budget shows the amount in words; the private-account note ("N private accounts hidden") appears on accounts, transactions, budget and cash-flow totals; errors show inline with Retry. Offline mode on the phone and the stale-connection banner are not built.
 
 Note: some features (Sankey cash flow, retailer order sync, vehicle values) come from general product knowledge and should be validated before build.
+
+
+Goals setup refinement (GOL-1, section 4.8; UX 8.3): templates and optional target amounts are delivered. Target dates require an amount. Targetless goals display open-ended savings without percent/automatic completion. Fresh setup screenshots: [desktop](screenshots/goals-new.png), [375px](screenshots/goals-new-mobile.png).
+
+GOL-6 initial increment: /forecasting provides a temporary nominal cash-flow scenario with visible balances and annual table. Full retirement/events/scenario persistence remain Not built. Forecasting does not model debt amortization, inflation or taxes yet.

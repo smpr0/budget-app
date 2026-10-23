@@ -47,11 +47,13 @@ function GoalForm({ goal, otherGoals, onDone }: { goal?: GoalRow; otherGoals: Go
   const trpc = useTRPC();
   const refresh = useRefreshData();
   const accounts = useQuery(trpc.account.list.queryOptions());
+  const funds = useQuery(trpc.goal.funds.queryOptions());
   // The linked accounts as typed: account id to a percent (text), present when the account is ticked.
   const [shares, setShares] = useState<Record<string, string>>(() =>
     Object.fromEntries((goal?.links ?? []).map((link) => [link.accountId, String(link.shareBps / 100)])),
   );
   const [error, setError] = useState<string | null>(null);
+  const [name, setName] = useState(goal?.name ?? "");
 
   const onSuccess = () => {
     refresh();
@@ -100,7 +102,7 @@ function GoalForm({ goal, otherGoals, onDone }: { goal?: GoalRow; otherGoals: Go
     const date = String(form.get("date") ?? "");
     const parsed = goalInput.safeParse({
       name: form.get("name"),
-      targetCents: target ?? 0,
+      targetCents: target,
       targetDate: date === "" ? null : date,
       plannedMonthlyCents: planned,
       manualCents: saved ?? 0,
@@ -116,14 +118,15 @@ function GoalForm({ goal, otherGoals, onDone }: { goal?: GoalRow; otherGoals: Go
 
   return (
     <form onSubmit={onSubmit} className="flex flex-col gap-4">
+      {!goal && <div className="flex flex-col gap-2"><Label htmlFor="goal-template">Start with an idea</Label><select id="goal-template" className="h-10 rounded-md border bg-background px-2" defaultValue="" onChange={(event) => setName(event.target.value)}><option value="">Custom goal</option>{["Emergency fund", "Home down payment", "Car", "Vacation", "Wedding", "Education", "Retirement"].map((template) => <option key={template}>{template}</option>)}</select></div>}
       <div className="flex flex-col gap-2">
         <Label htmlFor="goal-name">Name</Label>
-        <Input id="goal-name" name="name" defaultValue={goal?.name} placeholder="e.g. House down payment" required autoFocus />
+        <Input id="goal-name" name="name" value={name} onChange={(event) => setName(event.target.value)} placeholder="e.g. House down payment" required autoFocus />
       </div>
       <div className="grid grid-cols-2 gap-3">
         <div className="flex flex-col gap-2">
-          <Label htmlFor="goal-target">Target amount</Label>
-          <Input id="goal-target" name="target" inputMode="decimal" defaultValue={goal ? formatCentsForInput(goal.targetCents) : ""} placeholder="0.00" required />
+          <Label htmlFor="goal-target">Target amount (optional)</Label>
+          <Input id="goal-target" name="target" inputMode="decimal" defaultValue={goal?.targetCents != null ? formatCentsForInput(goal.targetCents) : ""} placeholder="No target" />
         </div>
         <div className="flex flex-col gap-2">
           <Label htmlFor="goal-date">Target date (optional)</Label>
@@ -144,7 +147,9 @@ function GoalForm({ goal, otherGoals, onDone }: { goal?: GoalRow; otherGoals: Go
         The monthly amount is what you plan to set aside; leave it empty to use what is needed to hit the date. It shows as a line in your budget.
       </p>
 
-      <fieldset className="flex flex-col gap-2">
+      <p className="text-xs text-muted-foreground">Create your goal, then assign a dollar amount from your accounts on the Goals page. Or choose percentage tracking below.</p>
+      <details><summary className="cursor-pointer text-sm font-medium">Track a percentage of an account (optional)</summary>
+      <fieldset className="mt-3 flex flex-col gap-2">
         <legend className="pb-1 text-sm font-medium">Accounts that count toward it</legend>
         {accounts.isPending ? (
           <p className="text-sm text-muted-foreground">Loading accounts…</p>
@@ -154,6 +159,7 @@ function GoalForm({ goal, otherGoals, onDone }: { goal?: GoalRow; otherGoals: Go
           assetAccounts.map((account) => {
             const ticked = account.id in shares;
             const free = Math.max(0, FULL_SHARE_BPS - takenBps(account.id));
+            const dollarAssigned = (funds.data?.find((row) => row.id === account.id)?.allocatedCents ?? 0) > 0;
             return (
               <div key={account.id} className="flex items-center gap-3 rounded-lg border p-2">
                 <input
@@ -161,7 +167,7 @@ function GoalForm({ goal, otherGoals, onDone }: { goal?: GoalRow; otherGoals: Go
                   type="checkbox"
                   className="size-4"
                   checked={ticked}
-                  disabled={free === 0 && !ticked}
+                  disabled={(free === 0 || dollarAssigned || funds.isPending) && !ticked}
                   onChange={(event) =>
                     setShares((current) => {
                       const next = { ...current };
@@ -174,7 +180,7 @@ function GoalForm({ goal, otherGoals, onDone }: { goal?: GoalRow; otherGoals: Go
                 <label htmlFor={`goal-acc-${account.id}`} className="flex min-w-0 flex-1 flex-col text-sm">
                   <span className="truncate font-medium">{account.name}</span>
                   <span className="text-xs text-muted-foreground">
-                    {formatCents(account.balanceCents)} · {free === 0 ? "fully used by other goals" : free < FULL_SHARE_BPS ? `${free / 100}% free` : "all free"}
+                    {formatCents(account.balanceCents)} · {dollarAssigned ? "uses dollar assignments" : free === 0 ? "fully used by other goals" : free < FULL_SHARE_BPS ? `${free / 100}% free` : "all free"}
                   </span>
                 </label>
                 {ticked && (
@@ -194,6 +200,7 @@ function GoalForm({ goal, otherGoals, onDone }: { goal?: GoalRow; otherGoals: Go
           })
         )}
       </fieldset>
+      </details>
 
       {error && (
         <p role="alert" className="text-sm text-destructive">

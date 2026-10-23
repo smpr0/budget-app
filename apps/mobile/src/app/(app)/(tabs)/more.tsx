@@ -18,10 +18,10 @@ function NavRow({ title, subtitle, onPress }: { title: string; subtitle: string;
       className="flex-row items-center justify-between gap-3 py-1 active:opacity-60"
     >
       <View className="flex-1">
-        <Text className="text-base font-medium text-neutral-900 dark:text-neutral-50">{title}</Text>
+        <Text className="text-base font-medium text-foreground dark:text-dark-foreground">{title}</Text>
         <Muted>{subtitle}</Muted>
       </View>
-      <Text className="text-xl text-neutral-400">›</Text>
+      <Text className="text-xl text-muted-foreground dark:text-dark-muted-foreground">›</Text>
     </Pressable>
   );
 }

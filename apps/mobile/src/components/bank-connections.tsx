@@ -54,14 +54,14 @@ export function BankConnections() {
               <Muted>No banks connected. Connect one on the web app: Settings, then Bank connections.</Muted>
             ) : (
               connections.data.map((connection) => (
-                <View key={connection.id} className="gap-2 border-t border-neutral-200 pt-3 dark:border-neutral-800">
+                <View key={connection.id} className="gap-2 border-t border-border pt-3 dark:border-dark-border">
                   <View className="flex-row items-center justify-between gap-3">
-                    <Text className="flex-1 text-base font-medium text-neutral-900 dark:text-neutral-50" numberOfLines={1}>
+                    <Text className="flex-1 text-base font-medium text-foreground dark:text-dark-foreground" numberOfLines={1}>
                       {connection.institutionName ?? "Bank"}
                     </Text>
                     <Text
                       className={`text-sm font-medium ${
-                        connection.status === "ok" ? "text-neutral-500 dark:text-neutral-400" : "text-red-700 dark:text-red-400"
+                        connection.status === "ok" ? "text-muted-foreground dark:text-dark-muted-foreground" : "text-red-700 dark:text-red-400"
                       }`}
                     >
                       {STATUS_TEXT[connection.status]}

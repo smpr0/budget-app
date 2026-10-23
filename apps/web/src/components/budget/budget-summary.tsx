@@ -17,9 +17,9 @@ export function BudgetSummary({ plan }: { plan: Plan }) {
 
   return (
     <div className="flex flex-col gap-3">
-      <Card size="sm" className={cn(left >= 0 ? "bg-green-600/10 dark:bg-green-500/10" : "bg-destructive/10")}>
+      <Card size="sm" className={cn(left >= 0 ? "bg-success/10" : "bg-destructive/10")}>
         <CardContent className="flex flex-col items-center gap-1 py-2 text-center">
-          <span className={cn("text-2xl font-semibold tabular-nums", left >= 0 ? "text-green-700 dark:text-green-400" : "text-destructive")}>
+          <span className={cn("text-2xl font-semibold tabular-nums", left >= 0 ? "text-success" : "text-destructive")}>
             {formatCents(left)}
           </span>
           <span className="flex items-center gap-1 text-sm text-muted-foreground">

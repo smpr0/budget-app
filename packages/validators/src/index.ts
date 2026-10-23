@@ -361,7 +361,7 @@ export const goalLinkInput = z.object({ accountId: id, shareBps: z.number().int(
 export const goalInput = z
   .object({
     name: z.string().trim().min(1, "Enter a name").max(80),
-    targetCents: cents.min(1, "Target must be more than zero"),
+    targetCents: cents.min(1, "Target must be more than zero").nullable(),
     targetDate: dateString.nullable(),
     /** What to set aside each month. Null means "whatever is needed to hit the date". */
     plannedMonthlyCents: cents.min(0, "Can't be negative").nullable(),
@@ -369,6 +369,7 @@ export const goalInput = z
     manualCents: cents.min(0, "Can't be negative"),
     links: z.array(goalLinkInput).max(20),
   })
+  .refine((v) => v.targetCents !== null || v.targetDate === null, { message: "Set a target amount before choosing a date", path: ["targetDate"] })
   .refine((v) => new Set(v.links.map((link) => link.accountId)).size === v.links.length, {
     message: "Each account can be linked once",
     path: ["links"],
@@ -378,6 +379,16 @@ export type GoalInput = z.infer<typeof goalInput>;
 export const goalUpdateInput = goalInput.and(z.object({ id }));
 
 export const goalListInput = z.object({ includeArchived: z.boolean().default(false) }).optional();
+
+export const goalAllocationInput = z.object({
+  goalId: id,
+  accountId: id,
+  amountCents: cents.refine((value) => value !== 0, "Enter an amount"),
+  date: dateString,
+  note: z.string().trim().max(240).default(""),
+});
+
+export const debtSettingsInput = z.object({ accountId: id, aprBps: z.number().int().min(0).max(100_000), paymentCents: cents.min(0), included: z.boolean() });
 
 export const recurringListInput =z.object({ includeDismissed: z.boolean().default(false) }).optional();
 

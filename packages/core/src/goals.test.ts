@@ -13,6 +13,12 @@ import {
 } from "./goals";
 
 describe("goalProgress", () => {
+  it("keeps targetless savings out of percentage and completion calculations", () => {
+    const opts = { targetCents: null, progressCents: 1000, targetDate: null, today: "2026-10-23", averageMonthlyCents: 100, projected: null };
+    expect(monthlyNeeded(opts)).toBeNull();
+    expect(projectedDate(opts)).toBeNull();
+    expect(goalStatus(opts)).toBe("no_target");
+  });
   it("adds the manual amount and each linked account's share of its balance", () => {
     expect(goalProgress(50_000, [{ balanceCents: 1_000_000, shareBps: 6000 }, { balanceCents: 200_000, shareBps: 10_000 }])).toBe(
       50_000 + 600_000 + 200_000,

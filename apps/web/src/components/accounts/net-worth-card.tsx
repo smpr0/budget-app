@@ -210,7 +210,7 @@ function ChangeText({ changeCents, percent, phrase }: { changeCents: number; per
   const Arrow = up ? ArrowUpRightIcon : ArrowDownRightIcon;
   return (
     <span className="flex flex-wrap items-center gap-x-1.5 text-xs tabular-nums">
-      <span className={cn("flex items-center gap-1", up ? "text-emerald-700 dark:text-emerald-400" : "text-red-700 dark:text-red-400")}>
+      <span className={cn("flex items-center gap-1", up ? "text-success" : "text-red-700 dark:text-red-400")}>
         <Arrow className="size-3.5" aria-hidden />
         {up ? "+" : "−"}
         {formatCents(Math.abs(changeCents))}

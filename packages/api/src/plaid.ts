@@ -89,7 +89,7 @@ export function createPlaidGateway(options: { clientId: string; secret: string; 
       const data = await call(() =>
         client.linkTokenCreate({
           user: { client_user_id: userId },
-          client_name: "Budget App",
+          client_name: "FIRE",
           country_codes: [CountryCode.Us],
           language: "en",
           // Update mode reuses the connection's products and must not list them again.

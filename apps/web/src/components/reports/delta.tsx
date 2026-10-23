@@ -13,7 +13,7 @@ export function Delta({ cents, since }: { cents: number; since: string }) {
     <p
       className={cn(
         "flex flex-wrap items-center gap-x-1 text-xs",
-        cents > 0 && "text-emerald-700 dark:text-emerald-400",
+        cents > 0 && "text-success",
         cents < 0 && "text-destructive",
         cents === 0 && "text-muted-foreground",
       )}

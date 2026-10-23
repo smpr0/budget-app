@@ -12,7 +12,7 @@ if (!to || !apiKey) {
 
 const sender = createResendSender({ apiKey, from: process.env.EMAIL_FROM || undefined });
 const mail = passwordResetEmail({ to, name: "there", url: "http://localhost:3000/reset-password?token=this-is-only-a-test" });
-mail.subject = "Budget App test email";
+mail.subject = "FIRE test email";
 
 sender
   .send(mail)

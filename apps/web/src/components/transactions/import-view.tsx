@@ -242,7 +242,7 @@ export function ImportView() {
                       {preview.data?.duplicates[i] && " · duplicate"}
                     </span>
                   </div>
-                  <span className={cn("font-medium tabular-nums", row.amountCents > 0 && "text-green-600 dark:text-green-400")}>
+                  <span className={cn("font-medium tabular-nums", row.amountCents > 0 && "text-success")}>
                     {formatCents(row.amountCents)}
                   </span>
                 </div>

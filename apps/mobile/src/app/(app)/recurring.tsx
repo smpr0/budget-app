@@ -26,10 +26,10 @@ function Row({
   const status = item.status === "confirmed" ? billStatusLabel(item) : `Next expected ${formatDateString(item.nextDate)}`;
   const price = item.status === "confirmed" ? priceChangeLabel(item.previousAmountCents, item.expectedAmountCents) : null;
   return (
-    <View className="gap-2 border-t border-neutral-200 pt-3 first:border-t-0 first:pt-0 dark:border-neutral-800">
+    <View className="gap-2 border-t border-border pt-3 first:border-t-0 first:pt-0 dark:border-dark-border">
       <View className="flex-row items-center justify-between gap-3">
         <View className="flex-1">
-          <Text className="text-base font-medium text-neutral-900 dark:text-neutral-50" numberOfLines={1}>
+          <Text className="text-base font-medium text-foreground dark:text-dark-foreground" numberOfLines={1}>
             {item.merchant}
           </Text>
           <Muted>
@@ -47,8 +47,8 @@ function Row({
         </View>
       ) : null}
       {price ? (
-        <View className="flex-row items-center gap-2 rounded-lg bg-neutral-100 p-2 dark:bg-neutral-800">
-          <Text className="flex-1 text-sm text-neutral-900 dark:text-neutral-50">{price}</Text>
+        <View className="flex-row items-center gap-2 rounded-lg bg-muted p-2 dark:bg-dark-muted">
+          <Text className="flex-1 text-sm text-foreground dark:text-dark-foreground">{price}</Text>
           <PrimaryButton small secondary title="Got it" label={`Got it, ${item.merchant}`} pending={busy} onPress={onAcknowledge} />
         </View>
       ) : null}

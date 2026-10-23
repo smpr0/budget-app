@@ -391,7 +391,7 @@ export function TransactionsView() {
                       <div className="flex items-center justify-between gap-3 border-b bg-muted/50 px-4 py-2 text-sm font-medium text-muted-foreground">
                         <h2 className="font-medium">{group.label}</h2>
                         <span
-                          className={cn("tabular-nums", group.totalCents > 0 && "text-emerald-600 dark:text-emerald-400")}
+                          className={cn("tabular-nums", group.totalCents > 0 && "text-success")}
                           aria-label={`Net for ${formatDateString(group.date)}`}
                         >
                           {formatTransactionAmount(group.totalCents)}

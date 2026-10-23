@@ -29,6 +29,7 @@ export const mainNav: NavItem[] = [
   { title: "Cash Flow", href: "/cash-flow", icon: WaypointsIcon },
   { title: "Recurring", href: "/recurring", icon: RepeatIcon },
   { title: "Goals", href: "/goals", icon: TargetIcon },
+  { title: "Forecasting", href: "/forecasting", icon: WaypointsIcon },
 ];
 
 export const secondaryNav: NavItem[] = [

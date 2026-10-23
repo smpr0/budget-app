@@ -21,7 +21,7 @@ export function isDeliverable(address: string): boolean {
 }
 
 const RESEND_URL = "https://api.resend.com/emails";
-const DEFAULT_FROM = "Budget App <onboarding@resend.dev>";
+const DEFAULT_FROM = "FIRE <onboarding@resend.dev>";
 
 /**
  * Resend over its HTTP API (no SDK needed). A failure becomes a plain error with the status and Resend's error name:

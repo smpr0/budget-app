@@ -4,12 +4,17 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* FIRE / Ember: semantic tokens shared by all web surfaces. */
 @theme inline {
+  --color-ember: #C45D32;
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-sans);
+  --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
-  --font-heading: var(--font-sans);
+  --font-heading: var(--font-geist-sans);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -58,40 +63,41 @@
 }
 
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
+  color-scheme: light;
+  --background: #FFF8EF;
+  --foreground: #20242A;
+  --card: #FFFCF7;
+  --card-foreground: #20242A;
+  --popover: #FFFCF7;
+  --popover-foreground: #20242A;
+  --primary: #B84F28;
+  --primary-foreground: #FFFFFF;
+  --secondary: #F3E9DC;
+  --secondary-foreground: #34302D;
+  --muted: #F3EDE3;
+  --muted-foreground: #70665C;
+  --accent: #FBE5D8;
+  --accent-foreground: #893919;
+  --destructive: #B42332;
+  --border: #DED3C6;
+  --input: #C9B9A8;
+  --ring: #B84F28;
+  --chart-1: var(--viz-income);
+  --chart-2: var(--viz-spending);
+  --chart-3: var(--viz-networth);
+  --chart-4: var(--viz-cat-4);
+  --chart-5: var(--viz-cat-5);
   --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  --sidebar: #F7EEDF;
+  --sidebar-foreground: #20242A;
+  --sidebar-primary: #B84F28;
+  --sidebar-primary-foreground: #FFFFFF;
+  --sidebar-accent: #FBE0CE;
+  --sidebar-accent-foreground: #893919;
+  --sidebar-border: #DED3C6;
+  --sidebar-ring: #B84F28;
 
-  /* Chart colors, light steps (validated on the white card surface). Each entity keeps its color everywhere. */
+  /* Chart colors on the warm light card surface; labels and table twins remain required. Each entity keeps its color everywhere. */
   --viz-income: #2a78d6;
   --viz-spending: #eb6834;
   --viz-networth: #1baf7a;
@@ -112,58 +118,65 @@
   --viz-real-estate: #7b5cd6;
   --viz-loans: #d9a21b;
   --viz-credit-cards: #d6453a;
+  --success: #34785C;
+  --warning: #926000;
+  --success-foreground: #FFFFFF;
 }
 
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  color-scheme: dark;
+  --background: #20242A;
+  --foreground: #FFF8EF;
+  --card: #292E35;
+  --card-foreground: #FFF8EF;
+  --popover: #292E35;
+  --popover-foreground: #FFF8EF;
+  --primary: #F19A70;
+  --primary-foreground: #20242A;
+  --secondary: #363B42;
+  --secondary-foreground: #FFF8EF;
+  --muted: #31363D;
+  --muted-foreground: #C1B7AC;
+  --accent: #49362E;
+  --accent-foreground: #FFBF9B;
+  --destructive: #FF9099;
+  --border: #50545A;
+  --input: #676B70;
+  --ring: #F19A70;
+  --chart-1: var(--viz-income);
+  --chart-2: var(--viz-spending);
+  --chart-3: var(--viz-networth);
+  --chart-4: var(--viz-cat-4);
+  --chart-5: var(--viz-cat-5);
+  --sidebar: #24282E;
+  --sidebar-foreground: #FFF8EF;
+  --sidebar-primary: #F19A70;
+  --sidebar-primary-foreground: #20242A;
+  --sidebar-accent: #49362E;
+  --sidebar-accent-foreground: #FFBF9B;
+  --sidebar-border: #50545A;
+  --sidebar-ring: #F19A70;
 
-  /* Chart colors, dark steps (validated on the dark card surface #171717). */
-  --viz-income: #3987e5;
-  --viz-spending: #d95926;
-  --viz-networth: #199e70;
-  --viz-cat-1: #3987e5;
-  --viz-cat-2: #d95926;
-  --viz-cat-3: #199e70;
+  /* Chart colors on the charcoal card surface; labels and table twins remain required. */
+  --viz-income: #69AAF0;
+  --viz-spending: #F19A70;
+  --viz-networth: #65C69B;
+  --viz-cat-1: #69AAF0;
+  --viz-cat-2: #F19A70;
+  --viz-cat-3: #65C69B;
   --viz-cat-4: #a07ae0;
   --viz-cat-5: #d7ac2b;
   --viz-cat-6: #e0608f;
   --viz-cat-7: #74b34a;
   --viz-cat-8: #2aa5be;
-  --viz-cash: #199e70;
+  --viz-cash: #65C69B;
   --viz-investments: #3aa8e0;
   --viz-real-estate: #9378e6;
   --viz-loans: #e0ae2c;
   --viz-credit-cards: #e0564b;
+  --success: #82CCA5;
+  --warning: #E9BB68;
+  --success-foreground: #20242A;
 }
 
 @layer base {

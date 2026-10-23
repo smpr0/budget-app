@@ -27,7 +27,7 @@ export function GettingStartedWidget() {
           <li key={step.id}>
             <Link href={step.href} className="flex items-start gap-3 py-2.5 hover:bg-muted/50">
               {step.done ? (
-                <CheckCircle2Icon aria-hidden className="mt-0.5 size-5 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                <CheckCircle2Icon aria-hidden className="mt-0.5 size-5 shrink-0 text-success" />
               ) : (
                 <CircleIcon aria-hidden className="mt-0.5 size-5 shrink-0 text-muted-foreground" />
               )}

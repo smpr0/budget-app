@@ -39,7 +39,7 @@ export function NetList({ items, by, side }: { items: readonly FlowItem[]; by: F
                   />
                 )}
                 <span className="relative min-w-0 truncate font-medium">{item.name}</span>
-                <span className={cn("relative shrink-0 tabular-nums", negative && "text-emerald-600 dark:text-emerald-400")}>
+                <span className={cn("relative shrink-0 tabular-nums", negative && "text-success")}>
                   {negative ? `+${formatCents(-item.cents)}` : formatCents(item.cents)} <span className={negative ? "" : "text-muted-foreground"}>({formatPercent(item.share)})</span>
                 </span>
               </Link>

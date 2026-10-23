@@ -1,6 +1,23 @@
-# Architecture
+# FIRE — Architecture
 
-How the Budget App is put together and why. For day-to-day rules and conventions (what an AI assistant or a new contributor must follow), see [`CLAUDE.md`](../CLAUDE.md). For what each feature does and the API surface, see [`FEATURES.md`](FEATURES.md).
+## Brand architecture
+
+Current visual evidence: [FIRE branding verification](BRANDING-VERIFICATION.md).
+
+The approved logo source is `apps/web/public/brand/fire-logo-source.png` (orange flame, transparent dollar cutout, orange wordmark on the right). `scripts/generate-brand-assets.cjs` exports fixed artwork bounds into the horizontal web/native logo, standalone mark, favicon, PWA, native adaptive/monochrome icons and splash assets using existing Sharp tooling. Run it after an approved source change. Source alpha is retained for on-screen artwork; install icons composite onto charcoal. Platform brand components render local raster assets with accessible FIRE labels. No additional runtime library is required.
+
+Web identity is in `apps/web/src/lib/brand.ts` and `components/brand.tsx`. Ember light/dark semantic tokens live in `apps/web/src/app/globals.css`; native equivalents live in `apps/mobile/tailwind.config.js` and `src/lib/theme.ts`. Email uses inline Ember styles for mail-client support. No database or calculation changes are part of the rebrand. Internal package names, callback schemes and storage keys remain stable.
+
+
+## Goals upgrade increment
+
+Migrations 0017/0018 add `goal_allocations` (signed cents, goal/account, effective date/note, creator/household) and `debt_settings` (unique account, APR basis points, payment cents, inclusion, creator/household). Savings progress adds visible dollar claims to existing manual money and percentage links. Fixed dollars and percentage links are mutually exclusive per account. Completed/archived dollar claims stay reserved until returned. Member departure drops claims on moved accounts and moves debt settings; account deletion preserves current dollar progress as manual savings. Exports filter account-backed rows by visibility.
+
+Assignments serialize using an account row lock inside a transaction; percentage-link create/update also lock accounts before validation. Real balances are unchanged. The append-only assignment/return history is not yet the full transaction/spending ledger in the plan. Historical dates group activity; future scheduling is rejected. Existing budget planning stays unchanged and assignment events do not count as actuals.
+
+Shared core `availableGoalFunds`/`assertGoalAllocation` validate cents and expose shortfalls. `debtPayoff` simulates bounded monthly amortization, uses BigInt intermediate interest rounding, and supports planned/avalanche/snowball, extras and freed-payment rollover. Settings use tRPC; browser projections use shared core. No holdings, prices, AI or bank execution added. Native savings progress includes dollar assignments; debt controls are web-only for now.
+
+How the FIRE is put together and why. For day-to-day rules and conventions (what an AI assistant or a new contributor must follow), see [`CLAUDE.md`](../CLAUDE.md). For what each feature does and the API surface, see [`FEATURES.md`](FEATURES.md).
 
 ## The big picture
 
@@ -245,9 +262,14 @@ Counts at the time of writing: core 304, validators 18, API 346, mobile 37 tests
 | `PLAID_ENV` | Optional. `sandbox` (default, fake banks) or `production`. |
 | `PLAID_TOKEN_ENCRYPTION_KEY` | Optional. 32 random bytes, base64: encrypts bank access tokens. Keep it; changing it forces banks to be linked again. |
 | `RESEND_API_KEY` | Optional. Resend API key (sending access). Without it mail goes to `.data/outbox`. Server only. |
-| `EMAIL_FROM` | Optional. Sender, for example `Budget App <noreply@yourdomain.com>`. Default `Budget App <onboarding@resend.dev>`, which only delivers to your own Resend account address. |
+| `EMAIL_FROM` | Optional. Sender, for example `FIRE <noreply@yourdomain.com>`. Default `FIRE <onboarding@resend.dev>`, which only delivers to your own Resend account address. |
 | `EMAIL_DELIVERY` | Optional. `outbox` writes mail to `.data/outbox` even when a key is set. |
 
 Each package validates its own variables with Zod in `src/env.ts`. A new variable must also go in `.env.example`, `turbo.json` `globalPassThroughEnv` and the CI workflow placeholders, unless it is optional like the Plaid ones (bank sync is simply off in CI, so no placeholder is needed). Bank sync is on only when all of the Plaid keys and the encryption key are set.
 
 Local development uses **PGlite** (real Postgres in-process, served on `localhost:5433` by `pnpm dev`, data in `.data/pglite`, git-ignored; delete the folder to reset). A Postgres installed on the computer works as well (tested on PostgreSQL 18: create a `budget_app` login and database, point `DATABASE_URL` at it, set `DATABASE_POOL_MAX=10`, run `pnpm db:migrate`); `pnpm dev` starts PGlite only when `DATABASE_URL` points at port 5433, so nothing extra runs. With a real Postgres the local pool limit of 1 is not needed, and parallel queries (the dashboard issues several at once) were checked there. Production is any Postgres (Neon recommended) via `DATABASE_URL`; the web app deploys to Vercel with root directory `apps/web` (see the README).
+
+
+Migration 0019 makes goals.target_cents nullable. Shared core returns no_target/null estimates for targetless goals; web dashboard and native cards avoid division or false completion. Goal completion requires a concrete reached target.
+
+Forecasting initial page: forecastStartingBalances and forecastCash in core provide liquid-account classification and bounded monthly nominal cash projections; all account reads use the existing scoped account.list API. No forecast persistence or real-data writes. This is not the full FORECASTING-IMPLEMENTATION-PLAN.md engine.

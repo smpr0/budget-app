@@ -27,7 +27,7 @@ describe("new sign-in notice", () => {
     // The email is sent in the background: give it a tick.
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(outbox.sent).toHaveLength(1);
-    expect(outbox.sent[0]).toMatchObject({ to: user.email, subject: "New sign-in to your Budget App account" });
+    expect(outbox.sent[0]).toMatchObject({ to: user.email, subject: "New sign-in to your FIRE account" });
     expect(outbox.sent[0]!.text).toContain("Safari on iPhone");
     expect(outbox.sent[0]!.text).toContain("203.0.113.9");
     expect(outbox.sent[0]!.text).toContain("Hi Ann");

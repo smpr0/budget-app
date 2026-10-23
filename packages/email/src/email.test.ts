@@ -28,7 +28,7 @@ describe("templates", () => {
     expect(mail.text).toContain(url);
     expect(mail.html).toContain("token=abc&amp;x=1");
     expect(mail.html).not.toContain("token=abc&x=1");
-    expect(mail.subject).toBe("Reset your Budget App password");
+    expect(mail.subject).toBe("Reset your FIRE password");
     expect(mail.text).toContain("Hi Ann");
   });
 
@@ -58,7 +58,7 @@ describe("templates", () => {
   it("say what a household invite means and when it ends", () => {
     const mail = householdInviteEmail({ to: "a@gmail.com", inviterName: "Dev", householdName: "Dev's household", url, expiresOn: "Oct 29, 2026" });
     expect(mail.text).toContain("until Oct 29, 2026");
-    expect(mail.text).toContain("new Budget App account with nothing in it");
+    expect(mail.text).toContain("new FIRE account with nothing in it");
   });
 
   it("escapeHtml handles the five characters", () => {

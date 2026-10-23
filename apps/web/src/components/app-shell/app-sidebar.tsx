@@ -1,8 +1,9 @@
 "use client";
 
-import { WalletIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+
+import { Brand } from "@/components/brand";
 
 import {
   Sidebar,
@@ -49,11 +50,8 @@ export function AppSidebar({ userMenu }: { userMenu: React.ReactNode }) {
       <SidebarHeader>
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton size="lg" render={<Link href="/dashboard" />}>
-              <div className="flex aspect-square size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-                <WalletIcon className="size-4" />
-              </div>
-              <span className="font-semibold">Budget App</span>
+            <SidebarMenuButton size="lg" render={<Link href="/dashboard" aria-label="FIRE — Financial Independence dashboard" />}>
+              <Brand compact />
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>

@@ -4,7 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 
 const BAND_BAR: Record<UtilizationBand, string> = {
-  good: "bg-emerald-600 dark:bg-emerald-500",
+  good: "bg-success",
   watch: "bg-amber-500",
   high: "bg-red-600 dark:bg-red-500",
 };

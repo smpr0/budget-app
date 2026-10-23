@@ -41,7 +41,7 @@ export default function DashboardScreen() {
                   {formatCents(Math.abs(change))} in the last 12 months
                 </Muted>
               ) : null}
-              <View className="flex-row gap-4 border-t border-neutral-200 pt-3 dark:border-neutral-800">
+              <View className="flex-row gap-4 border-t border-border pt-3 dark:border-dark-border">
                 <Stat label="Assets" cents={summary.data.assetsCents} />
                 <Stat label="Liabilities" cents={summary.data.liabilitiesCents} />
               </View>
@@ -68,7 +68,7 @@ export default function DashboardScreen() {
                 topSpending.map((item) => (
                   <View key={item.categoryId ?? "uncategorized"} className="gap-1.5">
                     <View className="flex-row justify-between gap-3">
-                      <Text className="flex-1 text-base text-neutral-900 dark:text-neutral-50" numberOfLines={1}>
+                      <Text className="flex-1 text-base text-foreground dark:text-dark-foreground" numberOfLines={1}>
                         {item.name}
                       </Text>
                       <Money cents={item.spentCents} className="text-base font-medium" />
@@ -87,7 +87,7 @@ export default function DashboardScreen() {
                 summary.data.recent.map((tx) => (
                   <View key={tx.id} className="flex-row items-center justify-between gap-3">
                     <View className="flex-1">
-                      <Text className="text-base text-neutral-900 dark:text-neutral-50" numberOfLines={1}>
+                      <Text className="text-base text-foreground dark:text-dark-foreground" numberOfLines={1}>
                         {tx.merchant}
                       </Text>
                       <Muted>{formatDateString(tx.date)}</Muted>

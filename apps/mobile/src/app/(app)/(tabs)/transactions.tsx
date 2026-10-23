@@ -22,7 +22,7 @@ export default function TransactionsScreen() {
   const items = list.data?.pages.flatMap((page) => page.items) ?? [];
 
   return (
-    <SafeAreaView edges={["top"]} className="flex-1 bg-white dark:bg-neutral-950">
+    <SafeAreaView edges={["top"]} className="flex-1 bg-background dark:bg-dark-background">
       <View className="gap-3 px-5 pb-2">
         <Title>Activity</Title>
         <PrimaryButton title="Add transaction" onPress={() => router.push("/transaction-form")} />
@@ -74,10 +74,10 @@ export default function TransactionsScreen() {
                   },
                 })
               }
-              className="flex-row items-center justify-between gap-3 border-b border-neutral-200 py-3 active:opacity-60 dark:border-neutral-800"
+              className="flex-row items-center justify-between gap-3 border-b border-border py-3 active:opacity-60 dark:border-dark-border"
             >
               <View className="flex-1">
-                <Text className="text-base text-neutral-900 dark:text-neutral-50" numberOfLines={1}>
+                <Text className="text-base text-foreground dark:text-dark-foreground" numberOfLines={1}>
                   {tx.merchant}
                 </Text>
                 <Muted>
