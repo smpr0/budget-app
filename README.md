@@ -7,9 +7,9 @@ A personal finance and budgeting app for web and (soon) mobile, built as a Turbo
 | `apps/web` | Next.js 16 web app: dashboard, accounts, transactions, budgets, recurring bills, goals, reports (Recharts), settings, auth |
 | `apps/mobile` | Expo (React Native) iPhone app, in progress: sign in / sign up / sign out and Home, Accounts, Activity, Budget and More tabs, with add / edit / delete for transactions and accounts, budget editing, bank connections with Sync now, and read-mostly Recurring and Goals screens |
 | `packages/api` | tRPC API: the one place app data is read and written (shared by the web and mobile apps), including the Plaid bank-sync engine |
-| `packages/auth` | Better Auth (email + password) |
+| `packages/auth` | Better Auth (email + password, two-factor) |
 | `packages/db` | Drizzle ORM schema, migrations and Postgres client |
-| `packages/core` | Shared business logic (money, dates, accounts, CSV import, rules, splits, budgets, report series and chart helpers, Plaid mapping, recurring-bill detection, goals) |
+| `packages/core` | Shared business logic (money, dates, accounts, CSV import and export writing, rules, splits, budgets, report series and chart helpers, Plaid mapping, recurring-bill detection, goals, households, device descriptions) |
 | `packages/validators` | Zod schemas shared by forms and the API |
 | `tooling/typescript` | Shared TypeScript config |
 
@@ -21,10 +21,12 @@ A personal finance and budgeting app for web and (soon) mobile, built as a Turbo
 - **Bank sync** (optional): link a bank through Plaid and its accounts and transactions arrive on their own, with your category rules applied and balances matching the bank. Works with Plaid's free sandbox (fake banks) today; see "Bank sync" below.
 - **Recurring bills and subscriptions**: regular charges and paychecks are found for you (3 or more at a regular interval); keep or dismiss each one. Tracked bills show paid, due or overdue, price changes are flagged, and an Upcoming bills card sits on the dashboard.
 - **Savings goals**: a target, an optional date, and the accounts you save in (a share of each, never more than 100% of an account across goals). Each goal shows progress, the monthly amount needed and a projected finish, and sets aside its monthly amount in the Budget.
+- **Households**: invite a partner with a link, share accounts, budgets, goals and bills, mark any account private, and see who last edited a transaction. Anyone can leave and keep their own accounts.
+- **Security and your data**: two-factor sign-in (authenticator app), a list of signed-in devices you can sign out, change password, download everything as a ZIP of CSVs, and delete your account. See [docs/SECURITY.md](docs/SECURITY.md).
 - **Dashboard** with net worth and this month's spending, income and cash flow.
 - **Reports**: pick a range (3, 6, 12 or 24 months, or year to date) to see net worth over time, cash flow by month and spending by category, each as a chart with a table view. The dashboard shows a net-worth trend and your top spending categories this month.
 
-Planned: real-bank sync and scheduled sync (after the deploy), debt payoff plans, forecasting, alerts, households, 2FA, export. AI features (categorisation, an assistant) are deliberately not planned.
+Planned: the deploy, then real-bank sync and scheduled sync, an email service (password reset, emailed invites, alerts), debt payoff plans, forecasting. AI features (categorisation, an assistant) are deliberately not planned.
 
 ## Documentation
 
@@ -32,9 +34,10 @@ Planned: real-bank sync and scheduled sync (after the deploy), debt payoff plans
 | --- | --- |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | How the pieces fit, request flow, data model, design decisions, testing, known pitfalls, environment variables |
 | [docs/FEATURES.md](docs/FEATURES.md) | Roadmap status, pages, behaviour of each feature, full tRPC API reference, what's next |
+| [docs/SECURITY.md](docs/SECURITY.md) | What protects your data, the checks that run on every change, findings and fixes, what is still open |
 | [CLAUDE.md](CLAUDE.md) | Working rules and conventions for contributors and AI assistants |
 
-**Stack:** Next.js, React, TypeScript, Tailwind CSS, shadcn/ui, Recharts, tRPC, TanStack Query, Drizzle, PostgreSQL, Better Auth, Plaid (bank sync), Zod, Vitest, Turborepo, pnpm; Expo and React Native for the iPhone app.
+**Stack:** Next.js, React, TypeScript, Tailwind CSS, shadcn/ui, Recharts, tRPC, TanStack Query, Drizzle, PostgreSQL, Better Auth (with two-factor), Plaid (bank sync), Zod, Vitest, Turborepo, pnpm; Expo and React Native for the iPhone app.
 
 ## Getting started
 
