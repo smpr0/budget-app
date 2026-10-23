@@ -7,6 +7,7 @@ import Link from "next/link";
 import { useState, useSyncExternalStore } from "react";
 
 import { PageHeader } from "@/components/app-shell/page-header";
+import { HiddenAccountsNote } from "@/components/hidden-accounts-note";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -55,6 +56,7 @@ export function BudgetView() {
         <p className="text-sm text-destructive">Couldn&apos;t load your budget. Try refreshing the page.</p>
       ) : (
         <>
+          <HiddenAccountsNote count={data.data.hiddenAccountCount} />
           <div className={cn("grid gap-3", data.data.goalsCents > 0 ? "grid-cols-2 sm:grid-cols-4" : "grid-cols-3")}>
             <Summary label="Budgeted" cents={data.data.budgetedCents} />
             <Summary label="Spent" cents={data.data.spentCents} />

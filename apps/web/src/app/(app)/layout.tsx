@@ -11,13 +11,16 @@ import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/s
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
     <SidebarProvider>
-      <AppSidebar
-        userMenu={
-          <Suspense fallback={<UserMenuSkeleton />}>
-            <UserMenu />
-          </Suspense>
-        }
-      />
+      {/* Suspense: the nav reads the path, which a dynamic route (like /join/<token>) only knows per request. */}
+      <Suspense fallback={null}>
+        <AppSidebar
+          userMenu={
+            <Suspense fallback={<UserMenuSkeleton />}>
+              <UserMenu />
+            </Suspense>
+          }
+        />
+      </Suspense>
       <SidebarInset>
         <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center gap-2 border-b bg-background/95 px-4 backdrop-blur">
           <SidebarTrigger className="-ml-1" />
@@ -29,7 +32,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         </header>
         <div className="flex flex-1 flex-col gap-6 p-4 pb-24 md:p-6 md:pb-6">{children}</div>
       </SidebarInset>
-      <MobileTabBar />
+      <Suspense fallback={null}>
+        <MobileTabBar />
+      </Suspense>
     </SidebarProvider>
   );
 }

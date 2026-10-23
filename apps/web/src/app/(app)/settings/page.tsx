@@ -4,6 +4,7 @@ import { PageHeader } from "@/components/app-shell/page-header";
 import { BankConnectionsCard } from "@/components/settings/bank-connections-card";
 import { CategoriesCard } from "@/components/settings/categories-card";
 import { DataCard } from "@/components/settings/data-card";
+import { HouseholdCard } from "@/components/settings/household-card";
 import { RulesCard } from "@/components/settings/rules-card";
 import { ProfileCard } from "@/components/settings/profile-card";
 import { PasswordCard } from "@/components/settings/password-card";
@@ -21,6 +22,7 @@ export default function SettingsPage() {
       <div className="grid max-w-2xl gap-4">
         <ProfileCard />
         <SecurityCard />
+        <HouseholdCard />
         <PasswordCard />
         <SessionsCard />
         <BankConnectionsCard />

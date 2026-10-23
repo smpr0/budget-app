@@ -35,5 +35,6 @@ export const config = {
     "/recurring/:path*",
     "/goals/:path*",
     "/settings/:path*",
+    "/join/:path*",
   ],
 };

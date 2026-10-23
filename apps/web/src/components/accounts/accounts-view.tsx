@@ -2,12 +2,13 @@
 
 import { ACCOUNT_GROUPS, ACCOUNT_TYPE_LABELS } from "@budget/core";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { LandmarkIcon, MoreHorizontalIcon, PencilIcon, PlusIcon, Trash2Icon } from "lucide-react";
+import { EyeIcon, EyeOffIcon, LandmarkIcon, MoreHorizontalIcon, PencilIcon, PlusIcon, Trash2Icon } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
 import { PageHeader } from "@/components/app-shell/page-header";
 import { ConfirmDialog } from "@/components/confirm-dialog";
+import { HiddenAccountsNote } from "@/components/hidden-accounts-note";
 import { Money } from "@/components/money";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -38,6 +39,16 @@ export function AccountsView() {
         refresh();
         toast.success("Account deleted");
         setDeleting(null);
+      },
+      onError: (error) => toast.error(error.message),
+    }),
+  );
+
+  const setPrivate = useMutation(
+    trpc.account.setPrivate.mutationOptions({
+      onSuccess: (account) => {
+        refresh();
+        toast.success(account.isPrivate ? "Only you can see this account now" : "Everyone in your household can see this account");
       },
       onError: (error) => toast.error(error.message),
     }),
@@ -75,6 +86,7 @@ export function AccountsView() {
             <SummaryCard label="Liabilities" cents={data.summary.liabilitiesCents} />
             <SummaryCard label="Net worth" cents={data.summary.netWorthCents} />
           </div>
+          <HiddenAccountsNote count={data.hiddenAccountCount} />
 
           {ACCOUNT_GROUPS.map((group) => {
             const rows = data.items.filter((account) => group.types.includes(account.type));
@@ -94,7 +106,9 @@ export function AccountsView() {
                         <span className="truncate font-medium">{account.name}</span>
                         <div className="flex items-center gap-2 text-xs text-muted-foreground">
                           <Badge variant="secondary">{ACCOUNT_TYPE_LABELS[account.type]}</Badge>
+                          {account.isPrivate && <Badge variant="outline">Private</Badge>}
                           {account.plaidItemId && <Badge variant="outline">Synced</Badge>}
+                          {!account.isMine && account.ownerName && <span className="truncate">Owned by {account.ownerName}</span>}
                           {account.institution && <span className="truncate">{account.institution}</span>}
                         </div>
                       </div>
@@ -110,6 +124,12 @@ export function AccountsView() {
                             <PencilIcon />
                             Edit
                           </DropdownMenuItem>
+                          {account.isMine && (
+                            <DropdownMenuItem onClick={() => setPrivate.mutate({ id: account.id, isPrivate: !account.isPrivate })}>
+                              {account.isPrivate ? <EyeIcon /> : <EyeOffIcon />}
+                              {account.isPrivate ? "Share with household" : "Make private"}
+                            </DropdownMenuItem>
+                          )}
                           <DropdownMenuItem variant="destructive" onClick={() => setDeleting(account)}>
                             <Trash2Icon />
                             Delete
