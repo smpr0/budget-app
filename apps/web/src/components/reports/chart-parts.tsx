@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { type ReactNode, useCallback, useState, useSyncExternalStore } from "react";
 
@@ -80,8 +80,8 @@ export function ChartCard({
 
   return (
     <Card>
-      <CardHeader className="flex flex-row items-start justify-between gap-3">
-        <div className="flex min-w-0 flex-col gap-1">
+      <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3">
+        <div className="flex min-w-40 flex-1 flex-col gap-1">
           <CardTitle>{title}</CardTitle>
           {summary && <CardDescription>{summary}</CardDescription>}
         </div>
@@ -99,12 +99,12 @@ export function ChartCard({
 }
 
 /** One row per series. A single series needs no legend: the card title already names it. */
-export function Legend({ items }: { items: { label: string; className: string }[] }) {
+export function Legend({ items }: { items: { label: string; className?: string; /** A CSS color, for series that have no Tailwind color class. */ color?: string }[] }) {
   return (
     <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
       {items.map((item) => (
         <li key={item.label} className="flex items-center gap-1.5">
-          <span aria-hidden className={cn("size-2.5 rounded-[3px]", item.className)} />
+          <span aria-hidden className={cn("size-2.5 rounded-[3px]", item.className)} style={item.color ? { background: item.color } : undefined} />
           {item.label}
         </li>
       ))}
@@ -141,10 +141,13 @@ export function DataTable({
   caption,
   columns,
   rows,
+  renderCell,
 }: {
   caption: string;
   columns: { header: string; numeric?: boolean }[];
   rows: string[][];
+  /** Replaces a cell's text with something interactive; return undefined to keep the text. */
+  renderCell?: (row: number, column: number) => ReactNode | undefined;
 }) {
   return (
     <div className="max-h-80 overflow-auto rounded-lg border">
@@ -164,7 +167,7 @@ export function DataTable({
             <tr key={i}>
               {row.map((cell, j) => (
                 <td key={j} className={cn("px-3 py-2", columns[j]?.numeric ? "text-right tabular-nums" : "text-left")}>
-                  {cell}
+                  {renderCell?.(i, j) ?? cell}
                 </td>
               ))}
             </tr>

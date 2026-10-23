@@ -8,6 +8,7 @@ import {
   RepeatIcon,
   SettingsIcon,
   TargetIcon,
+  WaypointsIcon,
 } from "lucide-react";
 
 export type NavItem = {
@@ -25,6 +26,7 @@ export const mainNav: NavItem[] = [
   { title: "Budget", href: "/budget", icon: PiggyBankIcon, mobileTab: true },
   { title: "Reports", href: "/reports", icon: ChartPieIcon, mobileTab: true },
   // Not in the phone tab bar (it is full); on small screens it is in the sidebar menu.
+  { title: "Cash Flow", href: "/cash-flow", icon: WaypointsIcon },
   { title: "Recurring", href: "/recurring", icon: RepeatIcon },
   { title: "Goals", href: "/goals", icon: TargetIcon },
 ];

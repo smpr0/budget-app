@@ -1,0 +1,23 @@
+$ dotenv -e ../../.env.local -- next dev -p 3001
+▲ Next.js 16.4.2 (Turbopack)
+- Local:         http://localhost:3001
+- Network:       http://10.5.0.251:3001
+✓ Ready in 1263ms
+✓ Running next.config.ts took 89ms
+- Cache Components enabled
+- Partial Prefetching enabled
+
+○ Compiling /dashboard ...
+ GET /dashboard 200 in 8.5s (next.js: 4.6s, proxy.ts: 835ms, application-code: 3.1s)
+ GET /transactions 200 in 3.3s (next.js: 2.7s, proxy.ts: 14ms, application-code: 584ms)
+ GET /api/trpc/account.list,transaction.list?batch=1&input=%7B%220%22%3A%7B%22json%22%3Anull%2C%22meta%22%3A%7B%22values%22%3A%5B%22undefined%22%5D%2C%22v%22%3A1%7D%7D%2C%221%22%3A%7B%22json%22%3A%7B%22search%22%3Anull%2C%22dateFrom%22%3Anull%2C%22dateTo%22%3Anull%2C%22categoryIds%22%3Anull%2C%22merchants%22%3Anull%2C%22accountIds%22%3Anull%2C%22flow%22%3Anull%2C%22minAmountCents%22%3Anull%2C%22maxAmountCents%22%3Anull%2C%22hasNotes%22%3Anull%2C%22isSplit%22%3Anull%2C%22isTransfer%22%3Anull%2C%22fromBank%22%3Anull%2C%22reviewed%22%3Anull%2C%22sort%22%3Anull%2C%22direction%22%3A%22forward%22%7D%2C%22meta%22%3A%7B%22values%22%3A%7B%22search%22%3A%5B%22undefined%22%5D%2C%22dateFrom%22%3A%5B%22undefined%22%5D%2C%22dateTo%22%3A%5B%22undefined%22%5D%2C%22categoryIds%22%3A%5B%22undefined%22%5D%2C%22merchants%22%3A%5B%22undefined%22%5D%2C%22accountIds%22%3A%5B%22undefined%22%5D%2C%22flow%22%3A%5B%22undefined%22%5D%2C%22minAmountCents%22%3A%5B%22undefined%22%5D%2C%22maxAmountCents%22%3A%5B%22undefined%22%5D%2C%22hasNotes%22%3A%5B%22undefined%22%5D%2C%22isSplit%22%3A%5B%22undefined%22%5D%2C%22isTransfer%22%3A%5B%22undefined%22%5D%2C%22fromBank%22%3A%5B%22undefined%22%5D%2C%22reviewed%22%3A%5B%22undefined%22%5D%2C%22sort%22%3A%5B%22undefined%22%5D%7D%2C%22v%22%3A1%7D%7D%7D 200 in 2.8s (next.js: 2.2s, application-code: 591ms)
+○ Compiling /accounts ...
+ GET /accounts 200 in 5.4s (next.js: 3.9s, proxy.ts: 11ms, application-code: 1493ms)
+ GET /api/trpc/bank.status,bank.list,account.list,account.trends?batch=1&input=%7B%220%22%3A%7B%22json%22%3Anull%2C%22meta%22%3A%7B%22values%22%3A%5B%22undefined%22%5D%2C%22v%22%3A1%7D%7D%2C%221%22%3A%7B%22json%22%3Anull%2C%22meta%22%3A%7B%22values%22%3A%5B%22undefined%22%5D%2C%22v%22%3A1%7D%7D%2C%222%22%3A%7B%22json%22%3Anull%2C%22meta%22%3A%7B%22values%22%3A%5B%22undefined%22%5D%2C%22v%22%3A1%7D%7D%2C%223%22%3A%7B%22json%22%3Anull%2C%22meta%22%3A%7B%22values%22%3A%5B%22undefined%22%5D%2C%22v%22%3A1%7D%7D%7D 200 in 190ms (next.js: 42ms, application-code: 148ms)
+ GET /api/trpc/report.netWorthPerformance?batch=1&input=%7B%220%22%3A%7B%22json%22%3A%7B%22range%22%3A%221m%22%2C%22accountIds%22%3Anull%7D%2C%22meta%22%3A%7B%22values%22%3A%7B%22accountIds%22%3A%5B%22undefined%22%5D%7D%2C%22v%22%3A1%7D%7D%7D 200 in 57ms (next.js: 2ms, application-code: 55ms)
+ GET /dashboard 200 in 550ms (next.js: 264ms, proxy.ts: 13ms, application-code: 273ms)
+ GET /dashboard 200 in 558ms (next.js: 19ms, proxy.ts: 28ms, application-code: 512ms)
+ GET /dashboard 200 in 342ms (next.js: 16ms, proxy.ts: 7ms, application-code: 319ms)
+ GET /reports 200 in 746ms (next.js: 182ms, proxy.ts: 10ms, application-code: 555ms)
+ GET /api/trpc/report.saved.list,account.list,category.list,cashFlow.merchants,cashFlow.range,cashFlow.daily?batch=1&input=%7B%220%22%3A%7B%22json%22%3Anull%2C%22meta%22%3A%7B%22values%22%3A%5B%22undefined%22%5D%2C%22v%22%3A1%7D%7D%2C%221%22%3A%7B%22json%22%3Anull%2C%22meta%22%3A%7B%22values%22%3A%5B%22undefined%22%5D%2C%22v%22%3A1%7D%7D%2C%222%22%3A%7B%22json%22%3Anull%2C%22meta%22%3A%7B%22values%22%3A%5B%22undefined%22%5D%2C%22v%22%3A1%7D%7D%2C%223%22%3A%7B%22json%22%3Anull%2C%22meta%22%3A%7B%22values%22%3A%5B%22undefined%22%5D%2C%22v%22%3A1%7D%7D%2C%224%22%3A%7B%22json%22%3A%7B%22from%22%3A%222026-10-01%22%2C%22to%22%3A%222026-10-31%22%2C%22filters%22%3Anull%7D%2C%22meta%22%3A%7B%22values%22%3A%7B%22filters%22%3A%5B%22undefined%22%5D%7D%2C%22v%22%3A1%7D%7D%2C%225%22%3A%7B%22json%22%3A%7B%22from%22%3A%222026-10-01%22%2C%22to%22%3A%222026-10-31%22%2C%22filters%22%3Anull%7D%2C%22meta%22%3A%7B%22values%22%3A%7B%22filters%22%3A%5B%22undefined%22%5D%7D%2C%22v%22%3A1%7D%7D%7D 200 in 139ms (next.js: 21ms, application-code: 118ms)
+ GET /dashboard 200 in 213ms (next.js: 9ms, proxy.ts: 6ms, application-code: 198ms)
