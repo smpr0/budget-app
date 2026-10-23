@@ -80,8 +80,8 @@ export function ChartCard({
 
   return (
     <Card>
-      <CardHeader className="flex flex-row items-start justify-between gap-3">
-        <div className="flex min-w-0 flex-col gap-1">
+      <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3">
+        <div className="flex min-w-40 flex-1 flex-col gap-1">
           <CardTitle>{title}</CardTitle>
           {summary && <CardDescription>{summary}</CardDescription>}
         </div>
@@ -141,10 +141,13 @@ export function DataTable({
   caption,
   columns,
   rows,
+  renderCell,
 }: {
   caption: string;
   columns: { header: string; numeric?: boolean }[];
   rows: string[][];
+  /** Replaces a cell's text with something interactive; return undefined to keep the text. */
+  renderCell?: (row: number, column: number) => ReactNode | undefined;
 }) {
   return (
     <div className="max-h-80 overflow-auto rounded-lg border">
@@ -164,7 +167,7 @@ export function DataTable({
             <tr key={i}>
               {row.map((cell, j) => (
                 <td key={j} className={cn("px-3 py-2", columns[j]?.numeric ? "text-right tabular-nums" : "text-left")}>
-                  {cell}
+                  {renderCell?.(i, j) ?? cell}
                 </td>
               ))}
             </tr>

@@ -32,6 +32,7 @@ What is built, how it behaves, and which tRPC procedures back it. Architecture i
 | `/recurring` | Bills, subscriptions and paychecks: "Found for you" suggestions (Track / Dismiss), tracked bills and income with a status for today, summary tiles (bills per month, income per month, due in 30 days), add by hand, edit, stop tracking, remove, bring back dismissed ones, price-change notices. Scans when it opens and on "Scan now". |
 | `/goals` | Savings goals with progress, standing, the monthly amount needed and a projected finish, linked accounts with shares, mark completed, archive, reopen, delete. |
 | `/reports` | Date-range presets (3M, 6M, 12M, YTD, 24M) scoping summary tiles and three charts: net worth over time, cash flow by month, spending by category. Each chart has a Chart / Table switch. |
+| `/cash-flow` | Income, expenses and net savings per month, quarter or year (see "Cash Flow" below). Click a bar to choose a period; tiles, lists and a Sankey diagram follow. |
 | `/settings` | Profile, **two-factor sign-in**, **household** (members, invite links, rename, leave, remove, make owner), **password**, **signed-in devices**, **your data** (download, delete account), **bank connections** (connect a bank, see each connection's accounts, status and last sync, Sync now, sign in again, disconnect), categories (add / delete), rules (add, reorder, delete, apply to uncategorised), appearance. |
 
 On phones the sidebar becomes a bottom tab bar. Layouts are designed for ~375px first.
@@ -92,6 +93,16 @@ Signing out clears the app's cached data and revokes the session on the server.
   - **Cash flow** per month: money in and out using the dashboard's sign-based definition (a refund counts as income), transfers excluded.
   - **Spending by category**: ranked net spending, split parts under their own category, refunds reduce their category, income and transfers excluded. (So a month's "spent" can differ slightly between cash flow and category spending when there are refunds.)
   - The range is an inclusive list of months, at most 60.
+
+### Cash Flow
+- **Top chart:** a Monthly / Quarterly / Yearly switch and a **Filters** button. One bar per period: income above zero, expenses below, and a white net-savings line over the bars; the line segment into the unfinished (current) period is dashed. Hover (or focus) shows the period, income, expenses, savings and savings rate. Year changes are labelled on the axis ("2026 →", "← 2025"). The arrows page through the periods (12 months, 8 quarters or 6 years at once, fewer on phones); older ones load on demand, up to 120 months, 40 quarters or 10 years, and the back arrow stops at the oldest transaction.
+- **Selecting a period:** click a bar, or focus the chart and use the left / right arrow keys (the Table view has a Select button per row). The selected bar keeps full colour and an outline, the others are dimmed. Clicking it again, the current period, or **Reset** goes back to the current period, which is the default.
+- **Below the chart:** a heading ("October 2026", "April - June 2026", "2025", with "(so far)" while unfinished) and a **View** select (Bar chart is the default for Monthly, Sankey diagram for Quarterly and Yearly). Four tiles: Income, Expenses, Total savings (income minus expenses) and Savings rate (savings ÷ income to one decimal; it says "No income" instead of a number when income is zero, and is negative when you spent more than you earned).
+- **Bar chart view:** Income and Expenses lists, biggest first, each with its amount and share ("$2,432.12 (61.2%)"; shares are rounded so they add up to 100%). A Category / Group / Merchant switch above each list (group = the household's category group; merchants match ignoring case). Top 10 shown, "Show all" for the rest. Share menu: copy values as text.
+- **Sankey view:** income sources on the left flow into one "Total income" node and out to the expense items and a "Net income" (savings) node on the right, every node labelled with its name and "$amount (percent)". Category / Group / Both switch ("Both" names items "Group: Category"). Each side shows at most 10 nodes; the rest fold into "Other (n)". If you spent more than you earned there is no savings node: a striped **"Spent beyond income"** source on the left covers the gap, so the diagram still balances and the shortfall is visible. Share menu: download as PNG, copy values as text. On narrow screens it shrinks to its card and scrolls inside it.
+- **Filters** (accounts and categories, with group boxes and "Uncategorized") scope the whole page. Transfers are not offered since they are never counted. Choosing nothing in a list is not allowed (Apply is disabled).
+- **Rules:** the same as the Reports cash flow: transfers (by `transfer_id` or the Transfer category kind) never count; income is the sum of positive amounts and spending the sum of negative ones, so a refund counts as income; each part of a split transaction counts under its own category (so a category filter sees the parts). Private accounts of other household members are left out and the page says how many.
+- **Colors:** the page uses the project's entity colors (income blue, spending orange; savings in the Sankey is aqua, the center node gray, the net line the text color), not the green / red of the Monarch screenshots, so each entity looks the same on every page. Non-color cues: bars sit above and below the zero line, the shortfall node is striped, the selected bar is outlined, and every value is in the tooltip, the lists, and the Table view.
 
 ### Bank sync
 - **Connect** (web, Settings): Plaid Link opens, you sign in at your bank (the app never sees the password), and the bank's accounts and transactions are brought in. In Plaid's sandbox the test bank login is `user_good` / `pass_good`.
@@ -156,12 +167,13 @@ All procedures except sign-in are `protectedProcedure`: they require a session, 
 | `rule` | `list`, `create`, `update`, `delete`, `reorder`, `applyToUncategorized` |
 | `budget` | `month` (also returns `hiddenAccountCount`, `goals`, one line per active goal, plus `goalsCents` and `leftCents`), `set`, `clear` |
 | `report` | `netWorth`, `cashFlow`, `spendingByCategory` (each also returns `hiddenAccountCount`) |
+| `cashFlow` | `periods` (income, expenses, savings and rate for the last `count` months / quarters / years, the current one flagged `partial`, plus `hasOlder` and `hiddenAccountCount`), `breakdown` (one period's money in and out per category and merchant with the household's categories, plus its totals; the page groups them by category, group or merchant). Both take optional `filters` (`accountIds`, `categoryIds`; `"none"` means uncategorized) |
 | `dashboard` | `summary`, `layout` / `saveLayout` (the person's widget layout), `netWorthTrend` (daily net worth over 1M / 3M / 6M / 1Y), `spendingTrend`, `investments`, `gettingStarted` |
 | `recurring` | `list` (with status for today; dismissed on request), `scan`, `confirm`, `dismiss`, `create`, `update`, `acknowledgePrice`, `delete` |
 | `goal` | `list` (with progress, needed amount, pace, projection and standing; archived on request), `create`, `update` (links replaced as a whole), `complete`, `archive`, `reopen`, `delete` |
 | `bank` | `status` (is it configured), `list` (connections with their accounts; never the token), `linkToken` (new bank, or `itemId` to sign in again), `exchange`, `sync`, `syncAll`, `remove` |
 
-Shared queries used by several routers (list filters, duplicate detection, rules loading, per-category totals, cash flow, net-worth inputs) are in `packages/api/src/queries.ts`.
+Shared queries used by several routers (list filters, duplicate detection, rules loading, per-category totals, cash flow, net-worth inputs) are in `packages/api/src/queries.ts`. The Cash Flow queries (`flowByMonth`, `flowDetail`) are in `packages/api/src/cash-flow.ts`.
 
 ## Dashboard
 
