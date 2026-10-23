@@ -349,10 +349,82 @@ export function monthsOfYear(month: MonthString): MonthString[] {
   return Array.from({ length: 12 }, (_, i) => `${year}-${String(i + 1).padStart(2, "0")}`);
 }
 
-/** The 10 calendar years of the decade `month` is in (2020 to 2029 for 2026). */
+/** The Decade view's 10 calendar years, starting at the year of `month` (2026 to 2035 for any month of 2026). */
 export function yearsOfDecade(month: MonthString): number[] {
-  const start = Math.floor(Number(month.slice(0, 4)) / 10) * 10;
+  const start = Number(month.slice(0, 4));
   return Array.from({ length: 10 }, (_, i) => start + i);
+}
+
+export type PlannedGridCategory = {
+  categoryId: string;
+  groupId: string;
+  kind: "income" | "expense";
+  bucket: FlexBucket;
+  entries: readonly BudgetEntry[];
+};
+
+export type PlannedGrid = {
+  /** The column keys: "YYYY-MM" for a month grid, "YYYY" for a year grid. */
+  columns: string[];
+  /** Planned amount per category and column. Flexible expense categories in a flex budget have none (the flexible number covers them). */
+  categories: Record<string, Cents[]>;
+  /** Sum per category group (income groups, expense groups). */
+  groups: Record<string, Cents[]>;
+  /** Flex budgets: Fixed, Non-Monthly and the flexible number per column. */
+  buckets: Record<FlexBucket, Cents[]>;
+  /** The flexible number per column (all zero unless flex). */
+  flex: Cents[];
+  incomeTotals: Cents[];
+  expenseTotals: Cents[];
+};
+
+/**
+ * Planned amounts per column for a range: one column per month, or per year (each year adds up the planned amount in
+ * effect for each of its months, so a year where budgets started part-way is lower). Each budget stays in effect until
+ * a later row replaces it. A flex budget plans Fixed + Non-Monthly categories one by one plus the flexible number.
+ */
+export function buildPlannedGrid(
+  system: BudgetSystem,
+  categories: readonly PlannedGridCategory[],
+  flexEntries: readonly BudgetEntry[],
+  months: readonly MonthString[],
+  by: "month" | "year",
+): PlannedGrid {
+  const columns = by === "month" ? [...months] : [...new Set(months.map((m) => m.slice(0, 4)))];
+  const fold = (series: readonly Cents[]): Cents[] => {
+    if (by === "month") return [...series];
+    const years = sumByYear(months, series);
+    return columns.map((year) => years[year] ?? 0);
+  };
+  const zero = () => columns.map(() => 0);
+  const add = (into: Cents[], from: readonly Cents[]) => from.forEach((cents, i) => (into[i] = (into[i] ?? 0) + cents));
+
+  const flexMode = system === "flex";
+  const out: PlannedGrid = {
+    columns,
+    categories: {},
+    groups: {},
+    buckets: { fixed: zero(), non_monthly: zero(), flexible: zero() },
+    flex: flexMode ? fold(plannedSeries([flexEntries], months)) : zero(),
+    incomeTotals: zero(),
+    expenseTotals: zero(),
+  };
+  for (const category of categories) {
+    const covered = flexMode && category.kind === "expense" && category.bucket === "flexible";
+    const series = covered ? zero() : fold(plannedSeries([category.entries], months));
+    out.categories[category.categoryId] = series;
+    add((out.groups[category.groupId] ??= zero()), series);
+    if (category.kind === "income") add(out.incomeTotals, series);
+    else {
+      add(out.expenseTotals, series);
+      add(out.buckets[category.bucket], series);
+    }
+  }
+  if (flexMode) {
+    add(out.expenseTotals, out.flex);
+    out.buckets.flexible = [...out.flex];
+  }
+  return out;
 }
 
 /** Adds a monthly series up per year: `months` and `values` line up; returns year → total. */

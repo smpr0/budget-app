@@ -42,7 +42,7 @@ export function BudgetView() {
   const settings = useQuery(trpc.budget.settings.queryOptions());
 
   const title =
-    shown === null ? "Budget" : view === "month" ? formatMonth(shown) : view === "year" ? shown.slice(0, 4) : `${yearsOfDecade(shown)[0]} – ${yearsOfDecade(shown)[9]}`;
+    shown === null ? "Budget" : view === "month" ? formatMonth(shown) : view === "year" ? shown.slice(0, 4) : `${yearsOfDecade(shown)[0]} - ${yearsOfDecade(shown)[9]}`;
   const move = (direction: 1 | -1) => shown && setMonth(addMonths(shown, direction * STEP[view]));
 
   return (

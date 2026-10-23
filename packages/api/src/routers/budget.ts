@@ -1,6 +1,6 @@
 import {
-  actualSeries,
   budgetWrites,
+  buildPlannedGrid,
   entryInEffect,
   FLEX_BUCKET_LABELS,
   FLEX_BUCKETS,
@@ -211,55 +211,50 @@ export const budgetRouter = createTRPCRouter({
     };
   }),
 
-  /** Year view (12 months) or Decade view (10 years): planned and actual per row, for the selected period. */
+  /**
+   * The Year (one column per month) and Decade (one column per year, ten years from the selected year) grids in one
+   * request: the planned amount of every category, group and bucket per column, plus income and expense totals.
+   */
   period: protectedProcedure.input(budgetPeriodInput).query(async ({ ctx, input }) => {
     const years = yearsOfDecade(input.month);
     const months = input.view === "year" ? monthsOfYear(input.month) : monthRange(`${years[0]}-01`, `${years[9]}-12`);
-    const data = await loadBudgetData(ctx.db, ctx.scope, { from: monthStart(months[0]!), to: monthEndDate(months[months.length - 1]!) });
-    const columns = input.view === "year" ? months : years.map(String);
-
-    const cellsOf = (inputs: readonly PlanCategoryInput[], flex = false) => {
-      const planned = plannedSeries(flex ? [data.flexEntries] : inputs.map((c) => c.entries), months);
-      const actual = actualSeries(inputs.map((c) => c.actualByMonth), months);
-      if (input.view === "year") return months.map((_, i) => ({ plannedCents: planned[i]!, actualCents: actual[i]! }));
-      const p = sumByYear(months, planned);
-      const a = sumByYear(months, actual);
-      return columns.map((year) => ({ plannedCents: p[year] ?? 0, actualCents: a[year] ?? 0 }));
-    };
-    const totalOf = (rows: { cells: { plannedCents: number; actualCents: number }[] }[]) =>
-      columns.map((_, i) => ({
-        plannedCents: rows.reduce((sum, row) => sum + row.cells[i]!.plannedCents, 0),
-        actualCents: rows.reduce((sum, row) => sum + row.cells[i]!.actualCents, 0),
-      }));
-
-    const flex = data.settings.system === "flex";
-    const byKind = (kind: "income" | "expense") => data.planInputs.filter((c) => c.kind === kind);
-
-    const incomeRows = groupsOf(data)
-      .filter((group) => group.kind === "income")
-      .map((group) => ({ id: group.id, label: group.name, cells: cellsOf(byKind("income").filter((c) => c.groupId === group.id)) }));
-
-    const expenseRows = flex
-      ? FLEX_BUCKETS.map((bucket) => ({
-          id: bucket,
-          label: FLEX_BUCKET_LABELS[bucket],
-          cells: cellsOf(
-            byKind("expense").filter((c) => c.bucket === bucket),
-            bucket === "flexible",
-          ),
-        }))
-      : groupsOf(data)
-          .filter((group) => group.kind === "expense")
-          .map((group) => ({ id: group.id, label: group.name, cells: cellsOf(byKind("expense").filter((c) => c.groupId === group.id)) }));
-
+    // Planned amounts need only the budget rows, not spending: ask for a one-day range.
+    const data = await loadBudgetData(ctx.db, ctx.scope, { from: monthStart(months[0]!), to: monthStart(months[0]!) });
+    const grid = buildPlannedGrid(
+      data.settings.system,
+      data.categories.map((category) => ({
+        categoryId: category.id,
+        groupId: category.groupId,
+        kind: category.kind,
+        bucket: category.bucket,
+        entries: data.entries.get(category.id) ?? [],
+      })),
+      data.flexEntries,
+      months,
+      input.view === "year" ? "month" : "year",
+    );
     return {
       view: input.view,
       system: data.settings.system,
-      columns,
-      sections: [
-        { id: "income" as const, label: "Income", rows: incomeRows, totals: totalOf(incomeRows) },
-        { id: "expenses" as const, label: "Expenses", rows: expenseRows, totals: totalOf(expenseRows) },
-      ],
+      columns: grid.columns,
+      groups: groupsOf(data).map((group) => ({
+        id: group.id,
+        name: group.name,
+        kind: group.kind,
+        planned: grid.groups[group.id]!,
+        categories: group.categories.map((category) => ({
+          categoryId: category.id,
+          name: category.name,
+          bucket: category.bucket,
+          /** False when the category has no budget row at all (shown blank, behind "Show N unbudgeted"). */
+          budgeted: (data.entries.get(category.id) ?? []).length > 0,
+          planned: grid.categories[category.id]!,
+        })),
+      })),
+      buckets: grid.buckets,
+      flex: grid.flex,
+      incomeTotals: grid.incomeTotals,
+      expenseTotals: grid.expenseTotals,
     };
   }),
 

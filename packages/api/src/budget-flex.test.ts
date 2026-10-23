@@ -254,34 +254,61 @@ describe("apply (walkthrough)", () => {
   });
 });
 
-describe("period views", () => {
-  it("year view lists 12 months of planned and actual per group (category) or bucket (flex)", async () => {
-    const { a, category, add } = await seed();
+describe("period views (planned grid in one request)", () => {
+  const groupOf = (view: Awaited<ReturnType<ReturnType<typeof callerFor>["budget"]["period"]>>, name: string) => view.groups.find((g) => g.name === name)!;
+
+  it("year view: 12 month columns of planned amounts per category and group, with totals", async () => {
+    const { a, category } = await seed();
     const groceries = await category(a, "Groceries");
+    const paycheck = await category(a, "Paycheck");
     const year = THIS_MONTH.slice(0, 4);
-    await add(-10_000, `${year}-03-05`, groceries.id);
     await a.budget.set({ categoryId: groceries.id, month: `${year}-02`, amountCents: 40_000, rollover: false });
+    await a.budget.set({ categoryId: groceries.id, month: `${year}-05`, amountCents: 50_000, rollover: false });
+    await a.budget.set({ categoryId: paycheck.id, month: `${year}-01`, amountCents: 200_000, rollover: false });
     const view = await a.budget.period({ view: "year", month: `${year}-06` });
     expect(view.columns).toHaveLength(12);
-    const food = view.sections[1]!.rows.find((row) => row.label === "Food & dining")!;
-    expect(food.cells[0]).toEqual({ plannedCents: 0, actualCents: 0 });
-    expect(food.cells[2]).toEqual({ plannedCents: 40_000, actualCents: 10_000 });
-    expect(view.sections[1]!.totals[11]).toEqual({ plannedCents: 40_000, actualCents: 0 });
-
-    await a.budget.updateSettings({ system: "flex", defaultScope: "future" });
-    const flex = await a.budget.period({ view: "year", month: `${year}-06` });
-    expect(flex.sections[1]!.rows.map((row) => row.id)).toEqual(["fixed", "non_monthly", "flexible"]);
+    const food = groupOf(view, "Food & dining");
+    const row = food.categories.find((c) => c.categoryId === groceries.id)!;
+    expect(row.budgeted).toBe(true);
+    expect(row.planned.slice(0, 6)).toEqual([0, 40_000, 40_000, 40_000, 50_000, 50_000]);
+    expect(food.planned[11]).toBe(50_000);
+    expect(food.categories.find((c) => c.name === "Restaurants")!.budgeted).toBe(false);
+    expect(view.incomeTotals).toEqual(Array(12).fill(200_000));
+    expect(view.expenseTotals[1]).toBe(40_000);
   });
 
-  it("decade view totals each year", async () => {
-    const { a, category, add } = await seed();
+  it("flex budgets plan fixed + non-monthly + the flexible number", async () => {
+    const { a, category } = await seed();
+    const rent = await category(a, "Rent & mortgage");
     const groceries = await category(a, "Groceries");
+    const year = THIS_MONTH.slice(0, 4);
+    await a.budget.updateSettings({ system: "flex", defaultScope: "future" });
+    await a.budget.set({ categoryId: rent.id, month: `${year}-01`, amountCents: 100_000, rollover: false });
+    await a.budget.set({ categoryId: groceries.id, month: `${year}-01`, amountCents: 99_000, rollover: false }); // ignored: flexible
+    await a.budget.setFlexible({ month: `${year}-03`, amountCents: 60_000, rollover: false });
+    const view = await a.budget.period({ view: "year", month: `${year}-06` });
+    expect(view.flex.slice(0, 4)).toEqual([0, 0, 60_000, 60_000]);
+    expect(view.buckets.fixed[0]).toBe(100_000);
+    expect(view.expenseTotals.slice(0, 4)).toEqual([100_000, 100_000, 160_000, 160_000]);
+    expect(groupOf(view, "Food & dining").categories.find((c) => c.categoryId === groceries.id)!.planned[3]).toBe(0);
+  });
+
+  it("decade view: ten year columns from the selected year, months of each year added up", async () => {
+    const { a, category } = await seed();
+    const paycheck = await category(a, "Paycheck");
     const year = Number(THIS_MONTH.slice(0, 4));
-    await add(-10_000, `${year}-03-05`, groceries.id);
-    await a.budget.set({ categoryId: groceries.id, month: `${year}-01`, amountCents: 1_000, rollover: false });
+    await a.budget.set({ categoryId: paycheck.id, month: `${year}-11`, amountCents: 200_000, rollover: false });
     const view = await a.budget.period({ view: "decade", month: THIS_MONTH });
-    expect(view.columns).toHaveLength(10);
-    const column = view.columns.indexOf(String(year));
-    expect(view.sections[1]!.totals[column]).toEqual({ plannedCents: 12_000, actualCents: 10_000 });
+    expect(view.columns).toEqual(Array.from({ length: 10 }, (_, i) => String(year + i)));
+    expect(view.incomeTotals[0]).toBe(400_000);
+    expect(view.incomeTotals[1]).toBe(2_400_000);
+    expect(view.incomeTotals[9]).toBe(2_400_000);
+  });
+
+  it("only uses the household's own budgets", async () => {
+    const { a, b, category } = await seed();
+    const paycheck = await category(a, "Paycheck");
+    await a.budget.set({ categoryId: paycheck.id, month: THIS_MONTH, amountCents: 1_000, rollover: false });
+    expect((await b.budget.period({ view: "decade", month: THIS_MONTH })).incomeTotals.every((cents) => cents === 0)).toBe(true);
   });
 });

@@ -4,6 +4,7 @@ import {
   actualSeries,
   budgetWrites,
   buildBudgetPlan,
+  buildPlannedGrid,
   defaultFlexBucket,
   flexibleWaterfall,
   historyMonths,
@@ -203,11 +204,49 @@ describe("setupTotals", () => {
   });
 });
 
+describe("buildPlannedGrid", () => {
+  const months = monthRange("2026-10", "2027-03");
+  const cats = [
+    { categoryId: "pay", groupId: "inc", kind: "income" as const, bucket: "flexible" as const, entries: [entry("2026-11", 200_000)] },
+    { categoryId: "rent", groupId: "house", kind: "expense" as const, bucket: "fixed" as const, entries: [entry("2026-10", 100_000), entry("2027-01", 110_000)] },
+    { categoryId: "food", groupId: "food", kind: "expense" as const, bucket: "flexible" as const, entries: [entry("2026-10", 30_000)] },
+    { categoryId: "trip", groupId: "fun", kind: "expense" as const, bucket: "non_monthly" as const, entries: [] },
+  ];
+
+  it("plans each month with the 'in effect until a later row' rule (category budget)", () => {
+    const grid = buildPlannedGrid("category", cats, [], months, "month");
+    expect(grid.columns).toEqual(months);
+    expect(grid.categories.pay).toEqual([0, 200_000, 200_000, 200_000, 200_000, 200_000]);
+    expect(grid.categories.rent).toEqual([100_000, 100_000, 100_000, 110_000, 110_000, 110_000]);
+    expect(grid.groups.food).toEqual(Array(6).fill(30_000));
+    expect(grid.incomeTotals[0]).toBe(0);
+    expect(grid.expenseTotals).toEqual([130_000, 130_000, 130_000, 140_000, 140_000, 140_000]);
+    expect(grid.categories.trip).toEqual(Array(6).fill(0));
+  });
+
+  it("adds a year up month by month, so a year with budgets starting part-way is lower", () => {
+    const grid = buildPlannedGrid("category", cats, [], months, "year");
+    expect(grid.columns).toEqual(["2026", "2027"]);
+    expect(grid.categories.pay).toEqual([400_000, 600_000]);
+    expect(grid.categories.rent).toEqual([300_000, 330_000]);
+    expect(grid.incomeTotals).toEqual([400_000, 600_000]);
+  });
+
+  it("plans fixed + non-monthly + the flexible number in a flex budget", () => {
+    const grid = buildPlannedGrid("flex", cats, [entry("2026-12", 50_000)], months, "year");
+    expect(grid.categories.food).toEqual([0, 0]);
+    expect(grid.flex).toEqual([50_000, 150_000]);
+    expect(grid.buckets.fixed).toEqual([300_000, 330_000]);
+    expect(grid.buckets.flexible).toEqual([50_000, 150_000]);
+    expect(grid.expenseTotals).toEqual([350_000, 480_000]);
+  });
+});
+
 describe("period series", () => {
   it("lists months and years", () => {
     expect(monthsOfYear("2026-10")).toHaveLength(12);
     expect(monthsOfYear("2026-10")[0]).toBe("2026-01");
-    expect(yearsOfDecade("2026-10")).toEqual([2020, 2021, 2022, 2023, 2024, 2025, 2026, 2027, 2028, 2029]);
+    expect(yearsOfDecade("2026-10")).toEqual([2026, 2027, 2028, 2029, 2030, 2031, 2032, 2033, 2034, 2035]);
     expect(monthRange("2025-11", "2026-02")).toEqual(["2025-11", "2025-12", "2026-01", "2026-02"]);
   });
   it("sums planned amounts that stay in effect and actuals by month", () => {
