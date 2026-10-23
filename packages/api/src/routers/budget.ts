@@ -150,6 +150,8 @@ export const budgetRouter = createTRPCRouter({
       expenses: plan.expenses,
       leftToBudgetCents: plan.leftToBudgetCents,
       unbudgetedSpentCents: plan.unbudgetedSpentCents,
+      /** Money out with no category: it counts in the expense totals but belongs to no group. */
+      uncategorizedSpentCents: data.uncategorizedByMonth[input.month] ?? 0,
       goals,
       goalsCents: goals.reduce((sum, line) => sum + line.amountCents, 0),
       hiddenAccountCount: await countHiddenAccounts(ctx.db, ctx.scope),

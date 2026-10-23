@@ -52,6 +52,22 @@ export default function BudgetScreen() {
               ) : null}
             </Card>
 
+            {data.flex?.budgeted ? (
+              <Card>
+                <SectionTitle>Flexible budget</SectionTitle>
+                <View className="flex-row justify-between gap-3">
+                  <Text className="text-base text-neutral-900 dark:text-neutral-50">One number for everything flexible</Text>
+                  <Text className={`text-base font-medium ${data.flex.remainingCents < 0 ? "text-red-700 dark:text-red-400" : "text-neutral-900 dark:text-neutral-50"}`}>
+                    {data.flex.remainingCents < 0 ? `${formatCents(-data.flex.remainingCents)} over` : `${formatCents(data.flex.remainingCents)} left`}
+                  </Text>
+                </View>
+                <Bar percent={barPercent(data.flex.actualCents, data.flex.availableCents)} color={data.flex.remainingCents < 0 ? "bg-red-600" : "bg-orange-500"} />
+                <Muted>
+                  {formatCents(data.flex.actualCents)} of {formatCents(data.flex.availableCents)} · change it on the web
+                </Muted>
+              </Card>
+            ) : null}
+
             {data.goals.length > 0 ? (
               <Card>
                 <SectionTitle>Set aside for goals</SectionTitle>
@@ -72,8 +88,19 @@ export default function BudgetScreen() {
             {data.groups.map((group) => (
               <Card key={group.id}>
                 <SectionTitle>{group.name}</SectionTitle>
-                {group.categories.map(({ categoryId, name, progress, setThisMonth }) => {
+                {group.categories.map(({ categoryId, name, progress, setThisMonth, inFlexible, spentCents }) => {
                   const over = progress ? progress.remainingCents < 0 : false;
+                  // With a flex budget (set up on the web), flexible categories share one number and have no budget of their own.
+                  if (inFlexible) {
+                    return (
+                      <View key={categoryId} className="flex-row justify-between gap-3">
+                        <Text className="flex-1 text-base text-neutral-900 dark:text-neutral-50" numberOfLines={1}>
+                          {name}
+                        </Text>
+                        <Text className="text-base text-neutral-500 dark:text-neutral-400">{formatCents(spentCents)} · flexible</Text>
+                      </View>
+                    );
+                  }
                   return (
                     <Pressable
                       key={categoryId}

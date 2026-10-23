@@ -326,6 +326,13 @@ export function suggestPlan(
   return { byCategory, flexibleCents: roundToStep(flexible) };
 }
 
+/** The setup walkthrough's closing summary: budgeted income and expenses and what is left to budget or save. */
+export function setupTotals(incomeCents: readonly Cents[], expenseCents: readonly Cents[], flexibleCents = 0) {
+  const income = incomeCents.reduce((sum, c) => sum + c, 0);
+  const expenses = expenseCents.reduce((sum, c) => sum + c, 0) + flexibleCents;
+  return { incomeCents: income, expensesCents: expenses, leftCents: income - expenses };
+}
+
 /** Planned amount for each of `months`, summed over several budgets' histories. */
 export function plannedSeries(entryLists: readonly (readonly BudgetEntry[])[], months: readonly MonthString[]): Cents[] {
   return months.map((m) => entryLists.reduce((sum, entries) => sum + plannedInMonth(entries, m), 0));

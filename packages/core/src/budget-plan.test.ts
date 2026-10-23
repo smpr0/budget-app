@@ -11,6 +11,7 @@ import {
   plannedSeries,
   rolloverBreakdown,
   roundToStep,
+  setupTotals,
   suggestPlan,
   sumByYear,
   usedPercent,
@@ -192,6 +193,13 @@ describe("suggestions", () => {
   });
   it("suggests nothing without history", () => {
     expect(suggestPlan([cat("a", "expense", "flexible", [], {})], "2026-04")).toEqual({ byCategory: { a: 0 }, flexibleCents: 0 });
+  });
+});
+
+describe("setupTotals", () => {
+  it("sums income, expenses (plus the flexible number) and what is left", () => {
+    expect(setupTotals([200_000], [50_000, 25_000], 100_000)).toEqual({ incomeCents: 200_000, expensesCents: 175_000, leftCents: 25_000 });
+    expect(setupTotals([], [100])).toEqual({ incomeCents: 0, expensesCents: 100, leftCents: -100 });
   });
 });
 
