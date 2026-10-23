@@ -47,6 +47,9 @@ describe("credit limits", () => {
     const { caller } = await person("Limit Oz");
     const checking = await caller.account.create({ name: "Checking", type: "checking", institution: null, openingBalanceCents: 0, creditLimitCents: 5_000 });
     expect(checking.creditLimitCents).toBeNull();
+    const mortgage = await caller.account.create({ name: "Home loan", type: "mortgage", institution: null, openingBalanceCents: -30_000_000, creditLimitCents: 5_000 });
+    expect(mortgage.creditLimitCents).toBeNull();
+    expect(mortgage.openingBalanceCents).toBe(-30_000_000);
     await expect(caller.account.setCreditLimit({ id: checking.id, creditLimitCents: 5_000 })).rejects.toMatchObject({ code: "NOT_FOUND" });
   });
 

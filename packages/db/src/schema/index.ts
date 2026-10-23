@@ -5,6 +5,7 @@ export * from "./banking";
 export * from "./budget-settings";
 export * from "./dashboard";
 export * from "./devices";
+export * from "./equity";
 export * from "./finance";
 export * from "./households";
 export * from "./planning";

@@ -192,6 +192,13 @@ Signing out clears the app's cached data and revokes the session on the server.
 - **Summary card:** Total transactions, Largest, Average, Total spending (or income; credits reduce it), First and Last transaction, and **Download CSV** of the bucket's transactions (`toCsv`).
 - Same rules as the main page: transfers excluded, split parts under their own category, a merchant counts whole transactions (matched ignoring case and surrounding spaces), household scoping and other members' private accounts hidden ("N private accounts hidden").
 
+### Add account
+- **Accounts → Add account** opens a screen with a bank search box and tiles: Banks & credit cards, Investments & loans (both open Plaid Link; replaced by a note when Plaid isn't set up), Real estate, crypto, and more, Company equity, Import transactions (CSV) and Add manual account. Each tile says how many accounts it holds.
+- **Manual picker:** Asset (Cash, Investments, Real estate, Vehicles, Valuables, Other assets) and Liability (Credit card, Mortgage, Loans, Other liabilities). The form for each kind is preset (the Type field only shows for Cash: checking, savings or cash). Vehicles and valuables ask for an estimated value; liabilities for the amount owed.
+- **Groups:** mortgages join Loans; vehicles, valuables and other assets are "Other assets"; other liabilities have their own group and colour. The Accounts tab for a group with no accounts is hidden for the two "other" groups.
+- **Company equity:** a company (private or public, employment status, start date, valuation method 409a / preferred / custom, funding round, fully diluted shares) with grants (options with a strike price, RSUs, shares; cliff, vesting period, monthly / quarterly / annual vesting). Prices go to fractions of a cent. The vested value (options count the price above the strike, never below zero) is the account's balance; not-yet-vested value is shown apart in **Manage equity** (account menu). The valuation method can't change after the company is created; a company can be linked to an existing asset account, whose balance is then left alone. Balances catch up with vesting when the Accounts page is opened.
+- Not built: Zillow/automatic home values, holdings with live prices, grant document upload, balance-history import, bank logos.
+
 ### Bank sync
 - **Connect** (web, Settings): Plaid Link opens, you sign in at your bank (the app never sees the password), and the bank's accounts and transactions are brought in. In Plaid's sandbox the test bank login is `user_good` / `pass_good`.
 - **Accounts** keep the name Plaid gives them (rename freely), are typed automatically (checking, savings, credit card, loan, investment), and their **balance always equals the bank's**: it is re-matched on every sync. Only US-dollar accounts are imported.
@@ -253,6 +260,7 @@ All procedures except sign-in are `protectedProcedure`: they require a session, 
 | --- | --- |
 | `user` | `me` |
 | `account` | `list` (with balances, owner, privacy and net-worth summary, plus `hiddenAccountCount`), `create`, `update`, `delete`, `setPrivate` (owner only) |
+| `equity` | `list` (companies with grants, price and vested / unvested value; also brings managed account balances up to date, `balancesUpdated`), `createCompany` (creates a Company equity account unless `linkedAccountId` names an asset account), `updateCompany` (never the valuation method), `deleteCompany` (also deletes the account it made), `addGrant`, `deleteGrant` |
 | `household` | `get` (members; invite links for the owner), `rename`, `createInvite` (optional `email`: also emails the link; returns `emailed`), `revokeInvite`, `previewInvite`, `join`, `leave`, `removeMember`, `transferOwnership` |
 | `data` | `export` (ZIP of CSVs as base64) and `deleteAccount`, both re-checking the password (and code) |
 | `category` | `list` (grouped; seeds defaults on first use), `create`, `update` (rename), `delete` |

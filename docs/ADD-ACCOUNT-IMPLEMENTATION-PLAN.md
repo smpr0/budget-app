@@ -3,6 +3,11 @@
 Prepared October 23, 2026. Planning only. Each phase below is a separate branch and pull request, small enough to hand to a
 smaller model one at a time. Do them in order: later phases build on earlier ones.
 
+**Status (October 23, 2026):** Phases 1, 2, 3a, 4 and 5 (company, grants and the Manage equity dialog) are built on this
+branch and verified in the browser (desktop and 375px) against a local database. Not built: Phase 3b (an
+investments & loans Link flow; needs Plaid Investments/Liabilities access, so those tiles currently open the same Link as
+banking), the vesting chart (5b), phone UI for equity, and the new screenshots under `docs/screenshots/`.
+
 Reference: the three supplied screenshots (Add an account home, Company equity form, Add Manual Account picker) and
 Monarch's help article "Connect or Manually Add Accounts". Build our own UI from shadcn/ui; don't copy their bank logos or
 wording one to one.

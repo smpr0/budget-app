@@ -189,7 +189,7 @@ flowchart TD
 
 Requirements: ACC-1, ACC-3, ACC-6. Screens: [bank connections](screenshots/settings-bank-connections.png), [accounts](screenshots/accounts-all.png). Sandbox only for now.
 
-1. Settings → Bank connections → Connect a bank (needs the Plaid keys; otherwise the card says bank sync is not set up).
+1. Settings → Bank connections → Connect a bank, or Accounts → Add account → the search box / Banks & credit cards / Investments & loans (needs the Plaid keys; otherwise the card or dialog says bank sync is not set up). Both use the same `usePlaidConnect` hook, so the rest is identical.
 2. The server mints a link token; Plaid Link opens; the user signs in at their bank (the app never sees the password; sandbox login `user_good` / `pass_good`).
 3. The server exchanges the public token, stores the access token **encrypted**, and runs the first sync.
 4. Accounts arrive typed automatically with the bank's balance; settled transactions arrive unreviewed and are categorised by the user's rules.
@@ -215,6 +215,35 @@ flowchart TD
 ```
 
 **Not built yet:** real banks, webhooks and scheduled sync (after the deploy), and "last sync failed" email alerts.
+
+## 6b. Add an account (manual kinds and company equity)
+
+Requirements: ACC-13, ACC-14, ACC-15. Screens: accounts-add-home, accounts-add-manual, accounts-add-equity (not yet photographed).
+
+1. Accounts → **Add account** opens one dialog with a back arrow between steps.
+2. Home: bank search and the two bank tiles open Plaid Link (flow 6); "Real estate, crypto, and more" lists the manual kinds that aren't cash or credit; "Import transactions" goes to the CSV import (flow 7); "Add manual account" lists every manual kind.
+3. Picking a manual kind (Cash, Investments, Real estate, Vehicles, Valuables, Other assets, Credit card, Mortgage, Loans, Other liabilities) opens the account form for it. Liabilities are typed as a positive "amount owed" and stored negative.
+4. **Company equity:** fill the company (name, status, valuation method with its price), optionally link an existing asset account; then add the first grant (options need a strike price) or skip. The vested value becomes the balance of a new Company equity account.
+5. Later, the account's menu → **Manage equity** adds or removes grants, edits prices (not the valuation method) or removes the company.
+
+```mermaid
+flowchart TD
+  A["Accounts: Add account"] --> B["Add an account"]
+  B --> C["Bank search / bank tiles"]
+  B --> D["Real estate, crypto, and more"]
+  B --> E["Add manual account"]
+  B --> F["Company equity"]
+  B --> G["Import transactions"]
+  C --> H["Plaid Link (flow 6)"]
+  D --> I["Manual picker (some kinds)"]
+  E --> I
+  I --> J["Account form with the type preset"]
+  J --> K["Account added"]
+  F --> L["Company form"]
+  L --> M["First grant, or skip"]
+  M --> N["Equity account valued from vested grants"]
+  G --> O["CSV import (flow 7)"]
+```
 
 ## 7. Import a CSV
 

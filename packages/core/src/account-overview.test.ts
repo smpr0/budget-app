@@ -168,6 +168,7 @@ describe("summarizeByGroup", () => {
     expect(summary.liabilities.parts.map((p) => [p.key, p.cents, p.percent])).toEqual([
       ["credit_cards", 30_000, 10],
       ["loans", 270_000, 90],
+      ["other_liabilities", 0, 0],
     ]);
     expect(summary.netWorthCents).toBe(700_000);
   });

@@ -50,7 +50,7 @@ const ringedDot = { r: 4, fill: "var(--viz-networth)", stroke: "var(--card)", st
 const HEIGHT = 260;
 
 /** Bars are drawn bottom to top in this order: assets above zero, then liabilities below it. */
-const STACK: AccountGroupKey[] = ["real_estate", "cash", "investments", "other", "loans", "credit_cards"];
+const STACK: AccountGroupKey[] = ["real_estate", "cash", "investments", "other", "loans", "credit_cards", "other_liabilities"];
 const LABEL = new Map(ACCOUNT_GROUPS.map((group) => [group.key, group.label]));
 const COLOR: Record<AccountGroupKey, { var: string; className: string }> = {
   real_estate: { var: "var(--viz-real-estate)", className: "bg-viz-real-estate" },
@@ -59,6 +59,7 @@ const COLOR: Record<AccountGroupKey, { var: string; className: string }> = {
   other: { var: "var(--viz-muted)", className: "bg-viz-muted" },
   loans: { var: "var(--viz-loans)", className: "bg-viz-loans" },
   credit_cards: { var: "var(--viz-credit-cards)", className: "bg-viz-credit-cards" },
+  other_liabilities: { var: "var(--viz-other-liabilities)", className: "bg-viz-other-liabilities" },
 };
 
 const shortDate = (date: string) => formatDateString(date).replace(/,? \d{4}$/, "");

@@ -148,6 +148,13 @@
       "when": 1792783559157,
       "tag": "0020_recurring-monthly",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1792785943287,
+      "tag": "0021_more-account-types-company-equity",
+      "breakpoints": true
     }
   ]
 }

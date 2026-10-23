@@ -23,10 +23,11 @@ import {
   LandmarkIcon,
   MoreHorizontalIcon,
   PencilIcon,
+  PieChartIcon,
   PlusIcon,
   Trash2Icon,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import { PageHeader } from "@/components/app-shell/page-header";
@@ -49,10 +50,12 @@ import { useRefreshData } from "@/lib/use-refresh-data";
 import { useTRPC } from "@/trpc/react";
 
 import { AccountDialog, type AccountRow } from "./account-dialog";
+import { AddAccountDialog } from "./add-account/add-account-dialog";
 import { AccountsSummary } from "./accounts-summary";
 import { BalanceSparkline } from "./balance-sparkline";
 import { FiltersButton, RefreshAllButton, SortMenu, useAccountSort } from "./accounts-toolbar";
 import { CreditLimitDialog, type CreditLimitTarget } from "./credit-limit-dialog";
+import { EquityDialog } from "./equity-dialog";
 import { NetWorthCard } from "./net-worth-card";
 import { UtilizationBar, UtilizationLegend } from "./credit-utilization";
 
@@ -64,6 +67,15 @@ export function AccountsView() {
   const refresh = useRefreshData();
   const { data, isPending, isError, dataUpdatedAt } = useQuery(trpc.account.list.queryOptions());
   const trends = useQuery(trpc.account.trends.queryOptions());
+
+  // Reading the equity list brings each equity account's balance up to date with vesting; reload balances when it did.
+  const equity = useQuery(trpc.equity.list.queryOptions());
+  const balancesUpdated = equity.data?.balancesUpdated ?? false;
+  useEffect(() => {
+    if (balancesUpdated) refresh();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [balancesUpdated]);
+  const [equityAccountId, setEquityAccountId] = useState<string | null>(null);
 
   const [tab, setTab] = useState<TabValue>("all");
   const [dialog, setDialog] = useState<{ open: boolean; account?: AccountRow; type?: AccountType }>({ open: false });
@@ -94,7 +106,10 @@ export function AccountsView() {
   );
 
   const trendById = new Map<string, Trend>((trends.data?.accounts ?? []).map((row) => [row.id, row]));
+  const companies = equity.data?.companies ?? [];
   const actions: RowActions = {
+    manageEquity: setEquityAccountId,
+    hasEquity: (accountId) => companies.some((company) => company.accountId === accountId),
     edit: (account) => setDialog({ open: true, account }),
     togglePrivate: (account) => setPrivate.mutate({ id: account.id, isPrivate: !account.isPrivate }),
     remove: setDeleting,
@@ -191,13 +206,15 @@ export function AccountsView() {
         </>
       )}
 
+      <AddAccountDialog open={dialog.open && !dialog.account && !dialog.type} onOpenChange={(open) => setDialog((current) => ({ ...current, open }))} />
       <AccountDialog
         key={dialog.account?.id ?? `new-${dialog.type ?? ""}`}
-        open={dialog.open}
+        open={dialog.open && (!!dialog.account || !!dialog.type)}
         onOpenChange={(open) => setDialog((current) => ({ ...current, open }))}
         account={dialog.account}
         defaultType={dialog.type}
       />
+      <EquityDialog company={companies.find((company) => company.accountId === equityAccountId) ?? null} onClose={() => setEquityAccountId(null)} />
       <CreditLimitDialog card={limitFor} onClose={() => setLimitFor(null)} />
       <ConfirmDialog
         open={deleting !== null}
@@ -216,6 +233,9 @@ export function AccountsView() {
 }
 
 type RowActions = {
+  /** Opens the company equity dialog for an account that has a company (see `equity.list`). */
+  manageEquity: (accountId: string) => void;
+  hasEquity: (accountId: string) => boolean;
   edit: (account: AccountRow) => void;
   togglePrivate: (account: AccountRow) => void;
   remove: (account: AccountRow) => void;
@@ -366,6 +386,12 @@ function AccountListRow({ account, trend, now, actions }: { account: AccountRow;
               <PencilIcon />
               Edit
             </DropdownMenuItem>
+            {actions.hasEquity(account.id) && (
+              <DropdownMenuItem onClick={() => actions.manageEquity(account.id)}>
+                <PieChartIcon />
+                Manage equity
+              </DropdownMenuItem>
+            )}
             {account.type === "credit_card" && (
               <DropdownMenuItem onClick={() => actions.setLimit(account)}>
                 <LandmarkIcon />

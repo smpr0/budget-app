@@ -37,6 +37,7 @@
   --color-viz-real-estate: var(--viz-real-estate);
   --color-viz-loans: var(--viz-loans);
   --color-viz-credit-cards: var(--viz-credit-cards);
+  --color-viz-other-liabilities: var(--viz-other-liabilities);
   --color-ring: var(--ring);
   --color-input: var(--input);
   --color-border: var(--border);
@@ -118,6 +119,7 @@
   --viz-real-estate: #7b5cd6;
   --viz-loans: #d9a21b;
   --viz-credit-cards: #d6453a;
+  --viz-other-liabilities: #b0507a;
   --success: #34785C;
   --warning: #926000;
   --success-foreground: #FFFFFF;
@@ -174,6 +176,7 @@
   --viz-real-estate: #9378e6;
   --viz-loans: #e0ae2c;
   --viz-credit-cards: #e0564b;
+  --viz-other-liabilities: #c86a92;
   --success: #82CCA5;
   --warning: #E9BB68;
   --success-foreground: #20242A;

@@ -1,4 +1,6 @@
 export * from "./accounts";
+export * from "./add-account";
+export * from "./equity";
 export * from "./account-overview";
 export * from "./account-list";
 export * from "./net-worth-chart";

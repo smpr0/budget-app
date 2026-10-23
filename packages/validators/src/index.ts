@@ -5,6 +5,12 @@ import {
   BUDGET_SYSTEMS,
   DASHBOARD_WIDGET_IDS,
   DEFAULT_TRANSACTION_SORT,
+  EQUITY_COMPANY_STATUSES,
+  EQUITY_EMPLOYMENT_STATUSES,
+  EQUITY_FUNDING_ROUNDS,
+  EQUITY_GRANT_TYPES,
+  EQUITY_VALUATION_METHODS,
+  EQUITY_VESTING_FREQUENCIES,
   FLEX_BUCKETS,
   NET_WORTH_RANGES,
   TRANSACTION_SORT_IDS,
@@ -88,6 +94,52 @@ export const creditLimitInput = z.object({
 });
 
 export const idInput = z.object({ id });
+
+// ---------- Company equity ----------
+
+/** A share price in micro-dollars (1 = $0.000001); at most about $1,000 a share keeps value maths exact. */
+const priceMicros = z.number().int().min(0).max(1_000_000_000_000);
+const equityDate = z.string().refine(isValidDateString, "Enter a valid date");
+const shareCount = z.number().int().min(1, "Enter a number of shares above zero").max(10_000_000_000);
+
+const equityCompanyFields = {
+  name: z.string().trim().min(1, "Enter the company name").max(80),
+  status: z.enum(EQUITY_COMPANY_STATUSES),
+  employmentStatus: z.enum(EQUITY_EMPLOYMENT_STATUSES).nullish().transform((value) => value ?? null),
+  startDate: equityDate.nullish().transform((value) => value ?? null),
+  fmvPriceMicros: priceMicros.nullish().transform((value) => value ?? null),
+  preferredPriceMicros: priceMicros.nullish().transform((value) => value ?? null),
+  customPriceMicros: priceMicros.nullish().transform((value) => value ?? null),
+  latestFundingRound: z.enum(EQUITY_FUNDING_ROUNDS).nullish().transform((value) => value ?? null),
+  fullyDilutedShares: shareCount.nullish().transform((value) => value ?? null),
+};
+
+export const equityCompanyInput = z.object({
+  ...equityCompanyFields,
+  /** Fixed once the company exists. */
+  valuationMethod: z.enum(EQUITY_VALUATION_METHODS),
+  /** Link an existing asset account instead of creating one for this company. */
+  linkedAccountId: id.nullish().transform((value) => value ?? null),
+});
+export type EquityCompanyInput = z.infer<typeof equityCompanyInput>;
+
+/** Everything about a company except its valuation method and account, which can't change. */
+export const equityCompanyUpdateInput = z.object({ id, ...equityCompanyFields });
+
+export const equityGrantInput = z
+  .object({
+    companyId: id,
+    type: z.enum(EQUITY_GRANT_TYPES),
+    quantity: shareCount,
+    strikePriceMicros: priceMicros.nullish().transform((value) => value ?? null),
+    grantDate: equityDate,
+    cliffMonths: z.number().int().min(0).max(240).default(0),
+    vestingMonths: z.number().int().min(0).max(240).default(0),
+    vestingFrequency: z.enum(EQUITY_VESTING_FREQUENCIES).default("monthly"),
+  })
+  .refine((grant) => grant.cliffMonths <= grant.vestingMonths, { message: "The cliff can't be longer than the vesting period", path: ["cliffMonths"] })
+  .refine((grant) => grant.type !== "options" || grant.strikePriceMicros !== null, { message: "Enter the strike price", path: ["strikePriceMicros"] });
+export type EquityGrantInput = z.infer<typeof equityGrantInput>;
 
 export const accountPrivateInput = z.object({ id, isPrivate: z.boolean() });
 

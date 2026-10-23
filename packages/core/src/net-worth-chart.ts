@@ -80,7 +80,15 @@ export type GroupedPoint = {
   netWorthCents: Cents;
 };
 
-const emptyGroups = (): GroupTotals => ({ credit_cards: 0, cash: 0, loans: 0, investments: 0, real_estate: 0, other: 0 });
+const emptyGroups = (): GroupTotals => ({
+  credit_cards: 0,
+  cash: 0,
+  loans: 0,
+  other_liabilities: 0,
+  investments: 0,
+  real_estate: 0,
+  other: 0,
+});
 const SIDE_OF = new Map(ACCOUNT_GROUPS.map((group) => [group.key, group.side]));
 
 /** Balances by group at the end of each key, carrying every account forward from its starting balance. */

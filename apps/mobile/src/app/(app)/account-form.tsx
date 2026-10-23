@@ -1,6 +1,6 @@
 import {
   ACCOUNT_TYPE_LABELS,
-  ACCOUNT_TYPES,
+  MANUAL_ACCOUNT_TYPES,
   type AccountType,
   formatCentsForInput,
   isLiability,
@@ -29,7 +29,7 @@ export default function AccountFormScreen() {
   const trpc = useTRPC();
   const queryClient = useQueryClient();
 
-  const startType = (ACCOUNT_TYPES as readonly string[]).includes(params.type ?? "") ? (params.type as AccountType) : "checking";
+  const startType = (MANUAL_ACCOUNT_TYPES as readonly string[]).includes(params.type ?? "") ? (params.type as AccountType) : "checking";
   const [type, setType] = useState<AccountType>(startType);
   const [name, setName] = useState(params.name ?? "");
   const [institution, setInstitution] = useState(params.institution ?? "");
@@ -78,7 +78,7 @@ export default function AccountFormScreen() {
       <View className="gap-2">
         <SectionTitle>Type</SectionTitle>
         <View className="flex-row flex-wrap gap-2">
-          {ACCOUNT_TYPES.map((value) => (
+          {MANUAL_ACCOUNT_TYPES.map((value) => (
             <Chip key={value} label={ACCOUNT_TYPE_LABELS[value]} selected={type === value} onPress={() => setType(value)} />
           ))}
         </View>
