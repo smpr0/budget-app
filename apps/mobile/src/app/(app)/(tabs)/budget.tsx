@@ -15,9 +15,9 @@ function MonthButton({ label, onPress }: { label: string; onPress: () => void })
       accessibilityLabel={label}
       onPress={onPress}
       hitSlop={8}
-      className="h-10 w-10 items-center justify-center rounded-full bg-neutral-200 active:bg-neutral-300 dark:bg-neutral-800 dark:active:bg-neutral-700"
+      className="h-10 w-10 items-center justify-center rounded-full bg-muted active:bg-neutral-300 dark:bg-dark-muted dark:active:bg-neutral-700"
     >
-      <Text className="text-lg font-semibold text-neutral-900 dark:text-neutral-50">{label === "Previous month" ? "‹" : "›"}</Text>
+      <Text className="text-lg font-semibold text-foreground dark:text-dark-foreground">{label === "Previous month" ? "‹" : "›"}</Text>
     </Pressable>
   );
 }
@@ -33,7 +33,7 @@ export default function BudgetScreen() {
       <Title>Budget</Title>
       <View className="flex-row items-center justify-between">
         <MonthButton label="Previous month" onPress={() => setMonth(addMonths(month, -1))} />
-        <Text className="text-lg font-semibold text-neutral-900 dark:text-neutral-50">{formatMonth(month)}</Text>
+        <Text className="text-lg font-semibold text-foreground dark:text-dark-foreground">{formatMonth(month)}</Text>
         <MonthButton label="Next month" onPress={() => setMonth(addMonths(month, 1))} />
       </View>
 
@@ -56,8 +56,8 @@ export default function BudgetScreen() {
               <Card>
                 <SectionTitle>Flexible budget</SectionTitle>
                 <View className="flex-row justify-between gap-3">
-                  <Text className="text-base text-neutral-900 dark:text-neutral-50">One number for everything flexible</Text>
-                  <Text className={`text-base font-medium ${data.flex.remainingCents < 0 ? "text-red-700 dark:text-red-400" : "text-neutral-900 dark:text-neutral-50"}`}>
+                  <Text className="text-base text-foreground dark:text-dark-foreground">One number for everything flexible</Text>
+                  <Text className={`text-base font-medium ${data.flex.remainingCents < 0 ? "text-red-700 dark:text-red-400" : "text-foreground dark:text-dark-foreground"}`}>
                     {data.flex.remainingCents < 0 ? `${formatCents(-data.flex.remainingCents)} over` : `${formatCents(data.flex.remainingCents)} left`}
                   </Text>
                 </View>
@@ -73,14 +73,14 @@ export default function BudgetScreen() {
                 <SectionTitle>Set aside for goals</SectionTitle>
                 {data.goals.map((line) => (
                   <View key={line.id} className="flex-row items-center justify-between gap-3">
-                    <Text className="flex-1 text-base text-neutral-900 dark:text-neutral-50" numberOfLines={1}>
+                    <Text className="flex-1 text-base text-foreground dark:text-dark-foreground" numberOfLines={1}>
                       {line.name}
                     </Text>
-                    <Text className="text-base font-medium text-neutral-900 dark:text-neutral-50">{formatCents(line.amountCents)} a month</Text>
+                    <Text className="text-base font-medium text-foreground dark:text-dark-foreground">{formatCents(line.amountCents)} a month</Text>
                   </View>
                 ))}
                 <Pressable accessibilityRole="button" accessibilityLabel="Open goals" onPress={() => router.push("/goals")}>
-                  <Text className="text-sm font-medium text-blue-700 dark:text-blue-400">See your goals</Text>
+                  <Text className="text-sm font-medium text-primary dark:text-dark-primary">See your goals</Text>
                 </Pressable>
               </Card>
             ) : null}
@@ -94,10 +94,10 @@ export default function BudgetScreen() {
                   if (inFlexible) {
                     return (
                       <View key={categoryId} className="flex-row justify-between gap-3">
-                        <Text className="flex-1 text-base text-neutral-900 dark:text-neutral-50" numberOfLines={1}>
+                        <Text className="flex-1 text-base text-foreground dark:text-dark-foreground" numberOfLines={1}>
                           {name}
                         </Text>
-                        <Text className="text-base text-neutral-500 dark:text-neutral-400">{formatCents(spentCents)} · flexible</Text>
+                        <Text className="text-base text-muted-foreground dark:text-dark-muted-foreground">{formatCents(spentCents)} · flexible</Text>
                       </View>
                     );
                   }
@@ -122,15 +122,15 @@ export default function BudgetScreen() {
                       className="gap-1.5 active:opacity-60"
                     >
                       <View className="flex-row justify-between gap-3">
-                        <Text className="flex-1 text-base text-neutral-900 dark:text-neutral-50" numberOfLines={1}>
+                        <Text className="flex-1 text-base text-foreground dark:text-dark-foreground" numberOfLines={1}>
                           {name}
                         </Text>
                         {progress ? (
-                          <Text className={`text-base font-medium ${over ? "text-red-700 dark:text-red-400" : "text-neutral-900 dark:text-neutral-50"}`}>
+                          <Text className={`text-base font-medium ${over ? "text-red-700 dark:text-red-400" : "text-foreground dark:text-dark-foreground"}`}>
                             {over ? `${formatCents(-progress.remainingCents)} over` : `${formatCents(progress.remainingCents)} left`}
                           </Text>
                         ) : (
-                          <Text className="text-base font-medium text-blue-700 dark:text-blue-400">Set budget</Text>
+                          <Text className="text-base font-medium text-primary dark:text-dark-primary">Set budget</Text>
                         )}
                       </View>
                       {progress ? (

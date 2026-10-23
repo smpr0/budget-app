@@ -122,7 +122,7 @@ export function RemainingText({ cents, className }: { cents: number; className?:
       </span>
     );
   }
-  return <span className={cn("tabular-nums text-green-700 dark:text-green-400", className)}>{formatCents(cents)}</span>;
+  return <span className={cn("tabular-nums text-success", className)}>{formatCents(cents)}</span>;
 }
 
 /** A thin progress line under a row; red when over budget. */
@@ -138,7 +138,7 @@ export function ProgressLine({ actualCents, availableCents, label }: { actualCen
       aria-valuenow={Math.round(percent)}
       className="absolute inset-x-0 bottom-0 h-0.5 bg-muted"
     >
-      <div className={cn("h-full", over ? "bg-destructive" : percent >= 85 ? "bg-amber-500" : "bg-green-600 dark:bg-green-500")} style={{ width: `${percent}%` }} />
+      <div className={cn("h-full", over ? "bg-destructive" : percent >= 85 ? "bg-amber-500" : "bg-success")} style={{ width: `${percent}%` }} />
     </div>
   );
 }

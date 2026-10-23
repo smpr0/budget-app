@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
+import { Brand } from "@/components/brand";
 import { getSession } from "@/lib/session";
 
 /**
@@ -20,7 +21,7 @@ export default function AuthLayout({ children }: LayoutProps<"/">) {
         <RedirectIfSignedIn />
       </Suspense>
       <Link href="/" className="text-xl font-semibold tracking-tight">
-        Budget App
+        <Brand />
       </Link>
       <div className="w-full max-w-sm">{children}</div>
     </main>

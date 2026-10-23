@@ -8,7 +8,7 @@ import postgres from "postgres";
 
 import { env } from "./env";
 
-const client = postgres(env.DATABASE_URL, { max: 1 });
+const client = postgres(env.DATABASE_URL_UNPOOLED ?? env.DATABASE_URL, { max: 1 });
 
 await migrate(drizzle({ client }), {
   migrationsFolder: fileURLToPath(new URL("../drizzle", import.meta.url)),

@@ -1,0 +1,1 @@
+ALTER TABLE "goals" ALTER COLUMN "target_cents" DROP NOT NULL;

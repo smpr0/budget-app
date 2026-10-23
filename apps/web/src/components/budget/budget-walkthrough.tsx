@@ -288,7 +288,7 @@ function Setup({ plan, month, suggested }: { plan: Plan; month: string; suggeste
 
         {step === "summary" && (
           <div className="flex flex-col items-center gap-5 py-6 text-center">
-            <span className="flex size-14 items-center justify-center rounded-full bg-green-600 text-white" aria-hidden>
+            <span className="flex size-14 items-center justify-center rounded-full bg-success text-success-foreground" aria-hidden>
               <CheckIcon className="size-8" />
             </span>
             <h1 className="text-xl font-semibold">You&apos;re all set!</h1>
@@ -346,7 +346,7 @@ function TotalLine({ label, cents, tone }: { label: string; cents: number; tone?
   return (
     <div className="flex items-center justify-between gap-3 rounded-lg border bg-card px-4 py-3 text-sm font-semibold">
       <span>{label}</span>
-      <span className={cn("tabular-nums", tone === "good" && "text-green-700 dark:text-green-400", tone === "bad" && "text-destructive")}>{formatCents(cents)}</span>
+      <span className={cn("tabular-nums", tone === "good" && "text-success", tone === "bad" && "text-destructive")}>{formatCents(cents)}</span>
     </div>
   );
 }

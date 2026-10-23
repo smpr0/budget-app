@@ -1,0 +1,1522 @@
+[
+  {
+    "route": "/",
+    "file": "fire-landing.png",
+    "status": 200,
+    "overflow": false,
+    "colors": {
+      "primary": "rgb(184, 79, 40)",
+      "primaryText": "rgb(255, 255, 255)",
+      "background": "rgb(255, 248, 239)",
+      "text": "rgb(32, 36, 42)",
+      "muted": "rgb(112, 102, 92)",
+      "success": "rgb(52, 120, 92)"
+    },
+    "title": "FIRE — Financial Independence",
+    "brand": true,
+    "contrast": {
+      "primary": "5.02",
+      "body": "14.79",
+      "muted": "5.32"
+    }
+  },
+  {
+    "route": "/",
+    "file": "fire-landing-mobile.png",
+    "status": 200,
+    "overflow": false,
+    "colors": {
+      "primary": "rgb(184, 79, 40)",
+      "primaryText": "rgb(255, 255, 255)",
+      "background": "rgb(255, 248, 239)",
+      "text": "rgb(32, 36, 42)",
+      "muted": "rgb(112, 102, 92)",
+      "success": "rgb(52, 120, 92)"
+    },
+    "title": "FIRE — Financial Independence",
+    "brand": true,
+    "contrast": {
+      "primary": "5.02",
+      "body": "14.79",
+      "muted": "5.32"
+    }
+  },
+  {
+    "route": "/sign-in",
+    "file": "auth-sign-in.png",
+    "status": 200,
+    "overflow": false,
+    "colors": {
+      "primary": "rgb(184, 79, 40)",
+      "primaryText": "rgb(255, 255, 255)",
+      "background": "rgb(255, 248, 239)",
+      "text": "rgb(32, 36, 42)",
+      "muted": "rgb(112, 102, 92)",
+      "success": "rgb(52, 120, 92)"
+    },
+    "title": "Sign in · FIRE",
+    "brand": true,
+    "contrast": {
+      "primary": "5.02",
+      "body": "14.79",
+      "muted": "5.32"
+    }
+  },
+  {
+    "route": "/sign-in",
+    "file": "auth-sign-in-mobile.png",
+    "status": 200,
+    "overflow": false,
+    "colors": {
+      "primary": "rgb(184, 79, 40)",
+      "primaryText": "rgb(255, 255, 255)",
+      "background": "rgb(255, 248, 239)",
+      "text": "rgb(32, 36, 42)",
+      "muted": "rgb(112, 102, 92)",
+      "success": "rgb(52, 120, 92)"
+    },
+    "title": "Sign in · FIRE",
+    "brand": true,
+    "contrast": {
+      "primary": "5.02",
+      "body": "14.79",
+      "muted": "5.32"
+    }
+  },
+  {
+    "route": "/sign-up",
+    "file": "auth-sign-up.png",
+    "status": 200,
+    "overflow": false,
+    "colors": {
+      "primary": "rgb(184, 79, 40)",
+      "primaryText": "rgb(255, 255, 255)",
+      "background": "rgb(255, 248, 239)",
+      "text": "rgb(32, 36, 42)",
+      "muted": "rgb(112, 102, 92)",
+      "success": "rgb(52, 120, 92)"
+    },
+    "title": "Sign up · FIRE",
+    "brand": true,
+    "contrast": {
+      "primary": "5.02",
+      "body": "14.79",
+      "muted": "5.32"
+    }
+  },
+  {
+    "route": "/sign-up",
+    "file": "auth-sign-up-mobile.png",
+    "status": 200,
+    "overflow": false,
+    "colors": {
+      "primary": "rgb(184, 79, 40)",
+      "primaryText": "rgb(255, 255, 255)",
+      "background": "rgb(255, 248, 239)",
+      "text": "rgb(32, 36, 42)",
+      "muted": "rgb(112, 102, 92)",
+      "success": "rgb(52, 120, 92)"
+    },
+    "title": "Sign up · FIRE",
+    "brand": true,
+    "contrast": {
+      "primary": "5.02",
+      "body": "14.79",
+      "muted": "5.32"
+    }
+  },
+  {
+    "route": "/forgot-password",
+    "file": "auth-forgot-password.png",
+    "status": 200,
+    "overflow": false,
+    "colors": {
+      "primary": "rgb(184, 79, 40)",
+      "primaryText": "rgb(255, 255, 255)",
+      "background": "rgb(255, 248, 239)",
+      "text": "rgb(32, 36, 42)",
+      "muted": "rgb(112, 102, 92)",
+      "success": "rgb(52, 120, 92)"
+    },
+    "title": "Forgot password · FIRE",
+    "brand": true,
+    "contrast": {
+      "primary": "5.02",
+      "body": "14.79",
+      "muted": "5.32"
+    }
+  },
+  {
+    "route": "/forgot-password",
+    "file": "auth-forgot-password-mobile.png",
+    "status": 200,
+    "overflow": false,
+    "colors": {
+      "primary": "rgb(184, 79, 40)",
+      "primaryText": "rgb(255, 255, 255)",
+      "background": "rgb(255, 248, 239)",
+      "text": "rgb(32, 36, 42)",
+      "muted": "rgb(112, 102, 92)",
+      "success": "rgb(52, 120, 92)"
+    },
+    "title": "Forgot password · FIRE",
+    "brand": true,
+    "contrast": {
+      "primary": "5.02",
+      "body": "14.79",
+      "muted": "5.32"
+    }
+  },
+  {
+    "route": "/reset-password",
+    "file": "auth-reset-password.png",
+    "status": 200,
+    "overflow": false,
+    "colors": {
+      "primary": "rgb(184, 79, 40)",
+      "primaryText": "rgb(255, 255, 255)",
+      "background": "rgb(255, 248, 239)",
+      "text": "rgb(32, 36, 42)",
+      "muted": "rgb(112, 102, 92)",
+      "success": "rgb(52, 120, 92)"
+    },
+    "title": "Choose a new password · FIRE",
+    "brand": true,
+    "contrast": {
+      "primary": "5.02",
+      "body": "14.79",
+      "muted": "5.32"
+    }
+  },
+  {
+    "route": "/reset-password",
+    "file": "auth-reset-password-mobile.png",
+    "status": 200,
+    "overflow": false,
+    "colors": {
+      "primary": "rgb(184, 79, 40)",
+      "primaryText": "rgb(255, 255, 255)",
+      "background": "rgb(255, 248, 239)",
+      "text": "rgb(32, 36, 42)",
+      "muted": "rgb(112, 102, 92)",
+      "success": "rgb(52, 120, 92)"
+    },
+    "title": "Choose a new password · FIRE",
+    "brand": true,
+    "contrast": {
+      "primary": "5.02",
+      "body": "14.79",
+      "muted": "5.32"
+    }
+  },
+  {
+    "route": "/two-factor",
+    "file": "auth-two-factor.png",
+    "status": 200,
+    "overflow": false,
+    "colors": {
+      "primary": "rgb(184, 79, 40)",
+      "primaryText": "rgb(255, 255, 255)",
+      "background": "rgb(255, 248, 239)",
+      "text": "rgb(32, 36, 42)",
+      "muted": "rgb(112, 102, 92)",
+      "success": "rgb(52, 120, 92)"
+    },
+    "title": "Two-factor sign-in · FIRE",
+    "brand": true,
+    "contrast": {
+      "primary": "5.02",
+      "body": "14.79",
+      "muted": "5.32"
+    }
+  },
+  {
+    "route": "/two-factor",
+    "file": "auth-two-factor-mobile.png",
+    "status": 200,
+    "overflow": false,
+    "colors": {
+      "primary": "rgb(184, 79, 40)",
+      "primaryText": "rgb(255, 255, 255)",
+      "background": "rgb(255, 248, 239)",
+      "text": "rgb(32, 36, 42)",
+      "muted": "rgb(112, 102, 92)",
+      "success": "rgb(52, 120, 92)"
+    },
+    "title": "Two-factor sign-in · FIRE",
+    "brand": true,
+    "contrast": {
+      "primary": "5.02",
+      "body": "14.79",
+      "muted": "5.32"
+    }
+  },
+  {
+    "route": "/dashboard",
+    "file": "dashboard-home.png",
+    "status": 200,
+    "overflow": false,
+    "colors": {
+      "primary": "rgb(184, 79, 40)",
+      "primaryText": "rgb(255, 255, 255)",
+      "background": "rgb(255, 248, 239)",
+      "text": "rgb(32, 36, 42)",
+      "muted": "rgb(112, 102, 92)",
+      "success": "rgb(52, 120, 92)"
+    },
+    "title": "Dashboard · FIRE",
+    "brand": true,
+    "contrast": {
+      "primary": "5.02",
+      "body": "14.79",
+      "muted": "5.32"
+    }
+  },
+  {
+    "route": "/dashboard",
+    "file": "dashboard-home-mobile.png",
+    "status": 200,
+    "overflow": false,
+    "colors": {
+      "primary": "rgb(184, 79, 40)",
+      "primaryText": "rgb(255, 255, 255)",
+      "background": "rgb(255, 248, 239)",
+      "text": "rgb(32, 36, 42)",
+      "muted": "rgb(112, 102, 92)",
+      "success": "rgb(52, 120, 92)"
+    },
+    "title": "Dashboard · FIRE",
+    "brand": true,
+    "contrast": {
+      "primary": "5.02",
+      "body": "14.79",
+      "muted": "5.32"
+    }
+  },
+  {
+    "route": "/accounts",
+    "file": "accounts-all.png",
+    "status": 200,
+    "overflow": false,
+    "colors": {
+      "primary": "rgb(184, 79, 40)",
+      "primaryText": "rgb(255, 255, 255)",
+      "background": "rgb(255, 248, 239)",
+      "text": "rgb(32, 36, 42)",
+      "muted": "rgb(112, 102, 92)",
+      "success": "rgb(52, 120, 92)"
+    },
+    "title": "Accounts · FIRE",
+    "brand": true,
+    "contrast": {
+      "primary": "5.02",
+      "body": "14.79",
+      "muted": "5.32"
+    }
+  },
+  {
+    "route": "/accounts",
+    "file": "accounts-all-mobile.png",
+    "status": 200,
+    "overflow": false,
+    "colors": {
+      "primary": "rgb(184, 79, 40)",
+      "primaryText": "rgb(255, 255, 255)",
+      "background": "rgb(255, 248, 239)",
+      "text": "rgb(32, 36, 42)",
+      "muted": "rgb(112, 102, 92)",
+      "success": "rgb(52, 120, 92)"
+    },
+    "title": "Accounts · FIRE",
+    "brand": true,
+    "contrast": {
+      "primary": "5.02",
+      "body": "14.79",
+      "muted": "5.32"
+    }
+  },
+  {
+    "route": "/transactions",
+    "file": "fire-transactions.png",
+    "status": 200,
+    "overflow": false,
+    "colors": {
+      "primary": "rgb(184, 79, 40)",
+      "primaryText": "rgb(255, 255, 255)",
+      "background": "rgb(255, 248, 239)",
+      "text": "rgb(32, 36, 42)",
+      "muted": "rgb(112, 102, 92)",
+      "success": "rgb(52, 120, 92)"
+    },
+    "title": "Transactions · FIRE",
+    "brand": true,
+    "contrast": {
+      "primary": "5.02",
+      "body": "14.79",
+      "muted": "5.32"
+    }
+  },
+  {
+    "route": "/transactions",
+    "file": "fire-transactions-mobile.png",
+    "status": 200,
+    "overflow": false,
+    "colors": {
+      "primary": "rgb(184, 79, 40)",
+      "primaryText": "rgb(255, 255, 255)",
+      "background": "rgb(255, 248, 239)",
+      "text": "rgb(32, 36, 42)",
+      "muted": "rgb(112, 102, 92)",
+      "success": "rgb(52, 120, 92)"
+    },
+    "title": "Transactions · FIRE",
+    "brand": true,
+    "contrast": {
+      "primary": "5.02",
+      "body": "14.79",
+      "muted": "5.32"
+    }
+  },
+  {
+    "route": "/transactions/import",
+    "file": "transactions-import.png",
+    "status": 200,
+    "overflow": false,
+    "colors": {
+      "primary": "rgb(184, 79, 40)",
+      "primaryText": "rgb(255, 255, 255)",
+      "background": "rgb(255, 248, 239)",
+      "text": "rgb(32, 36, 42)",
+      "muted": "rgb(112, 102, 92)",
+      "success": "rgb(52, 120, 92)"
+    },
+    "title": "Import transactions · FIRE",
+    "brand": true,
+    "contrast": {
+      "primary": "5.02",
+      "body": "14.79",
+      "muted": "5.32"
+    }
+  },
+  {
+    "route": "/transactions/import",
+    "file": "transactions-import-mobile.png",
+    "status": 200,
+    "overflow": false,
+    "colors": {
+      "primary": "rgb(184, 79, 40)",
+      "primaryText": "rgb(255, 255, 255)",
+      "background": "rgb(255, 248, 239)",
+      "text": "rgb(32, 36, 42)",
+      "muted": "rgb(112, 102, 92)",
+      "success": "rgb(52, 120, 92)"
+    },
+    "title": "Import transactions · FIRE",
+    "brand": true,
+    "contrast": {
+      "primary": "5.02",
+      "body": "14.79",
+      "muted": "5.32"
+    }
+  },
+  {
+    "route": "/budget",
+    "file": "fire-budget.png",
+    "status": 200,
+    "overflow": false,
+    "colors": {
+      "primary": "rgb(184, 79, 40)",
+      "primaryText": "rgb(255, 255, 255)",
+      "background": "rgb(255, 248, 239)",
+      "text": "rgb(32, 36, 42)",
+      "muted": "rgb(112, 102, 92)",
+      "success": "rgb(52, 120, 92)"
+    },
+    "title": "Budget · FIRE",
+    "brand": true,
+    "contrast": {
+      "primary": "5.02",
+      "body": "14.79",
+      "muted": "5.32"
+    }
+  },
+  {
+    "route": "/budget",
+    "file": "fire-budget-mobile.png",
+    "status": 200,
+    "overflow": false,
+    "colors": {
+      "primary": "rgb(184, 79, 40)",
+      "primaryText": "rgb(255, 255, 255)",
+      "background": "rgb(255, 248, 239)",
+      "text": "rgb(32, 36, 42)",
+      "muted": "rgb(112, 102, 92)",
+      "success": "rgb(52, 120, 92)"
+    },
+    "title": "Budget · FIRE",
+    "brand": true,
+    "contrast": {
+      "primary": "5.02",
+      "body": "14.79",
+      "muted": "5.32"
+    }
+  },
+  {
+    "route": "/budget/setup",
+    "file": "fire-budget-setup.png",
+    "status": 200,
+    "overflow": false,
+    "colors": {
+      "primary": "rgb(184, 79, 40)",
+      "primaryText": "rgb(255, 255, 255)",
+      "background": "rgb(255, 248, 239)",
+      "text": "rgb(32, 36, 42)",
+      "muted": "rgb(112, 102, 92)",
+      "success": "rgb(52, 120, 92)"
+    },
+    "title": "Budget setup · FIRE",
+    "brand": true,
+    "contrast": {
+      "primary": "5.02",
+      "body": "14.79",
+      "muted": "5.32"
+    }
+  },
+  {
+    "route": "/budget/setup",
+    "file": "fire-budget-setup-mobile.png",
+    "status": 200,
+    "overflow": false,
+    "colors": {
+      "primary": "rgb(184, 79, 40)",
+      "primaryText": "rgb(255, 255, 255)",
+      "background": "rgb(255, 248, 239)",
+      "text": "rgb(32, 36, 42)",
+      "muted": "rgb(112, 102, 92)",
+      "success": "rgb(52, 120, 92)"
+    },
+    "title": "Budget setup · FIRE",
+    "brand": true,
+    "contrast": {
+      "primary": "5.02",
+      "body": "14.79",
+      "muted": "5.32"
+    }
+  },
+  {
+    "route": "/cash-flow",
+    "file": "fire-cash-flow.png",
+    "status": 200,
+    "overflow": false,
+    "colors": {
+      "primary": "rgb(184, 79, 40)",
+      "primaryText": "rgb(255, 255, 255)",
+      "background": "rgb(255, 248, 239)",
+      "text": "rgb(32, 36, 42)",
+      "muted": "rgb(112, 102, 92)",
+      "success": "rgb(52, 120, 92)"
+    },
+    "title": "Cash Flow · FIRE",
+    "brand": true,
+    "contrast": {
+      "primary": "5.02",
+      "body": "14.79",
+      "muted": "5.32"
+    }
+  },
+  {
+    "route": "/cash-flow",
+    "file": "fire-cash-flow-mobile.png",
+    "status": 200,
+    "overflow": false,
+    "colors": {
+      "primary": "rgb(184, 79, 40)",
+      "primaryText": "rgb(255, 255, 255)",
+      "background": "rgb(255, 248, 239)",
+      "text": "rgb(32, 36, 42)",
+      "muted": "rgb(112, 102, 92)",
+      "success": "rgb(52, 120, 92)"
+    },
+    "title": "Cash Flow · FIRE",
+    "brand": true,
+    "contrast": {
+      "primary": "5.02",
+      "body": "14.79",
+      "muted": "5.32"
+    }
+  },
+  {
+    "route": "/reports",
+    "file": "fire-reports.png",
+    "status": 200,
+    "overflow": false,
+    "colors": {
+      "primary": "rgb(184, 79, 40)",
+      "primaryText": "rgb(255, 255, 255)",
+      "background": "rgb(255, 248, 239)",
+      "text": "rgb(32, 36, 42)",
+      "muted": "rgb(112, 102, 92)",
+      "success": "rgb(52, 120, 92)"
+    },
+    "title": "Reports · FIRE",
+    "brand": true,
+    "contrast": {
+      "primary": "5.02",
+      "body": "14.79",
+      "muted": "5.32"
+    }
+  },
+  {
+    "route": "/reports",
+    "file": "fire-reports-mobile.png",
+    "status": 200,
+    "overflow": false,
+    "colors": {
+      "primary": "rgb(184, 79, 40)",
+      "primaryText": "rgb(255, 255, 255)",
+      "background": "rgb(255, 248, 239)",
+      "text": "rgb(32, 36, 42)",
+      "muted": "rgb(112, 102, 92)",
+      "success": "rgb(52, 120, 92)"
+    },
+    "title": "Reports · FIRE",
+    "brand": true,
+    "contrast": {
+      "primary": "5.02",
+      "body": "14.79",
+      "muted": "5.32"
+    }
+  },
+  {
+    "route": "/recurring",
+    "file": "recurring-list.png",
+    "status": 200,
+    "overflow": false,
+    "colors": {
+      "primary": "rgb(184, 79, 40)",
+      "primaryText": "rgb(255, 255, 255)",
+      "background": "rgb(255, 248, 239)",
+      "text": "rgb(32, 36, 42)",
+      "muted": "rgb(112, 102, 92)",
+      "success": "rgb(52, 120, 92)"
+    },
+    "title": "Recurring · FIRE",
+    "brand": true,
+    "contrast": {
+      "primary": "5.02",
+      "body": "14.79",
+      "muted": "5.32"
+    }
+  },
+  {
+    "route": "/recurring",
+    "file": "recurring-list-mobile.png",
+    "status": 200,
+    "overflow": false,
+    "colors": {
+      "primary": "rgb(184, 79, 40)",
+      "primaryText": "rgb(255, 255, 255)",
+      "background": "rgb(255, 248, 239)",
+      "text": "rgb(32, 36, 42)",
+      "muted": "rgb(112, 102, 92)",
+      "success": "rgb(52, 120, 92)"
+    },
+    "title": "Recurring · FIRE",
+    "brand": true,
+    "contrast": {
+      "primary": "5.02",
+      "body": "14.79",
+      "muted": "5.32"
+    }
+  },
+  {
+    "route": "/goals",
+    "file": "fire-goals.png",
+    "status": 200,
+    "overflow": false,
+    "colors": {
+      "primary": "rgb(184, 79, 40)",
+      "primaryText": "rgb(255, 255, 255)",
+      "background": "rgb(255, 248, 239)",
+      "text": "rgb(32, 36, 42)",
+      "muted": "rgb(112, 102, 92)",
+      "success": "rgb(52, 120, 92)"
+    },
+    "title": "Goals · FIRE",
+    "brand": true,
+    "contrast": {
+      "primary": "5.02",
+      "body": "14.79",
+      "muted": "5.32"
+    }
+  },
+  {
+    "route": "/goals",
+    "file": "fire-goals-mobile.png",
+    "status": 200,
+    "overflow": false,
+    "colors": {
+      "primary": "rgb(184, 79, 40)",
+      "primaryText": "rgb(255, 255, 255)",
+      "background": "rgb(255, 248, 239)",
+      "text": "rgb(32, 36, 42)",
+      "muted": "rgb(112, 102, 92)",
+      "success": "rgb(52, 120, 92)"
+    },
+    "title": "Goals · FIRE",
+    "brand": true,
+    "contrast": {
+      "primary": "5.02",
+      "body": "14.79",
+      "muted": "5.32"
+    }
+  },
+  {
+    "route": "/forecasting",
+    "file": "fire-forecasting.png",
+    "status": 200,
+    "overflow": false,
+    "colors": {
+      "primary": "rgb(184, 79, 40)",
+      "primaryText": "rgb(255, 255, 255)",
+      "background": "rgb(255, 248, 239)",
+      "text": "rgb(32, 36, 42)",
+      "muted": "rgb(112, 102, 92)",
+      "success": "rgb(52, 120, 92)"
+    },
+    "title": "Forecasting · FIRE",
+    "brand": true,
+    "contrast": {
+      "primary": "5.02",
+      "body": "14.79",
+      "muted": "5.32"
+    }
+  },
+  {
+    "route": "/forecasting",
+    "file": "fire-forecasting-mobile.png",
+    "status": 200,
+    "overflow": false,
+    "colors": {
+      "primary": "rgb(184, 79, 40)",
+      "primaryText": "rgb(255, 255, 255)",
+      "background": "rgb(255, 248, 239)",
+      "text": "rgb(32, 36, 42)",
+      "muted": "rgb(112, 102, 92)",
+      "success": "rgb(52, 120, 92)"
+    },
+    "title": "Forecasting · FIRE",
+    "brand": true,
+    "contrast": {
+      "primary": "5.02",
+      "body": "14.79",
+      "muted": "5.32"
+    }
+  },
+  {
+    "route": "/settings",
+    "file": "settings-profile.png",
+    "status": 200,
+    "overflow": false,
+    "colors": {
+      "primary": "rgb(184, 79, 40)",
+      "primaryText": "rgb(255, 255, 255)",
+      "background": "rgb(255, 248, 239)",
+      "text": "rgb(32, 36, 42)",
+      "muted": "rgb(112, 102, 92)",
+      "success": "rgb(52, 120, 92)"
+    },
+    "title": "Settings · FIRE",
+    "brand": true,
+    "contrast": {
+      "primary": "5.02",
+      "body": "14.79",
+      "muted": "5.32"
+    }
+  },
+  {
+    "route": "/settings",
+    "file": "settings-profile-mobile.png",
+    "status": 200,
+    "overflow": false,
+    "colors": {
+      "primary": "rgb(184, 79, 40)",
+      "primaryText": "rgb(255, 255, 255)",
+      "background": "rgb(255, 248, 239)",
+      "text": "rgb(32, 36, 42)",
+      "muted": "rgb(112, 102, 92)",
+      "success": "rgb(52, 120, 92)"
+    },
+    "title": "Settings · FIRE",
+    "brand": true,
+    "contrast": {
+      "primary": "5.02",
+      "body": "14.79",
+      "muted": "5.32"
+    }
+  },
+  {
+    "mode": "light",
+    "errors": []
+  },
+  {
+    "route": "/",
+    "file": "fire-landing-dark.png",
+    "status": 200,
+    "overflow": false,
+    "colors": {
+      "primary": "rgb(241, 154, 112)",
+      "primaryText": "rgb(32, 36, 42)",
+      "background": "rgb(32, 36, 42)",
+      "text": "rgb(255, 248, 239)",
+      "muted": "rgb(193, 183, 172)",
+      "success": "rgb(130, 204, 165)"
+    },
+    "title": "FIRE — Financial Independence",
+    "brand": true,
+    "contrast": {
+      "primary": "7.12",
+      "body": "14.79",
+      "muted": "7.90"
+    }
+  },
+  {
+    "route": "/",
+    "file": "fire-landing-dark-mobile.png",
+    "status": 200,
+    "overflow": false,
+    "colors": {
+      "primary": "rgb(241, 154, 112)",
+      "primaryText": "rgb(32, 36, 42)",
+      "background": "rgb(32, 36, 42)",
+      "text": "rgb(255, 248, 239)",
+      "muted": "rgb(193, 183, 172)",
+      "success": "rgb(130, 204, 165)"
+    },
+    "title": "FIRE — Financial Independence",
+    "brand": true,
+    "contrast": {
+      "primary": "7.12",
+      "body": "14.79",
+      "muted": "7.90"
+    }
+  },
+  {
+    "route": "/sign-in",
+    "file": "auth-sign-in-dark.png",
+    "status": 200,
+    "overflow": false,
+    "colors": {
+      "primary": "rgb(241, 154, 112)",
+      "primaryText": "rgb(32, 36, 42)",
+      "background": "rgb(32, 36, 42)",
+      "text": "rgb(255, 248, 239)",
+      "muted": "rgb(193, 183, 172)",
+      "success": "rgb(130, 204, 165)"
+    },
+    "title": "Sign in · FIRE",
+    "brand": true,
+    "contrast": {
+      "primary": "7.12",
+      "body": "14.79",
+      "muted": "7.90"
+    }
+  },
+  {
+    "route": "/sign-in",
+    "file": "auth-sign-in-dark-mobile.png",
+    "status": 200,
+    "overflow": false,
+    "colors": {
+      "primary": "rgb(241, 154, 112)",
+      "primaryText": "rgb(32, 36, 42)",
+      "background": "rgb(32, 36, 42)",
+      "text": "rgb(255, 248, 239)",
+      "muted": "rgb(193, 183, 172)",
+      "success": "rgb(130, 204, 165)"
+    },
+    "title": "Sign in · FIRE",
+    "brand": true,
+    "contrast": {
+      "primary": "7.12",
+      "body": "14.79",
+      "muted": "7.90"
+    }
+  },
+  {
+    "route": "/sign-up",
+    "file": "auth-sign-up-dark.png",
+    "status": 200,
+    "overflow": false,
+    "colors": {
+      "primary": "rgb(241, 154, 112)",
+      "primaryText": "rgb(32, 36, 42)",
+      "background": "rgb(32, 36, 42)",
+      "text": "rgb(255, 248, 239)",
+      "muted": "rgb(193, 183, 172)",
+      "success": "rgb(130, 204, 165)"
+    },
+    "title": "Sign up · FIRE",
+    "brand": true,
+    "contrast": {
+      "primary": "7.12",
+      "body": "14.79",
+      "muted": "7.90"
+    }
+  },
+  {
+    "route": "/sign-up",
+    "file": "auth-sign-up-dark-mobile.png",
+    "status": 200,
+    "overflow": false,
+    "colors": {
+      "primary": "rgb(241, 154, 112)",
+      "primaryText": "rgb(32, 36, 42)",
+      "background": "rgb(32, 36, 42)",
+      "text": "rgb(255, 248, 239)",
+      "muted": "rgb(193, 183, 172)",
+      "success": "rgb(130, 204, 165)"
+    },
+    "title": "Sign up · FIRE",
+    "brand": true,
+    "contrast": {
+      "primary": "7.12",
+      "body": "14.79",
+      "muted": "7.90"
+    }
+  },
+  {
+    "route": "/forgot-password",
+    "file": "auth-forgot-password-dark.png",
+    "status": 200,
+    "overflow": false,
+    "colors": {
+      "primary": "rgb(241, 154, 112)",
+      "primaryText": "rgb(32, 36, 42)",
+      "background": "rgb(32, 36, 42)",
+      "text": "rgb(255, 248, 239)",
+      "muted": "rgb(193, 183, 172)",
+      "success": "rgb(130, 204, 165)"
+    },
+    "title": "Forgot password · FIRE",
+    "brand": true,
+    "contrast": {
+      "primary": "7.12",
+      "body": "14.79",
+      "muted": "7.90"
+    }
+  },
+  {
+    "route": "/forgot-password",
+    "file": "auth-forgot-password-dark-mobile.png",
+    "status": 200,
+    "overflow": false,
+    "colors": {
+      "primary": "rgb(241, 154, 112)",
+      "primaryText": "rgb(32, 36, 42)",
+      "background": "rgb(32, 36, 42)",
+      "text": "rgb(255, 248, 239)",
+      "muted": "rgb(193, 183, 172)",
+      "success": "rgb(130, 204, 165)"
+    },
+    "title": "Forgot password · FIRE",
+    "brand": true,
+    "contrast": {
+      "primary": "7.12",
+      "body": "14.79",
+      "muted": "7.90"
+    }
+  },
+  {
+    "route": "/reset-password",
+    "file": "auth-reset-password-dark.png",
+    "status": 200,
+    "overflow": false,
+    "colors": {
+      "primary": "rgb(241, 154, 112)",
+      "primaryText": "rgb(32, 36, 42)",
+      "background": "rgb(32, 36, 42)",
+      "text": "rgb(255, 248, 239)",
+      "muted": "rgb(193, 183, 172)",
+      "success": "rgb(130, 204, 165)"
+    },
+    "title": "Choose a new password · FIRE",
+    "brand": true,
+    "contrast": {
+      "primary": "7.12",
+      "body": "14.79",
+      "muted": "7.90"
+    }
+  },
+  {
+    "route": "/reset-password",
+    "file": "auth-reset-password-dark-mobile.png",
+    "status": 200,
+    "overflow": false,
+    "colors": {
+      "primary": "rgb(241, 154, 112)",
+      "primaryText": "rgb(32, 36, 42)",
+      "background": "rgb(32, 36, 42)",
+      "text": "rgb(255, 248, 239)",
+      "muted": "rgb(193, 183, 172)",
+      "success": "rgb(130, 204, 165)"
+    },
+    "title": "Choose a new password · FIRE",
+    "brand": true,
+    "contrast": {
+      "primary": "7.12",
+      "body": "14.79",
+      "muted": "7.90"
+    }
+  },
+  {
+    "route": "/two-factor",
+    "file": "auth-two-factor-dark.png",
+    "status": 200,
+    "overflow": false,
+    "colors": {
+      "primary": "rgb(241, 154, 112)",
+      "primaryText": "rgb(32, 36, 42)",
+      "background": "rgb(32, 36, 42)",
+      "text": "rgb(255, 248, 239)",
+      "muted": "rgb(193, 183, 172)",
+      "success": "rgb(130, 204, 165)"
+    },
+    "title": "Two-factor sign-in · FIRE",
+    "brand": true,
+    "contrast": {
+      "primary": "7.12",
+      "body": "14.79",
+      "muted": "7.90"
+    }
+  },
+  {
+    "route": "/two-factor",
+    "file": "auth-two-factor-dark-mobile.png",
+    "status": 200,
+    "overflow": false,
+    "colors": {
+      "primary": "rgb(241, 154, 112)",
+      "primaryText": "rgb(32, 36, 42)",
+      "background": "rgb(32, 36, 42)",
+      "text": "rgb(255, 248, 239)",
+      "muted": "rgb(193, 183, 172)",
+      "success": "rgb(130, 204, 165)"
+    },
+    "title": "Two-factor sign-in · FIRE",
+    "brand": true,
+    "contrast": {
+      "primary": "7.12",
+      "body": "14.79",
+      "muted": "7.90"
+    }
+  },
+  {
+    "route": "/dashboard",
+    "file": "dashboard-home-dark.png",
+    "status": 200,
+    "overflow": false,
+    "colors": {
+      "primary": "rgb(241, 154, 112)",
+      "primaryText": "rgb(32, 36, 42)",
+      "background": "rgb(32, 36, 42)",
+      "text": "rgb(255, 248, 239)",
+      "muted": "rgb(193, 183, 172)",
+      "success": "rgb(130, 204, 165)"
+    },
+    "title": "Dashboard · FIRE",
+    "brand": true,
+    "contrast": {
+      "primary": "7.12",
+      "body": "14.79",
+      "muted": "7.90"
+    }
+  },
+  {
+    "route": "/dashboard",
+    "file": "dashboard-home-dark-mobile.png",
+    "status": 200,
+    "overflow": false,
+    "colors": {
+      "primary": "rgb(241, 154, 112)",
+      "primaryText": "rgb(32, 36, 42)",
+      "background": "rgb(32, 36, 42)",
+      "text": "rgb(255, 248, 239)",
+      "muted": "rgb(193, 183, 172)",
+      "success": "rgb(130, 204, 165)"
+    },
+    "title": "Dashboard · FIRE",
+    "brand": true,
+    "contrast": {
+      "primary": "7.12",
+      "body": "14.79",
+      "muted": "7.90"
+    }
+  },
+  {
+    "route": "/accounts",
+    "file": "accounts-all-dark.png",
+    "status": 200,
+    "overflow": false,
+    "colors": {
+      "primary": "rgb(241, 154, 112)",
+      "primaryText": "rgb(32, 36, 42)",
+      "background": "rgb(32, 36, 42)",
+      "text": "rgb(255, 248, 239)",
+      "muted": "rgb(193, 183, 172)",
+      "success": "rgb(130, 204, 165)"
+    },
+    "title": "Accounts · FIRE",
+    "brand": true,
+    "contrast": {
+      "primary": "7.12",
+      "body": "14.79",
+      "muted": "7.90"
+    }
+  },
+  {
+    "route": "/accounts",
+    "file": "accounts-all-dark-mobile.png",
+    "status": 200,
+    "overflow": false,
+    "colors": {
+      "primary": "rgb(241, 154, 112)",
+      "primaryText": "rgb(32, 36, 42)",
+      "background": "rgb(32, 36, 42)",
+      "text": "rgb(255, 248, 239)",
+      "muted": "rgb(193, 183, 172)",
+      "success": "rgb(130, 204, 165)"
+    },
+    "title": "Accounts · FIRE",
+    "brand": true,
+    "contrast": {
+      "primary": "7.12",
+      "body": "14.79",
+      "muted": "7.90"
+    }
+  },
+  {
+    "route": "/transactions",
+    "file": "fire-transactions-dark.png",
+    "status": 200,
+    "overflow": false,
+    "colors": {
+      "primary": "rgb(241, 154, 112)",
+      "primaryText": "rgb(32, 36, 42)",
+      "background": "rgb(32, 36, 42)",
+      "text": "rgb(255, 248, 239)",
+      "muted": "rgb(193, 183, 172)",
+      "success": "rgb(130, 204, 165)"
+    },
+    "title": "Transactions · FIRE",
+    "brand": true,
+    "contrast": {
+      "primary": "7.12",
+      "body": "14.79",
+      "muted": "7.90"
+    }
+  },
+  {
+    "route": "/transactions",
+    "file": "fire-transactions-dark-mobile.png",
+    "status": 200,
+    "overflow": false,
+    "colors": {
+      "primary": "rgb(241, 154, 112)",
+      "primaryText": "rgb(32, 36, 42)",
+      "background": "rgb(32, 36, 42)",
+      "text": "rgb(255, 248, 239)",
+      "muted": "rgb(193, 183, 172)",
+      "success": "rgb(130, 204, 165)"
+    },
+    "title": "Transactions · FIRE",
+    "brand": true,
+    "contrast": {
+      "primary": "7.12",
+      "body": "14.79",
+      "muted": "7.90"
+    }
+  },
+  {
+    "route": "/transactions/import",
+    "file": "transactions-import-dark.png",
+    "status": 200,
+    "overflow": false,
+    "colors": {
+      "primary": "rgb(241, 154, 112)",
+      "primaryText": "rgb(32, 36, 42)",
+      "background": "rgb(32, 36, 42)",
+      "text": "rgb(255, 248, 239)",
+      "muted": "rgb(193, 183, 172)",
+      "success": "rgb(130, 204, 165)"
+    },
+    "title": "Import transactions · FIRE",
+    "brand": true,
+    "contrast": {
+      "primary": "7.12",
+      "body": "14.79",
+      "muted": "7.90"
+    }
+  },
+  {
+    "route": "/transactions/import",
+    "file": "transactions-import-dark-mobile.png",
+    "status": 200,
+    "overflow": false,
+    "colors": {
+      "primary": "rgb(241, 154, 112)",
+      "primaryText": "rgb(32, 36, 42)",
+      "background": "rgb(32, 36, 42)",
+      "text": "rgb(255, 248, 239)",
+      "muted": "rgb(193, 183, 172)",
+      "success": "rgb(130, 204, 165)"
+    },
+    "title": "Import transactions · FIRE",
+    "brand": true,
+    "contrast": {
+      "primary": "7.12",
+      "body": "14.79",
+      "muted": "7.90"
+    }
+  },
+  {
+    "route": "/budget",
+    "file": "fire-budget-dark.png",
+    "status": 200,
+    "overflow": false,
+    "colors": {
+      "primary": "rgb(241, 154, 112)",
+      "primaryText": "rgb(32, 36, 42)",
+      "background": "rgb(32, 36, 42)",
+      "text": "rgb(255, 248, 239)",
+      "muted": "rgb(193, 183, 172)",
+      "success": "rgb(130, 204, 165)"
+    },
+    "title": "Budget · FIRE",
+    "brand": true,
+    "contrast": {
+      "primary": "7.12",
+      "body": "14.79",
+      "muted": "7.90"
+    }
+  },
+  {
+    "route": "/budget",
+    "file": "fire-budget-dark-mobile.png",
+    "status": 200,
+    "overflow": false,
+    "colors": {
+      "primary": "rgb(241, 154, 112)",
+      "primaryText": "rgb(32, 36, 42)",
+      "background": "rgb(32, 36, 42)",
+      "text": "rgb(255, 248, 239)",
+      "muted": "rgb(193, 183, 172)",
+      "success": "rgb(130, 204, 165)"
+    },
+    "title": "Budget · FIRE",
+    "brand": true,
+    "contrast": {
+      "primary": "7.12",
+      "body": "14.79",
+      "muted": "7.90"
+    }
+  },
+  {
+    "route": "/budget/setup",
+    "file": "fire-budget-setup-dark.png",
+    "status": 200,
+    "overflow": false,
+    "colors": {
+      "primary": "rgb(241, 154, 112)",
+      "primaryText": "rgb(32, 36, 42)",
+      "background": "rgb(32, 36, 42)",
+      "text": "rgb(255, 248, 239)",
+      "muted": "rgb(193, 183, 172)",
+      "success": "rgb(130, 204, 165)"
+    },
+    "title": "Budget setup · FIRE",
+    "brand": true,
+    "contrast": {
+      "primary": "7.12",
+      "body": "14.79",
+      "muted": "7.90"
+    }
+  },
+  {
+    "route": "/budget/setup",
+    "file": "fire-budget-setup-dark-mobile.png",
+    "status": 200,
+    "overflow": false,
+    "colors": {
+      "primary": "rgb(241, 154, 112)",
+      "primaryText": "rgb(32, 36, 42)",
+      "background": "rgb(32, 36, 42)",
+      "text": "rgb(255, 248, 239)",
+      "muted": "rgb(193, 183, 172)",
+      "success": "rgb(130, 204, 165)"
+    },
+    "title": "Budget setup · FIRE",
+    "brand": true,
+    "contrast": {
+      "primary": "7.12",
+      "body": "14.79",
+      "muted": "7.90"
+    }
+  },
+  {
+    "route": "/cash-flow",
+    "file": "fire-cash-flow-dark.png",
+    "status": 200,
+    "overflow": false,
+    "colors": {
+      "primary": "rgb(241, 154, 112)",
+      "primaryText": "rgb(32, 36, 42)",
+      "background": "rgb(32, 36, 42)",
+      "text": "rgb(255, 248, 239)",
+      "muted": "rgb(193, 183, 172)",
+      "success": "rgb(130, 204, 165)"
+    },
+    "title": "Cash Flow · FIRE",
+    "brand": true,
+    "contrast": {
+      "primary": "7.12",
+      "body": "14.79",
+      "muted": "7.90"
+    }
+  },
+  {
+    "route": "/cash-flow",
+    "file": "fire-cash-flow-dark-mobile.png",
+    "status": 200,
+    "overflow": false,
+    "colors": {
+      "primary": "rgb(241, 154, 112)",
+      "primaryText": "rgb(32, 36, 42)",
+      "background": "rgb(32, 36, 42)",
+      "text": "rgb(255, 248, 239)",
+      "muted": "rgb(193, 183, 172)",
+      "success": "rgb(130, 204, 165)"
+    },
+    "title": "Cash Flow · FIRE",
+    "brand": true,
+    "contrast": {
+      "primary": "7.12",
+      "body": "14.79",
+      "muted": "7.90"
+    }
+  },
+  {
+    "route": "/reports",
+    "file": "fire-reports-dark.png",
+    "status": 200,
+    "overflow": false,
+    "colors": {
+      "primary": "rgb(241, 154, 112)",
+      "primaryText": "rgb(32, 36, 42)",
+      "background": "rgb(32, 36, 42)",
+      "text": "rgb(255, 248, 239)",
+      "muted": "rgb(193, 183, 172)",
+      "success": "rgb(130, 204, 165)"
+    },
+    "title": "Reports · FIRE",
+    "brand": true,
+    "contrast": {
+      "primary": "7.12",
+      "body": "14.79",
+      "muted": "7.90"
+    }
+  },
+  {
+    "route": "/reports",
+    "file": "fire-reports-dark-mobile.png",
+    "status": 200,
+    "overflow": false,
+    "colors": {
+      "primary": "rgb(241, 154, 112)",
+      "primaryText": "rgb(32, 36, 42)",
+      "background": "rgb(32, 36, 42)",
+      "text": "rgb(255, 248, 239)",
+      "muted": "rgb(193, 183, 172)",
+      "success": "rgb(130, 204, 165)"
+    },
+    "title": "Reports · FIRE",
+    "brand": true,
+    "contrast": {
+      "primary": "7.12",
+      "body": "14.79",
+      "muted": "7.90"
+    }
+  },
+  {
+    "route": "/recurring",
+    "file": "recurring-list-dark.png",
+    "status": 200,
+    "overflow": false,
+    "colors": {
+      "primary": "rgb(241, 154, 112)",
+      "primaryText": "rgb(32, 36, 42)",
+      "background": "rgb(32, 36, 42)",
+      "text": "rgb(255, 248, 239)",
+      "muted": "rgb(193, 183, 172)",
+      "success": "rgb(130, 204, 165)"
+    },
+    "title": "Recurring · FIRE",
+    "brand": true,
+    "contrast": {
+      "primary": "7.12",
+      "body": "14.79",
+      "muted": "7.90"
+    }
+  },
+  {
+    "route": "/recurring",
+    "file": "recurring-list-dark-mobile.png",
+    "status": 200,
+    "overflow": false,
+    "colors": {
+      "primary": "rgb(241, 154, 112)",
+      "primaryText": "rgb(32, 36, 42)",
+      "background": "rgb(32, 36, 42)",
+      "text": "rgb(255, 248, 239)",
+      "muted": "rgb(193, 183, 172)",
+      "success": "rgb(130, 204, 165)"
+    },
+    "title": "Recurring · FIRE",
+    "brand": true,
+    "contrast": {
+      "primary": "7.12",
+      "body": "14.79",
+      "muted": "7.90"
+    }
+  },
+  {
+    "route": "/goals",
+    "file": "fire-goals-dark.png",
+    "status": 200,
+    "overflow": false,
+    "colors": {
+      "primary": "rgb(241, 154, 112)",
+      "primaryText": "rgb(32, 36, 42)",
+      "background": "rgb(32, 36, 42)",
+      "text": "rgb(255, 248, 239)",
+      "muted": "rgb(193, 183, 172)",
+      "success": "rgb(130, 204, 165)"
+    },
+    "title": "Goals · FIRE",
+    "brand": true,
+    "contrast": {
+      "primary": "7.12",
+      "body": "14.79",
+      "muted": "7.90"
+    }
+  },
+  {
+    "route": "/goals",
+    "file": "fire-goals-dark-mobile.png",
+    "status": 200,
+    "overflow": false,
+    "colors": {
+      "primary": "rgb(241, 154, 112)",
+      "primaryText": "rgb(32, 36, 42)",
+      "background": "rgb(32, 36, 42)",
+      "text": "rgb(255, 248, 239)",
+      "muted": "rgb(193, 183, 172)",
+      "success": "rgb(130, 204, 165)"
+    },
+    "title": "Goals · FIRE",
+    "brand": true,
+    "contrast": {
+      "primary": "7.12",
+      "body": "14.79",
+      "muted": "7.90"
+    }
+  },
+  {
+    "route": "/forecasting",
+    "file": "fire-forecasting-dark.png",
+    "status": 200,
+    "overflow": false,
+    "colors": {
+      "primary": "rgb(241, 154, 112)",
+      "primaryText": "rgb(32, 36, 42)",
+      "background": "rgb(32, 36, 42)",
+      "text": "rgb(255, 248, 239)",
+      "muted": "rgb(193, 183, 172)",
+      "success": "rgb(130, 204, 165)"
+    },
+    "title": "Forecasting · FIRE",
+    "brand": true,
+    "contrast": {
+      "primary": "7.12",
+      "body": "14.79",
+      "muted": "7.90"
+    }
+  },
+  {
+    "route": "/forecasting",
+    "file": "fire-forecasting-dark-mobile.png",
+    "status": 200,
+    "overflow": false,
+    "colors": {
+      "primary": "rgb(241, 154, 112)",
+      "primaryText": "rgb(32, 36, 42)",
+      "background": "rgb(32, 36, 42)",
+      "text": "rgb(255, 248, 239)",
+      "muted": "rgb(193, 183, 172)",
+      "success": "rgb(130, 204, 165)"
+    },
+    "title": "Forecasting · FIRE",
+    "brand": true,
+    "contrast": {
+      "primary": "7.12",
+      "body": "14.79",
+      "muted": "7.90"
+    }
+  },
+  {
+    "route": "/settings",
+    "file": "settings-profile-dark.png",
+    "status": 200,
+    "overflow": false,
+    "colors": {
+      "primary": "rgb(241, 154, 112)",
+      "primaryText": "rgb(32, 36, 42)",
+      "background": "rgb(32, 36, 42)",
+      "text": "rgb(255, 248, 239)",
+      "muted": "rgb(193, 183, 172)",
+      "success": "rgb(130, 204, 165)"
+    },
+    "title": "Settings · FIRE",
+    "brand": true,
+    "contrast": {
+      "primary": "7.12",
+      "body": "14.79",
+      "muted": "7.90"
+    }
+  },
+  {
+    "route": "/settings",
+    "file": "settings-profile-dark-mobile.png",
+    "status": 200,
+    "overflow": false,
+    "colors": {
+      "primary": "rgb(241, 154, 112)",
+      "primaryText": "rgb(32, 36, 42)",
+      "background": "rgb(32, 36, 42)",
+      "text": "rgb(255, 248, 239)",
+      "muted": "rgb(193, 183, 172)",
+      "success": "rgb(130, 204, 165)"
+    },
+    "title": "Settings · FIRE",
+    "brand": true,
+    "contrast": {
+      "primary": "7.12",
+      "body": "14.79",
+      "muted": "7.90"
+    }
+  },
+  {
+    "mode": "dark",
+    "errors": []
+  }
+]

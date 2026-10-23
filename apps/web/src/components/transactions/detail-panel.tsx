@@ -201,7 +201,7 @@ function PanelBody({
             )}
           </div>
           <div className="shrink-0 text-right">
-            <p className={cn("text-xl font-semibold tabular-nums", row.amountCents > 0 && "text-emerald-600 dark:text-emerald-400")}>
+            <p className={cn("text-xl font-semibold tabular-nums", row.amountCents > 0 && "text-success")}>
               {formatTransactionAmount(row.amountCents)}
             </p>
             <p className="text-sm text-muted-foreground">{row.accountName}</p>

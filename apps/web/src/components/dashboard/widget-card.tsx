@@ -69,7 +69,7 @@ export function Change({ cents, goodWhenUp = true, suffix, className }: { cents:
     <span
       className={cn(
         "inline-flex flex-wrap items-center gap-x-1 text-sm tabular-nums",
-        good === true && "text-emerald-700 dark:text-emerald-400",
+        good === true && "text-success",
         good === false && "text-destructive",
         good === null && "text-muted-foreground",
         className,

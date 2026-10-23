@@ -13,7 +13,7 @@ import {
   projectedDate,
   type GoalProgressStatus,
 } from "@budget/core";
-import { and, eq, goalAccounts, goals, inArray, type Database, type Scope } from "@budget/db";
+import { and, eq, goalAccounts, goalAllocations, goals, inArray, type Database, type Scope } from "@budget/db";
 import { TRPCError } from "@trpc/server";
 
 import { assertOwnsAccount } from "./ownership";
@@ -42,6 +42,7 @@ export type ComputedGoal = Goal & {
   standing: GoalProgressStatus | null;
   /** What this goal sets aside in the budget each month (0 when inactive). */
   budgetCents: number;
+  allocatedCents: number;
 };
 
 /** The three full months before `today`, oldest first. */
@@ -58,11 +59,12 @@ export async function computeGoals(opts: { db: Database; scope: Scope; today: st
   const { db, scope, today } = opts;
   const months = projectionMonths(today);
 
-  const [goalRows, linkRows, accountList, history] = await Promise.all([
+  const [goalRows, linkRows, accountList, history, allocationRows] = await Promise.all([
     db.select().from(goals).where(eq(goals.householdId, scope.householdId)),
     db.select().from(goalAccounts).where(eq(goalAccounts.householdId, scope.householdId)),
     listAccountsWithBalances(db, scope),
     accountBalanceHistory(db, scope, { from: `${months[0]}-01`, to: monthEndDate(months[2]!) }),
+    db.select().from(goalAllocations).where(eq(goalAllocations.householdId, scope.householdId)),
   ]);
   const accountById = new Map(accountList.items.map((account) => [account.id, account]));
   const changesByAccount = new Map(history.map((h) => [h.id, h.changeByMonth]));
@@ -82,7 +84,8 @@ export async function computeGoals(opts: { db: Database; scope: Scope; today: st
             contributionCents: goalProgress(0, [{ balanceCents: account.balanceCents, shareBps: link.shareBps }]),
           };
         });
-      const progressCents = goalProgress(goal.manualCents, links);
+      const allocatedCents = allocationRows.filter((row) => row.goalId === goal.id && accountById.has(row.accountId) && row.date <= today).reduce((sum, row) => sum + row.amountCents, 0);
+      const progressCents = goalProgress(goal.manualCents, links) + allocatedCents;
       const active = goal.status === "active";
 
       // Pace: each linked account's monthly change, times its share, added up per month.
@@ -99,6 +102,7 @@ export async function computeGoals(opts: { db: Database; scope: Scope; today: st
 
       return {
         ...goal,
+        allocatedCents,
         links,
         progressCents,
         neededCents: needed,
@@ -137,6 +141,10 @@ export async function assertLinksAllowed(
   for (const link of links) {
     await assertOwnsAccount(db, scope, link.accountId);
     const account = accountById.get(link.accountId)!;
+    const assigned = await db.select().from(goalAllocations).where(and(eq(goalAllocations.householdId, scope.householdId), eq(goalAllocations.accountId, link.accountId)));
+    if (assigned.reduce((sum, row) => sum + row.amountCents, 0) > 0) {
+      throw new TRPCError({ code: "BAD_REQUEST", message: "Return this account's dollar assignments before using percentage tracking." });
+    }
     if (isLiability(account.type)) {
       throw new TRPCError({ code: "BAD_REQUEST", message: `“${account.name}” is a debt, so it can't count toward a savings goal.` });
     }

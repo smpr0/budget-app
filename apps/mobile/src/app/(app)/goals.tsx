@@ -12,14 +12,14 @@ type Goal = RouterOutputs["goal"]["list"][number];
 function GoalCard({ goal }: { goal: Goal }) {
   const label = goalStandingLabel(goal);
   const worrying = goal.standing === "behind" || goal.standing === "overdue";
-  const reached = goal.progressCents >= goal.targetCents;
+  const reached = goal.targetCents !== null && goal.progressCents >= goal.targetCents;
 
   return (
     <Card>
       <View className="gap-1">
-        <Text className="text-lg font-semibold text-neutral-900 dark:text-neutral-50">{goal.name}</Text>
+        <Text className="text-lg font-semibold text-foreground dark:text-dark-foreground">{goal.name}</Text>
         {label ? (
-          <Text className={`text-sm font-medium ${worrying ? "text-red-700 dark:text-red-400" : "text-neutral-500 dark:text-neutral-400"}`}>
+          <Text className={`text-sm font-medium ${worrying ? "text-red-700 dark:text-red-400" : "text-muted-foreground dark:text-dark-muted-foreground"}`}>
             {label}
             {goal.targetDate ? ` · by ${formatDateString(goal.targetDate)}` : ""}
           </Text>
@@ -27,14 +27,14 @@ function GoalCard({ goal }: { goal: Goal }) {
       </View>
       <View className="flex-row items-baseline justify-between gap-3">
         <Money cents={goal.progressCents} className="text-2xl font-bold" />
-        <Muted>of {formatCents(goal.targetCents)}</Muted>
+        <Muted>{goal.targetCents === null ? "Open-ended savings" : `of ${formatCents(goal.targetCents)}`}</Muted>
       </View>
-      <Bar percent={barPercent(goal.progressCents, goal.targetCents)} color={reached ? "bg-green-600" : "bg-blue-600"} />
-      <Muted>{Math.min(100, Math.round((goal.progressCents / goal.targetCents) * 100))}% of the way there</Muted>
+      {goal.targetCents !== null && <Bar percent={barPercent(goal.progressCents, goal.targetCents)} color={reached ? "bg-success dark:bg-dark-success" : "bg-primary dark:bg-dark-primary"} />}
+      {goal.targetCents !== null && <Muted>{Math.min(100, Math.round((goal.progressCents / goal.targetCents) * 100))}% of the way there</Muted>}
 
       {goal.status === "active" ? (
-        <View className="gap-1 border-t border-neutral-200 pt-3 dark:border-neutral-800">
-          <Text className="text-base text-neutral-900 dark:text-neutral-50">
+        <View className="gap-1 border-t border-border pt-3 dark:border-dark-border">
+          <Text className="text-base text-foreground dark:text-dark-foreground">
             {goal.plannedMonthlyCents != null
               ? `${formatCents(goal.plannedMonthlyCents)} a month planned`
               : goal.neededCents != null
@@ -53,7 +53,7 @@ function GoalCard({ goal }: { goal: Goal }) {
       ) : null}
 
       {goal.links.length > 0 || goal.manualCents > 0 ? (
-        <View className="gap-1 border-t border-neutral-200 pt-3 dark:border-neutral-800">
+        <View className="gap-1 border-t border-border pt-3 dark:border-dark-border">
           {goal.links.map((link) => (
             <View key={link.accountId} className="flex-row justify-between gap-3">
               <Muted>

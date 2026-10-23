@@ -1,0 +1,8 @@
+{
+  "signIn": true,
+  "themeToggle": true,
+  "themePersists": true,
+  "phoneNavigation": true,
+  "manifest": true,
+  "icons": true
+}

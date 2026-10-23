@@ -42,8 +42,8 @@ export function TwoFactorStep({ onBack }: { onBack: () => void }) {
 
   return (
     <Screen>
-      <Text className="mt-8 text-3xl font-bold text-neutral-900 dark:text-neutral-50">Two-factor sign-in</Text>
-      <Text className="text-base text-neutral-500 dark:text-neutral-400">
+      <Text className="mt-8 text-3xl font-bold text-foreground dark:text-dark-foreground">Two-factor sign-in</Text>
+      <Text className="text-base text-muted-foreground dark:text-dark-muted-foreground">
         {useRecovery ? "Enter one of your one-time recovery codes. It works once." : "Enter the 6-digit code from your authenticator app."}
       </Text>
       <TextField
@@ -68,12 +68,12 @@ export function TwoFactorStep({ onBack }: { onBack: () => void }) {
           setError(null);
         }}
       >
-        <Text className="text-center text-sm font-semibold text-blue-600 dark:text-blue-400">
+        <Text className="text-center text-sm font-semibold text-primary dark:text-dark-primary">
           {useRecovery ? "Use the authenticator app" : "Use a recovery code"}
         </Text>
       </Pressable>
       <Pressable accessibilityRole="button" onPress={onBack}>
-        <Text className="text-center text-sm text-neutral-500 dark:text-neutral-400">Back to sign in</Text>
+        <Text className="text-center text-sm text-muted-foreground dark:text-dark-muted-foreground">Back to sign in</Text>
       </Pressable>
     </Screen>
   );

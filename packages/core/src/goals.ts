@@ -36,11 +36,12 @@ export function goalProgress(manualCents: Cents, links: readonly GoalLink[]): Ce
  * the whole remainder at once. Null when there is no date or the goal is already met.
  */
 export function monthlyNeeded(opts: {
-  targetCents: Cents;
+  targetCents: Cents | null;
   progressCents: Cents;
   targetDate: DateString | null;
   today: DateString;
 }): Cents | null {
+  if (opts.targetCents === null) return null;
   const remaining = opts.targetCents - opts.progressCents;
   if (opts.targetDate === null || remaining <= 0) return null;
   const monthsLeft = Math.max(1, monthsBetween(monthOf(opts.today), monthOf(opts.targetDate)));
@@ -58,14 +59,15 @@ export function averageMonthlyChange(changes: readonly Cents[]): Cents | null {
  * When the goal would be reached at the recent saving pace: today if it is already met, null if the pace is zero or
  * negative (or unknown).
  */
-export function projectedDate(opts: { targetCents: Cents; progressCents: Cents; averageMonthlyCents: Cents | null; today: DateString }): DateString | null {
+export function projectedDate(opts: { targetCents: Cents | null; progressCents: Cents; averageMonthlyCents: Cents | null; today: DateString }): DateString | null {
+  if (opts.targetCents === null) return null;
   const remaining = opts.targetCents - opts.progressCents;
   if (remaining <= 0) return opts.today;
   if (opts.averageMonthlyCents === null || opts.averageMonthlyCents <= 0) return null;
   return addMonthsToDate(opts.today, Math.ceil(remaining / opts.averageMonthlyCents));
 }
 
-export type GoalProgressStatus = "complete" | "overdue" | "on_track" | "behind" | "no_date" | "needs_history";
+export type GoalProgressStatus = "complete" | "overdue" | "on_track" | "behind" | "no_date" | "no_target" | "needs_history";
 
 /**
  * Where a goal stands (business rule 4): complete, on track when the projection meets the date, otherwise behind.
@@ -73,13 +75,14 @@ export type GoalProgressStatus = "complete" | "overdue" | "on_track" | "behind" 
  * goal is behind (it will never get there at this rate); if there is nothing to measure it needs history.
  */
 export function goalStatus(opts: {
-  targetCents: Cents;
+  targetCents: Cents | null;
   progressCents: Cents;
   targetDate: DateString | null;
   projected: DateString | null;
   paceKnown?: boolean;
   today: DateString;
 }): GoalProgressStatus {
+  if (opts.targetCents === null) return "no_target";
   if (opts.progressCents >= opts.targetCents) return "complete";
   if (opts.targetDate === null) return "no_date";
   if (opts.today > opts.targetDate) return "overdue";
@@ -88,6 +91,7 @@ export function goalStatus(opts: {
 }
 
 const STANDING_LABELS: Record<GoalProgressStatus, string> = {
+  no_target: "Open-ended savings",
   complete: "Target reached",
   on_track: "On track",
   behind: "Behind",

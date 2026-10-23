@@ -10,8 +10,12 @@ import {
   Text,
   TextInput,
   type TextInputProps,
+  useColorScheme,
   View,
 } from "react-native";
+import { Brand } from "@/components/brand";
+import { fireTheme } from "@/lib/theme";
+
 import { type Edge, SafeAreaView } from "react-native-safe-area-context";
 
 /**
@@ -30,13 +34,14 @@ export function Screen({
   refreshing?: boolean;
 }) {
   return (
-    <SafeAreaView edges={edges} className="flex-1 bg-white dark:bg-neutral-950">
+    <SafeAreaView edges={edges} className="flex-1 bg-background dark:bg-dark-background">
       <KeyboardAvoidingView className="flex-1" behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <ScrollView
           keyboardShouldPersistTaps="handled"
           contentContainerClassName="grow gap-4 p-5"
           refreshControl={onRefresh ? <RefreshControl refreshing={refreshing} onRefresh={onRefresh} /> : undefined}
         >
+          <Brand />
           {children}
         </ScrollView>
       </KeyboardAvoidingView>
@@ -47,11 +52,11 @@ export function Screen({
 export function TextField({ label, ...props }: TextInputProps & { label: string }) {
   return (
     <View className="gap-1.5">
-      <Text className="text-sm font-medium text-neutral-700 dark:text-neutral-300">{label}</Text>
+      <Text className="text-sm font-medium text-foreground dark:text-dark-foreground">{label}</Text>
       <TextInput
         accessibilityLabel={label}
         placeholderTextColor="#9ca3af"
-        className="h-12 rounded-xl border border-neutral-300 bg-white px-4 text-base text-neutral-900 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-50"
+        className="h-12 rounded-xl border border-border bg-card px-4 text-base text-foreground dark:border-dark-border dark:bg-dark-card dark:text-dark-foreground"
         {...props}
       />
     </View>
@@ -75,6 +80,7 @@ export function PrimaryButton({
   /** What a screen reader says, when the title alone isn't enough (for example "Track Netflix"). */
   label?: string;
 }) {
+  const colors = fireTheme[useColorScheme() === "dark" ? "dark" : "light"];
   return (
     <Pressable
       accessibilityRole="button"
@@ -86,13 +92,13 @@ export function PrimaryButton({
         onPress();
       }}
       className={`items-center justify-center rounded-xl ${small ? "h-10 flex-1 px-3" : "h-12"} ${
-        secondary ? "bg-neutral-200 active:bg-neutral-300 dark:bg-neutral-800 dark:active:bg-neutral-700" : "bg-blue-600 active:bg-blue-700"
+        secondary ? "bg-muted active:bg-neutral-300 dark:bg-dark-muted dark:active:bg-neutral-700" : "bg-primary active:bg-primary-hover dark:bg-dark-primary dark:active:bg-dark-primary-hover"
       } ${pending ? "opacity-60" : ""}`}
     >
       {pending ? (
-        <ActivityIndicator color={secondary ? undefined : "#ffffff"} />
+        <ActivityIndicator color={secondary ? colors.foreground : colors.primaryForeground} />
       ) : (
-        <Text className={`${small ? "text-sm" : "text-base"} font-semibold ${secondary ? "text-neutral-900 dark:text-neutral-50" : "text-white"}`}>
+        <Text className={`${small ? "text-sm" : "text-base"} font-semibold ${secondary ? "text-foreground dark:text-dark-foreground" : "text-primary-foreground dark:text-dark-primary-foreground"}`}>
           {title}
         </Text>
       )}
@@ -111,9 +117,9 @@ export function Chip({ label, selected, onPress }: { label: string; selected: bo
         void Haptics.selectionAsync();
         onPress();
       }}
-      className={`h-9 justify-center rounded-full px-4 ${selected ? "bg-blue-600" : "bg-neutral-200 dark:bg-neutral-800"}`}
+      className={`h-9 justify-center rounded-full px-4 ${selected ? "bg-primary dark:bg-dark-primary" : "bg-muted dark:bg-dark-muted"}`}
     >
-      <Text className={`text-sm font-medium ${selected ? "text-white" : "text-neutral-900 dark:text-neutral-50"}`}>
+      <Text className={`text-sm font-medium ${selected ? "text-primary-foreground dark:text-dark-primary-foreground" : "text-foreground dark:text-dark-foreground"}`}>
         {label}
       </Text>
     </Pressable>

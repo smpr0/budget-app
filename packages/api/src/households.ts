@@ -10,6 +10,8 @@ import {
   count,
   eq,
   goalAccounts,
+  goalAllocations,
+  debtSettings,
   goals,
   householdInvites,
   householdMembers,
@@ -155,6 +157,7 @@ export async function moveMemberOut(db: Database, userId: string, fromHouseholdI
     }
 
     await tx.update(accounts).set({ householdId: newId }).where(inArray(accounts.id, accountIds));
+    await tx.update(debtSettings).set({ householdId: newId }).where(and(eq(debtSettings.householdId, fromHouseholdId), inArray(debtSettings.accountId, accountIds)));
     if (transactionIds.length > 0) {
       await tx.update(transactions).set({ householdId: newId }).where(inArray(transactions.id, transactionIds));
       await tx.update(transactionSplits).set({ householdId: newId }).where(inArray(transactionSplits.transactionId, transactionIds));
@@ -164,6 +167,7 @@ export async function moveMemberOut(db: Database, userId: string, fromHouseholdI
       }
     }
     await tx.delete(goalAccounts).where(inArray(goalAccounts.accountId, accountIds));
+    await tx.delete(goalAllocations).where(and(eq(goalAllocations.householdId, fromHouseholdId), inArray(goalAllocations.accountId, accountIds)));
     await tx.update(recurringItems).set({ accountId: null }).where(inArray(recurringItems.accountId, accountIds));
     return newId;
   });
