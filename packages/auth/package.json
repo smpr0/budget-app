@@ -18,7 +18,7 @@
     "@budget/db": "workspace:*",
     "@budget/email": "workspace:*",
     "@budget/validators": "workspace:*",
-    "better-auth": "^1.7.12",
+    "better-auth": "^1.7.13",
     "zod": "^4.6.7"
   },
   "peerDependencies": {
