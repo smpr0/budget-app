@@ -13,7 +13,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@better-auth/expo": "1.7.12",
+    "@better-auth/expo": "1.7.13",
     "@budget/core": "workspace:*",
     "@budget/validators": "workspace:*",
     "@expo/vector-icons": "^15.1.1",
